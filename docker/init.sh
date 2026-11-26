@@ -54,6 +54,9 @@ if [ ! -d apps/crm ]; then
   bench get-app crm --branch version-15
 fi
 
+# Custom App của nhóm (mã nguồn nằm trong repo: apps/dmx_crm_custom) – phải liên kết TRƯỚC khi restore/migrate
+bash /workspace/scripts/setup_custom_app.sh link
+
 # ---------------------------------------------------------------- 2. tạo site
 log "4/5 Tạo site $SITE"
 bench new-site "$SITE" --force \
@@ -82,6 +85,9 @@ else
   bench --site "$SITE" install-app crm
   (cd sites && ../env/bin/python /workspace/scripts/configure_a421.py "$SITE")
 fi
+
+# Giai đoạn 2: developer_mode, dmx_crm_custom, Product Sync, Cost Center & Activity Type (idempotent)
+bash /workspace/scripts/setup_phase2.sh
 
 bench --site "$SITE" set-config mute_emails 1
 bench --site "$SITE" set-config server_script_enabled 1

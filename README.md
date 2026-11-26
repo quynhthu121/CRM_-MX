@@ -128,3 +128,17 @@ python scripts\build_report.py
 
 ---
 *Phiên bản đã kiểm thử: Frappe 15.126.1 · ERPNext 15.125.0 · Frappe CRM 15.0.1 (nhánh `version-15`) · MariaDB 10.11.*
+
+## 6. Giai đoạn 2 – Custom App `dmx_crm_custom` & Costing ABC
+
+Mã nguồn app nằm ở `apps/dmx_crm_custom/` (đã mount vào container, được symlink vào bench). Khi dựng container mới,
+`docker/init.sh` tự liên kết app, bật `developer_mode`, cài app, bật Bidirectional Product Sync và tạo Cost Center + Activity Type.
+
+| Việc | Lệnh |
+|---|---|
+| Chạy lại toàn bộ cấu hình Giai đoạn 2 (idempotent) | `docker compose exec frappe bash /workspace/scripts/setup_phase2.sh` |
+| Chỉ Cost Center + Activity Type | `docker compose exec frappe bash -c 'cd ~/frappe-bench/sites && ../env/bin/python /workspace/scripts/configure_abc_costing.py $SITE_NAME'` |
+| Chụp ảnh minh chứng vào `screenshots/` | `python scripts/take_screenshots_abc.py --user email_cua_ban@gmail.com --password admin123` |
+
+Thành viên khác: `git pull`, rồi hoặc chạy `docker compose exec frappe bash /workspace/scripts/setup_phase2.sh` (giữ nguyên container đang chạy), hoặc `.\scripts\reset.ps1` (dựng lại từ backup mới). Nếu app chưa hiện trên web: `docker compose restart frappe`.
+
