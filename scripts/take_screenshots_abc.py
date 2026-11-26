@@ -99,11 +99,11 @@ def main():
                 if not doctype_exists(page, dt):
                     continue
                 s.go(f"/app/{slug}", wait=3)
-                page.evaluate("""() => { const el = document.querySelector("[data-fieldname*='bidirectional']");
+                page.evaluate("""() => { const el = document.querySelector("[data-fieldname='sync_products']");
                                          if (el) el.scrollIntoView({block: 'center'}); }""")
                 time.sleep(1)
                 imgs.append(s.shot(clip_h=760))
-                if page.query_selector("[data-fieldname*='bidirectional']"):
+                if page.query_selector("[data-fieldname='sync_products']"):
                     break  # đã thấy field cần chụp
             if not imgs:
                 raise RuntimeError("không có doctype settings của CRM")
@@ -118,14 +118,15 @@ def main():
                 time.sleep(3)
             s.save("11_cost_center_tree.png", [s.shot(clip_h=620)])
 
-        # 12 – Activity Type kèm Costing Rate (Report view với cột costing_rate)
+        # 12 – Activity Type kèm Costing Rate (Report view, chỉ các loại có costing_rate > 0)
         def shot12():
             s.go("/app/activity-type", wait=2)
             page.evaluate("""() => frappe.model.user_settings.save('Activity Type', 'Report', {fields: [
-                ['name', 'Activity Type'], ['costing_rate', 'Activity Type'], ['billing_rate', 'Activity Type']]})""")
+                ['name', 'Activity Type'], ['costing_rate', 'Activity Type']]})""")
             time.sleep(2)
-            s.go("/app/activity-type/view/report", wait=4)
-            s.save("12_activity_type_costing_rate.png", [s.shot(clip_h=520)])
+            s.go("/app/activity-type/view/report?costing_rate=%5B%22%3E%22%2C0%5D", wait=4)
+            time.sleep(1)
+            s.save("12_activity_type_costing_rate.png", [s.shot(clip_h=560)])
 
         run("09", shot09)
         run("10", shot10)
