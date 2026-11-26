@@ -1,0 +1,33 @@
+#!/bin/bash
+# Giai đoạn 2: Developer Mode + Custom App dmx_crm_custom + Product Sync + Costing ABC.
+# Chạy TRONG container frappe (idempotent, chạy lại nhiều lần an toàn):
+#     docker compose exec frappe bash /workspace/scripts/setup_phase2.sh
+# Cũng được docker/init.sh gọi tự động khi dựng container mới.
+set -euo pipefail
+
+SITE="${SITE_NAME:-dmx.localhost}"
+BENCH=/home/frappe/frappe-bench
+SCRIPTS=/workspace/scripts
+export REPO_DIR=/workspace
+
+log() { echo -e "\n---------- [phase2] $* ----------"; }
+
+cd "$BENCH"
+
+log "1/5 Bật developer_mode"
+bench --site "$SITE" set-config developer_mode 1
+bench --site "$SITE" clear-cache
+
+log "2/5 Custom App dmx_crm_custom"
+bash "$SCRIPTS/setup_custom_app.sh" all
+
+log "3/5 Bidirectional Product Sync"
+(cd sites && ../env/bin/python "$SCRIPTS/configure_product_sync.py" "$SITE") \
+  || echo "[phase2] CẢNH BÁO: chưa bật được Product Sync (xem log phía trên)"
+
+log "4/5 Cost Center + Activity Type (Costing ABC)"
+(cd sites && ../env/bin/python "$SCRIPTS/configure_abc_costing.py" "$SITE")
+
+log "5/5 Xoá cache"
+bench --site "$SITE" clear-cache
+echo "[phase2] HOÀN TẤT. Nếu app mới chưa hiện trên web: docker compose restart frappe"

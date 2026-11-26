@@ -19,3 +19,8 @@ docs/screenshots/_tmp.png
 # Báo cáo chỉ lưu trên máy, không đưa lên GitHub
 docs/Bao_cao_*.docx
 docs/Bao_cao_*.md
+
+# Custom app dmx_crm_custom (mã nguồn nằm trong apps/ và được đẩy lên Git)
+apps/**/*.egg-info/
+apps/**/node_modules/
+screenshots/_tmp.png
