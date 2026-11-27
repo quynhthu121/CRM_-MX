@@ -1,0 +1,11 @@
+﻿Type,SKU,Name,Published,Is featured?,Visibility in catalog,Short description,Regular price,In stock?,Categories
+simple,TV-SS-55QLED,Smart Tivi Samsung QLED 4K 55 inch,1,1,visible,"Màn hình QLED 4K sắc nét, bảo hành chính hãng 24 tháng tại Điện Máy Xanh.",14990000,1,Tivi
+simple,ML-DK-1HP,Máy lạnh Daikin Inverter 1 HP,1,1,visible,"Công nghệ Inverter tiết kiệm điện, hỗ trợ giao hàng và lắp đặt Tận Tâm.",10490000,1,Máy lạnh
+simple,ML-PN-15HP,Máy lạnh Panasonic Inverter 1.5 HP,1,1,visible,"Lọc khí Nanoe-X, bảo dưỡng vệ sinh định kỳ 180 ngày.",13490000,1,Máy lạnh
+simple,TL-PN-322L,Tủ lạnh Panasonic Inverter 322 lít,1,0,visible,"Ngăn đông mềm Prime Fresh+, tiết kiệm điện năng.",11290000,1,Tủ lạnh
+simple,MG-LG-10KG,Máy giặt LG Inverter 10 kg,1,0,visible,"Động cơ truyền động trực tiếp êm ái, giặt hơi nước diệt khuẩn.",9890000,1,Máy giặt
+simple,MLN-KR-10LOI,Máy lọc nước RO Karofi 10 lõi,1,1,visible,"Màng RO chuẩn quốc tế, nhắc lịch thay lõi lọc nước định kỳ 90 ngày.",6490000,1,Máy lọc nước
+simple,NCKD-PL-6L2,Nồi chiên không dầu Philips 6.2 lít,1,0,visible,"Công nghệ Rapid Air giảm đến 90% dầu mỡ, dung tích lớn cho gia đình.",3290000,1,Gia dụng
+simple,NCD-SH-1L8,Nồi cơm điện tử Sharp 1.8 lít,1,0,visible,"Lòng nồi chống dính dày, nhiều chế độ nấu tự động.",1890000,1,Gia dụng
+simple,LVS-SS-23L,Lò vi sóng Samsung 23 lít,1,0,visible,"Khoang lò tráng men Ceramic bền bỉ, rã đông nhanh.",2490000,1,Gia dụng
+simple,DV-LAPDAT,Dịch vụ giao hàng và lắp đặt Tận Tâm,1,0,visible,Gói giao nhận và lắp đặt chuẩn kỹ thuật bởi đội ngũ Thợ Điện Máy Xanh.,350000,1,Dịch vụ
