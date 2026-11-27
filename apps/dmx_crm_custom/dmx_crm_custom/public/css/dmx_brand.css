@@ -1,0 +1,16 @@
+/* Nhận diện Điện Máy Xanh cho Frappe Desk (đồng bộ toàn hệ thống).
+   Màu chủ đạo #0066b3, điểm nhấn #fff200. Chỉ chỉnh các điểm nhận diện chính, không đổi layout của Desk.
+   Lưu ý: giao diện Frappe CRM (/crm) là ứng dụng Vue riêng, không nạp file này. */
+:root {
+	--dmx-blue: #0066b3;
+	--dmx-blue-dark: #004f8c;
+	--dmx-yellow: #fff200;
+}
+.navbar.navbar-expand { border-bottom: 3px solid var(--dmx-yellow); }
+.btn.btn-primary, .btn.btn-primary-light:hover { background-color: var(--dmx-blue); border-color: var(--dmx-blue); color: #fff; }
+.btn.btn-primary:hover, .btn.btn-primary:focus, .btn.btn-primary:active { background-color: var(--dmx-blue-dark) !important; border-color: var(--dmx-blue-dark) !important; }
+.page-head .indicator-pill.blue, .standard-sidebar-section .sidebar-item-label.selected { color: var(--dmx-blue); }
+.desk-sidebar .desk-sidebar-item.selected, .sidebar-item-container.selected .item-anchor { box-shadow: inset 3px 0 0 var(--dmx-yellow); }
+.page-card-head .app-logo { max-height: 56px; }
+.web-form .btn-primary, .for-login .btn-primary, .page-card .btn-primary { background: var(--dmx-blue); border-color: var(--dmx-blue); }
+.for-login, .for-forgot, .for-signup, .for-email-login, .for-login-with-email-link { border-top: 4px solid var(--dmx-yellow); }

@@ -25,11 +25,16 @@ app_license = "mit"
 # ------------------
 
 # include js, css files in header of desk.html
-# app_include_css = "/assets/dmx_crm_custom/css/dmx_crm_custom.css"
+# Nhận diện Điện Máy Xanh (đồng bộ Desk) + CSS giao diện Điều phối đơn dịch vụ (scope trong .dmx-sd)
+app_include_css = [
+	"/assets/dmx_crm_custom/css/dmx_brand.css",
+	"/assets/dmx_crm_custom/css/dmx_dispatch.css",
+]
 # app_include_js = "/assets/dmx_crm_custom/js/dmx_crm_custom.js"
 
 # include js, css files in header of web template
-# web_include_css = "/assets/dmx_crm_custom/css/dmx_crm_custom.css"
+# Trang đăng nhập / website: màu thương hiệu Điện Máy Xanh
+web_include_css = "/assets/dmx_crm_custom/css/dmx_brand.css"
 # web_include_js = "/assets/dmx_crm_custom/js/dmx_crm_custom.js"
 
 # include custom scss in every website theme (without file extension ".scss")
