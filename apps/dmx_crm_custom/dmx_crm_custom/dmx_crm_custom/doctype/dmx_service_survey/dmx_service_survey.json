@@ -1,0 +1,224 @@
+{
+ "actions": [],
+ "creation": "2026-11-27 12:00:00.000000",
+ "doctype": "DocType",
+ "engine": "InnoDB",
+ "field_order": [
+  "order",
+  "batch_no",
+  "report_no",
+  "status",
+  "survey_at",
+  "technician",
+  "col1",
+  "project",
+  "building_type",
+  "survey_reason",
+  "sec_pos",
+  "indoor_pos",
+  "outdoor_pos",
+  "pipe_length",
+  "pipe_standard",
+  "sec_cond",
+  "building_rules",
+  "height_method",
+  "drilling_plan",
+  "sec_mat",
+  "materials",
+  "sec_note",
+  "tech_note",
+  "customer_signed",
+  "readiness"
+ ],
+ "fields": [
+  {
+   "fieldname": "order",
+   "label": "Đơn điều phối",
+   "fieldtype": "Link",
+   "options": "DMX Service Order",
+   "reqd": 1,
+   "in_list_view": 1
+  },
+  {
+   "fieldname": "batch_no",
+   "label": "Đợt phục vụ",
+   "fieldtype": "Int",
+   "default": "1"
+  },
+  {
+   "fieldname": "report_no",
+   "label": "Số biên bản",
+   "fieldtype": "Data",
+   "read_only": 1,
+   "in_list_view": 1
+  },
+  {
+   "fieldname": "status",
+   "label": "Trạng thái",
+   "fieldtype": "Select",
+   "options": "Đang khảo sát\nĐã khảo sát",
+   "default": "Đang khảo sát",
+   "in_list_view": 1
+  },
+  {
+   "fieldname": "survey_at",
+   "label": "Thời điểm khảo sát",
+   "fieldtype": "Datetime"
+  },
+  {
+   "fieldname": "technician",
+   "label": "KTV khảo sát",
+   "fieldtype": "Data"
+  },
+  {
+   "fieldname": "col1",
+   "label": "",
+   "fieldtype": "Column Break"
+  },
+  {
+   "fieldname": "project",
+   "label": "Dự án / Thiết bị",
+   "fieldtype": "Data"
+  },
+  {
+   "fieldname": "building_type",
+   "label": "Loại công trình",
+   "fieldtype": "Select",
+   "options": "\nNhà phố\nChung cư cao tầng\nVăn phòng / Cửa hàng\nKhác"
+  },
+  {
+   "fieldname": "survey_reason",
+   "label": "Lý do khảo sát",
+   "fieldtype": "Small Text"
+  },
+  {
+   "fieldname": "sec_pos",
+   "label": "Khảo sát vị trí lắp đặt",
+   "fieldtype": "Section Break"
+  },
+  {
+   "fieldname": "indoor_pos",
+   "label": "Vị trí dàn lạnh / thiết bị trong nhà",
+   "fieldtype": "Small Text"
+  },
+  {
+   "fieldname": "outdoor_pos",
+   "label": "Vị trí dàn nóng / ngoài trời",
+   "fieldtype": "Small Text"
+  },
+  {
+   "fieldname": "pipe_length",
+   "label": "Chiều dài đường ống đo thực tế (m)",
+   "fieldtype": "Float"
+  },
+  {
+   "fieldname": "pipe_standard",
+   "label": "Định mức gói (m)",
+   "fieldtype": "Float",
+   "default": "5"
+  },
+  {
+   "fieldname": "sec_cond",
+   "label": "Điều kiện thi công & phương án",
+   "fieldtype": "Section Break"
+  },
+  {
+   "fieldname": "building_rules",
+   "label": "Quy định Ban quản lý / tòa nhà",
+   "fieldtype": "Small Text"
+  },
+  {
+   "fieldname": "height_method",
+   "label": "Phương tiện thi công cao độ",
+   "fieldtype": "Data"
+  },
+  {
+   "fieldname": "drilling_plan",
+   "label": "Khoan đục xuyên tường",
+   "fieldtype": "Small Text"
+  },
+  {
+   "fieldname": "sec_mat",
+   "label": "Vật tư & dụng cụ theo khảo sát",
+   "fieldtype": "Section Break"
+  },
+  {
+   "fieldname": "materials",
+   "label": "Vật tư",
+   "fieldtype": "Table",
+   "options": "DMX Survey Material"
+  },
+  {
+   "fieldname": "sec_note",
+   "label": "Nhận xét kỹ thuật viên",
+   "fieldtype": "Section Break"
+  },
+  {
+   "fieldname": "tech_note",
+   "label": "Nhận xét & ghi chú",
+   "fieldtype": "Small Text"
+  },
+  {
+   "fieldname": "customer_signed",
+   "label": "Khách đã ký xác nhận sơ đồ",
+   "fieldtype": "Check"
+  },
+  {
+   "fieldname": "readiness",
+   "label": "Độ sẵn sàng thi công (%)",
+   "fieldtype": "Percent"
+  }
+ ],
+ "index_web_pages_for_search": 0,
+ "istable": 0,
+ "links": [],
+ "modified": "2026-11-27 12:00:00.000000",
+ "modified_by": "Administrator",
+ "module": "DMX CRM Custom",
+ "name": "DMX Service Survey",
+ "owner": "Administrator",
+ "permissions": [
+  {
+   "role": "System Manager",
+   "read": 1,
+   "write": 1,
+   "create": 1,
+   "delete": 1,
+   "export": 1,
+   "report": 1,
+   "share": 1
+  },
+  {
+   "role": "Sales Manager",
+   "read": 1,
+   "write": 1,
+   "create": 1,
+   "delete": 1,
+   "export": 1,
+   "report": 1,
+   "share": 1
+  },
+  {
+   "role": "Sales User",
+   "read": 1,
+   "write": 1,
+   "create": 1,
+   "export": 1,
+   "report": 1
+  },
+  {
+   "role": "Support Team",
+   "read": 1,
+   "write": 1,
+   "create": 1,
+   "report": 1
+  }
+ ],
+ "sort_field": "modified",
+ "sort_order": "DESC",
+ "states": [],
+ "autoname": "format:KS-{YYYY}-{#####}",
+ "title_field": "order",
+ "search_fields": "order,technician",
+ "track_changes": 1
+}

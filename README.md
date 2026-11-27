@@ -142,3 +142,44 @@ Mã nguồn app nằm ở `apps/dmx_crm_custom/` (đã mount vào container, đ�
 
 Thành viên khác: `git pull`, rồi hoặc chạy `docker compose exec frappe bash /workspace/scripts/setup_phase2.sh` (giữ nguyên container đang chạy), hoặc `.\scripts\reset.ps1` (dựng lại từ backup mới). Nếu app chưa hiện trên web: `docker compose restart frappe`.
 
+## 7. Giao diện "Điều phối đơn dịch vụ" (thiết kế Google Stitch → Frappe Desk Page)
+
+Chuyển 8 màn hình thiết kế Stitch (danh sách, chi tiết đơn, đề xuất lịch mới, phân công giao nhận & lắp đặt, nhận hàng tại cửa hàng,
+đối soát & hoàn thành, tiếp nhận sau bán, khảo sát hiện trường) thành giao diện chạy thật trên `dmx.localhost`, dữ liệu lấy trực tiếp từ database.
+
+| Thành phần | Vị trí trong `apps/dmx_crm_custom/dmx_crm_custom/` |
+|---|---|
+| Desk Page `dmx-dispatch` (9 màn hình, JS thuần + `frappe.call`) | `dmx_crm_custom/page/dmx_dispatch/` |
+| DocType: `DMX Service Order` (+ child `DMX Service Batch`, `DMX Service Log`), `DMX Service Resource`, `DMX Service Survey` (+ `DMX Survey Material`) | `dmx_crm_custom/doctype/` |
+| API whitelisted (`dmx_crm_custom.api.*`): KPI Lead/Deal/doanh thu so với chỉ tiêu, danh sách/lọc, đề xuất & chốt lịch, phân công, bàn giao, đối soát, sau bán, khảo sát | `api.py` |
+| CSS: `dmx_brand.css` (nhận diện xanh `#0066b3` / vàng `#fff200`), `dmx_dispatch.css` (scope `.dmx-sd`) – nạp qua `hooks.py` | `public/css/` |
+| Workspace "Điều phối DMX" | `dmx_crm_custom/workspace/` |
+| Dữ liệu mẫu (đơn ORD-2026-8801…8806, nguồn lực kho/giao nhận/kỹ thuật) | `setup/seed_dispatch.py` |
+
+Cài đặt (sau `git pull`, trong container đang chạy):
+
+```powershell
+docker compose exec frappe bash /workspace/scripts/setup_dispatch.sh
+```
+
+Lệnh trên chạy `bench migrate` → nạp dữ liệu mẫu → `bench --site dmx.localhost build` → `bench --site dmx.localhost clear-cache`. (Dựng container mới cũng tự chạy qua `setup_phase2.sh`.)
+
+| Màn hình | Địa chỉ |
+|---|---|
+| Danh sách điều phối | <http://dmx.localhost:8000/app/dmx-dispatch> |
+| Tổng quan CRM (Lead, Deal theo giai đoạn, doanh thu / chỉ tiêu) | <http://dmx.localhost:8000/app/dmx-dispatch/overview> |
+| Chi tiết đơn | `/app/dmx-dispatch/order/ORD-2026-8801` |
+| Đề xuất lịch mới | `/app/dmx-dispatch/reschedule/ORD-2026-8801/2` |
+| Phân công giao nhận & lắp đặt | `/app/dmx-dispatch/assign/ORD-2026-8802/1` |
+| Nhận hàng tại cửa hàng | `/app/dmx-dispatch/handover/ORD-2026-8806/1` |
+| Đối soát & hoàn thành | `/app/dmx-dispatch/reconcile/ORD-2026-8803` |
+| Sau bán / CSKH | `/app/dmx-dispatch/aftersales/ORD-2026-8803` |
+| Khảo sát hiện trường | `/app/dmx-dispatch/survey/ORD-2026-8805/1` |
+
+Chụp ảnh minh chứng A4.9 / A4.10 (lưu vào `screenshots/`):
+
+```powershell
+python scripts\take_screenshots_dispatch.py --user email_cua_ban@gmail.com --password admin123
+```
+
+Sao lưu dữ liệu mới vào `backup/` rồi đẩy lên Git: `.\scripts\backup.ps1`, sau đó `git add -A && git commit -m "Giao diện Điều phối đơn dịch vụ" && git push`.

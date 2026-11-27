@@ -28,6 +28,10 @@ log "3/5 Bidirectional Product Sync"
 log "4/5 Cost Center + Activity Type (Costing ABC)"
 (cd sites && ../env/bin/python "$SCRIPTS/configure_abc_costing.py" "$SITE")
 
-log "5/5 Xoá cache"
+log "5/6 Giao diện Điều phối đơn dịch vụ (migrate + dữ liệu mẫu + build)"
+bash "$SCRIPTS/setup_dispatch.sh" \
+  || echo "[phase2] CẢNH BÁO: chưa cài được giao diện Điều phối (xem log phía trên)"
+
+log "6/6 Xoá cache"
 bench --site "$SITE" clear-cache
 echo "[phase2] HOÀN TẤT. Nếu app mới chưa hiện trên web: docker compose restart frappe"

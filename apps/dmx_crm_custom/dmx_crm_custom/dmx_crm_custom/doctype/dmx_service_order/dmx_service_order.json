@@ -1,0 +1,265 @@
+{
+ "actions": [],
+ "creation": "2026-11-27 12:00:00.000000",
+ "doctype": "DocType",
+ "engine": "InnoDB",
+ "field_order": [
+  "order_code",
+  "customer_name",
+  "phone",
+  "email",
+  "col1",
+  "store",
+  "store_code",
+  "address",
+  "creator_name",
+  "sec_status",
+  "status",
+  "service_type",
+  "done_count",
+  "total_count",
+  "col2",
+  "nearest_at",
+  "todo_text",
+  "todo_level",
+  "crm_deal",
+  "sec_batches",
+  "batches",
+  "sec_close",
+  "completed_on",
+  "reconcile_note",
+  "aftersales_status",
+  "aftersales_owner",
+  "warranty_note",
+  "sec_log",
+  "logs"
+ ],
+ "fields": [
+  {
+   "fieldname": "order_code",
+   "label": "Mã đơn",
+   "fieldtype": "Data",
+   "read_only": 1,
+   "unique": 1,
+   "in_list_view": 1
+  },
+  {
+   "fieldname": "customer_name",
+   "label": "Khách hàng",
+   "fieldtype": "Data",
+   "reqd": 1,
+   "in_list_view": 1
+  },
+  {
+   "fieldname": "phone",
+   "label": "Số điện thoại",
+   "fieldtype": "Data",
+   "reqd": 1,
+   "in_list_view": 1
+  },
+  {
+   "fieldname": "email",
+   "label": "Email",
+   "fieldtype": "Data",
+   "options": "Email"
+  },
+  {
+   "fieldname": "col1",
+   "label": "",
+   "fieldtype": "Column Break"
+  },
+  {
+   "fieldname": "store",
+   "label": "Cửa hàng phụ trách",
+   "fieldtype": "Data",
+   "reqd": 1,
+   "in_list_view": 1,
+   "in_standard_filter": 1
+  },
+  {
+   "fieldname": "store_code",
+   "label": "Mã kho",
+   "fieldtype": "Data"
+  },
+  {
+   "fieldname": "address",
+   "label": "Địa chỉ giao / lắp đặt",
+   "fieldtype": "Small Text"
+  },
+  {
+   "fieldname": "creator_name",
+   "label": "Nhân viên tạo đơn",
+   "fieldtype": "Data"
+  },
+  {
+   "fieldname": "sec_status",
+   "label": "Trạng thái",
+   "fieldtype": "Section Break"
+  },
+  {
+   "fieldname": "status",
+   "label": "Trạng thái đơn",
+   "fieldtype": "Select",
+   "options": "Chờ điều phối\nĐang xử lý\nĐã chốt lịch\nChờ đối soát\nHoàn thành\nĐã đóng",
+   "default": "Chờ điều phối",
+   "in_list_view": 1,
+   "in_standard_filter": 1
+  },
+  {
+   "fieldname": "service_type",
+   "label": "Loại đơn",
+   "fieldtype": "Select",
+   "options": "Một chặng\nĐa chặng",
+   "default": "Một chặng"
+  },
+  {
+   "fieldname": "done_count",
+   "label": "Số đợt hoàn tất",
+   "fieldtype": "Int",
+   "read_only": 1
+  },
+  {
+   "fieldname": "total_count",
+   "label": "Tổng số đợt",
+   "fieldtype": "Int",
+   "read_only": 1
+  },
+  {
+   "fieldname": "col2",
+   "label": "",
+   "fieldtype": "Column Break"
+  },
+  {
+   "fieldname": "nearest_at",
+   "label": "Lịch hẹn gần nhất",
+   "fieldtype": "Datetime",
+   "read_only": 1
+  },
+  {
+   "fieldname": "todo_text",
+   "label": "Việc cần xử lý",
+   "fieldtype": "Data",
+   "read_only": 1
+  },
+  {
+   "fieldname": "todo_level",
+   "label": "Mức độ",
+   "fieldtype": "Select",
+   "options": "ok\ninfo\nwarn\ndanger",
+   "read_only": 1
+  },
+  {
+   "fieldname": "crm_deal",
+   "label": "CRM Deal liên kết",
+   "fieldtype": "Link",
+   "options": "CRM Deal"
+  },
+  {
+   "fieldname": "sec_batches",
+   "label": "Các đợt phục vụ",
+   "fieldtype": "Section Break"
+  },
+  {
+   "fieldname": "batches",
+   "label": "Đợt phục vụ",
+   "fieldtype": "Table",
+   "options": "DMX Service Batch"
+  },
+  {
+   "fieldname": "sec_close",
+   "label": "Đối soát & Sau bán",
+   "fieldtype": "Section Break"
+  },
+  {
+   "fieldname": "completed_on",
+   "label": "Hoàn thành lúc",
+   "fieldtype": "Datetime",
+   "read_only": 1
+  },
+  {
+   "fieldname": "reconcile_note",
+   "label": "Ghi chú đối soát",
+   "fieldtype": "Small Text"
+  },
+  {
+   "fieldname": "aftersales_status",
+   "label": "Trạng thái sau bán",
+   "fieldtype": "Select",
+   "options": "\nChờ CSKH tiếp nhận\nCSKH đã tiếp nhận\nCó yêu cầu hỗ trợ\nĐã chăm sóc xong",
+   "in_standard_filter": 1
+  },
+  {
+   "fieldname": "aftersales_owner",
+   "label": "CSKH phụ trách",
+   "fieldtype": "Data"
+  },
+  {
+   "fieldname": "warranty_note",
+   "label": "Bảo hành / Cam kết dịch vụ",
+   "fieldtype": "Small Text"
+  },
+  {
+   "fieldname": "sec_log",
+   "label": "Lịch sử trao đổi & xử lý",
+   "fieldtype": "Section Break"
+  },
+  {
+   "fieldname": "logs",
+   "label": "Nhật ký",
+   "fieldtype": "Table",
+   "options": "DMX Service Log"
+  }
+ ],
+ "index_web_pages_for_search": 0,
+ "istable": 0,
+ "links": [],
+ "modified": "2026-11-27 12:00:00.000000",
+ "modified_by": "Administrator",
+ "module": "DMX CRM Custom",
+ "name": "DMX Service Order",
+ "owner": "Administrator",
+ "permissions": [
+  {
+   "role": "System Manager",
+   "read": 1,
+   "write": 1,
+   "create": 1,
+   "delete": 1,
+   "export": 1,
+   "report": 1,
+   "share": 1
+  },
+  {
+   "role": "Sales Manager",
+   "read": 1,
+   "write": 1,
+   "create": 1,
+   "delete": 1,
+   "export": 1,
+   "report": 1,
+   "share": 1
+  },
+  {
+   "role": "Sales User",
+   "read": 1,
+   "write": 1,
+   "create": 1,
+   "export": 1,
+   "report": 1
+  },
+  {
+   "role": "Support Team",
+   "read": 1,
+   "write": 1,
+   "create": 1,
+   "report": 1
+  }
+ ],
+ "sort_field": "modified",
+ "sort_order": "DESC",
+ "states": [],
+ "autoname": "field:order_code",
+ "title_field": "customer_name",
+ "search_fields": "order_code,customer_name,phone,store",
+ "track_changes": 1
+}

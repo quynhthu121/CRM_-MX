@@ -1,0 +1,230 @@
+{
+ "actions": [],
+ "creation": "2026-11-27 12:00:00.000000",
+ "doctype": "DocType",
+ "engine": "InnoDB",
+ "field_order": [
+  "batch_type",
+  "items_desc",
+  "batch_status",
+  "sec_time",
+  "requested_at",
+  "confirmed_at",
+  "confirmed_end",
+  "proposed_slot",
+  "proposed_start",
+  "proposed_end",
+  "col_time",
+  "department",
+  "assignee",
+  "blocker_dept",
+  "blocker_reason",
+  "next_owner",
+  "sec_check",
+  "store_check",
+  "store_note",
+  "col_check",
+  "transport_note",
+  "tech_note",
+  "sec_assign",
+  "assign_store",
+  "assign_transport",
+  "assign_tech",
+  "sec_done",
+  "ready_at",
+  "handover_at",
+  "handover_doc",
+  "col_done",
+  "result_note"
+ ],
+ "fields": [
+  {
+   "fieldname": "batch_type",
+   "label": "Hình thức phục vụ",
+   "fieldtype": "Select",
+   "options": "Nhận tại cửa hàng\nChỉ giao tận nơi\nGiao kèm lắp\nChỉ dịch vụ tại nhà",
+   "reqd": 1,
+   "in_list_view": 1
+  },
+  {
+   "fieldname": "items_desc",
+   "label": "Thiết bị / Sản phẩm",
+   "fieldtype": "Small Text",
+   "reqd": 1,
+   "in_list_view": 1
+  },
+  {
+   "fieldname": "batch_status",
+   "label": "Trạng thái đợt",
+   "fieldtype": "Select",
+   "options": "Chờ chuẩn bị hàng\nĐang chuẩn bị\nSẵn sàng để nhận\nChờ chốt lịch\nKỹ thuật hết khung giờ\nĐang điều phối\nĐã chốt lịch · Chờ phân công\nĐã phân công\nHoàn tất\nĐã đóng yêu cầu",
+   "default": "Chờ chốt lịch",
+   "in_list_view": 1
+  },
+  {
+   "fieldname": "sec_time",
+   "label": "Lịch hẹn",
+   "fieldtype": "Section Break"
+  },
+  {
+   "fieldname": "requested_at",
+   "label": "Lịch khách yêu cầu",
+   "fieldtype": "Datetime"
+  },
+  {
+   "fieldname": "confirmed_at",
+   "label": "Lịch đã xác nhận (bắt đầu)",
+   "fieldtype": "Datetime"
+  },
+  {
+   "fieldname": "confirmed_end",
+   "label": "Lịch đã xác nhận (kết thúc)",
+   "fieldtype": "Datetime"
+  },
+  {
+   "fieldname": "proposed_slot",
+   "label": "Phương án đã gửi khách",
+   "fieldtype": "Data"
+  },
+  {
+   "fieldname": "proposed_start",
+   "label": "Đề xuất (bắt đầu)",
+   "fieldtype": "Datetime",
+   "hidden": 1
+  },
+  {
+   "fieldname": "proposed_end",
+   "label": "Đề xuất (kết thúc)",
+   "fieldtype": "Datetime",
+   "hidden": 1
+  },
+  {
+   "fieldname": "col_time",
+   "label": "",
+   "fieldtype": "Column Break"
+  },
+  {
+   "fieldname": "department",
+   "label": "Bộ phận phụ trách",
+   "fieldtype": "Select",
+   "options": "Vận hành cửa hàng / Kho\nGiao nhận\nKỹ thuật giao lắp & dịch vụ\nKinh doanh\nCSKH"
+  },
+  {
+   "fieldname": "assignee",
+   "label": "Người / Đội phụ trách",
+   "fieldtype": "Data"
+  },
+  {
+   "fieldname": "blocker_dept",
+   "label": "Bộ phận báo vướng",
+   "fieldtype": "Data"
+  },
+  {
+   "fieldname": "blocker_reason",
+   "label": "Lý do vướng",
+   "fieldtype": "Small Text"
+  },
+  {
+   "fieldname": "next_owner",
+   "label": "Bộ phận xử lý tiếp theo",
+   "fieldtype": "Data"
+  },
+  {
+   "fieldname": "sec_check",
+   "label": "Kiểm tra khả năng đáp ứng 3 bên",
+   "fieldtype": "Section Break"
+  },
+  {
+   "fieldname": "store_check",
+   "label": "Kho / Cửa hàng",
+   "fieldtype": "Select",
+   "options": "\nCó hàng\nChưa có hàng"
+  },
+  {
+   "fieldname": "store_note",
+   "label": "Ghi chú kho",
+   "fieldtype": "Data"
+  },
+  {
+   "fieldname": "col_check",
+   "label": "",
+   "fieldtype": "Column Break"
+  },
+  {
+   "fieldname": "transport_note",
+   "label": "Ghi chú giao nhận",
+   "fieldtype": "Data"
+  },
+  {
+   "fieldname": "tech_note",
+   "label": "Ghi chú kỹ thuật",
+   "fieldtype": "Data"
+  },
+  {
+   "fieldname": "sec_assign",
+   "label": "Phân công",
+   "fieldtype": "Section Break"
+  },
+  {
+   "fieldname": "assign_store",
+   "label": "Kho bàn giao",
+   "fieldtype": "Link",
+   "options": "DMX Service Resource"
+  },
+  {
+   "fieldname": "assign_transport",
+   "label": "Giao nhận",
+   "fieldtype": "Link",
+   "options": "DMX Service Resource"
+  },
+  {
+   "fieldname": "assign_tech",
+   "label": "Kỹ thuật",
+   "fieldtype": "Link",
+   "options": "DMX Service Resource"
+  },
+  {
+   "fieldname": "sec_done",
+   "label": "Hoàn tất / Bàn giao",
+   "fieldtype": "Section Break"
+  },
+  {
+   "fieldname": "ready_at",
+   "label": "Kho xác nhận sẵn sàng lúc",
+   "fieldtype": "Datetime"
+  },
+  {
+   "fieldname": "handover_at",
+   "label": "Thời điểm bàn giao / hoàn tất",
+   "fieldtype": "Datetime"
+  },
+  {
+   "fieldname": "handover_doc",
+   "label": "Số biên bản",
+   "fieldtype": "Data"
+  },
+  {
+   "fieldname": "col_done",
+   "label": "",
+   "fieldtype": "Column Break"
+  },
+  {
+   "fieldname": "result_note",
+   "label": "Kết quả / Ghi chú",
+   "fieldtype": "Small Text"
+  }
+ ],
+ "index_web_pages_for_search": 0,
+ "istable": 1,
+ "links": [],
+ "modified": "2026-11-27 12:30:00.000000",
+ "modified_by": "Administrator",
+ "module": "DMX CRM Custom",
+ "name": "DMX Service Batch",
+ "owner": "Administrator",
+ "permissions": [],
+ "sort_field": "modified",
+ "sort_order": "DESC",
+ "states": [],
+ "editable_grid": 1
+}
