@@ -54,10 +54,11 @@ link_app() {
 
   # đảm bảo có trong sites/apps.txt
   python3 - "$APP" <<'PY'
-import sys
+import os, sys
 app = sys.argv[1]
 p = "sites/apps.txt"
-lines = [l.strip() for l in open(p, encoding="utf-8").read().splitlines() if l.strip()]
+os.makedirs("sites", exist_ok=True)
+lines = [l.strip() for l in open(p, encoding="utf-8").read().splitlines() if l.strip()] if os.path.exists(p) else ["frappe", "erpnext", "crm"]
 if app not in lines:
     lines.append(app)
     open(p, "w", encoding="utf-8").write("\n".join(lines) + "\n")

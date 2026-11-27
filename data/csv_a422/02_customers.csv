@@ -1,0 +1,36 @@
+﻿customer_name,customer_type,customer_group,territory,default_currency,mobile_no,email_id,segment_note
+Nguyễn Minh Khang,Individual,Khách VIP,TP. Hồ Chí Minh,VND,0909123456,khang.nguyen@example.com,Khách VIP (Quà Tặng VIP)
+Trần Thị Bảo Ngọc,Individual,Khách VIP,TP. Hồ Chí Minh,VND,0938456789,ngoc.tran@example.com,Khách VIP (Quà Tặng VIP)
+Lê Hoàng Nam,Individual,Khách VIP,TP. Hồ Chí Minh,VND,0912345678,nam.le@example.com,Khách VIP (Quà Tặng VIP)
+Phạm Thu Hà,Individual,Khách VIP,TP. Hồ Chí Minh,VND,0987654321,ha.pham@example.com,Khách VIP (Quà Tặng VIP)
+Huỳnh Gia Huy,Individual,Khách VIP,TP. Hồ Chí Minh,VND,0966888999,huy.huynh@example.com,Khách VIP (Quà Tặng VIP)
+Nguyễn Quang Vinh,Individual,Khách VIP,Hà Nội,VND,0913456111,vinh.nguyen@example.com,Khách VIP (Quà Tặng VIP)
+Trần Minh Nhật,Individual,Khách VIP,Đà Nẵng,VND,0905222333,nhat.tran@example.com,Khách VIP (Quà Tặng VIP)
+Đặng Thị Kim Chi,Individual,Khách VIP,TP. Hồ Chí Minh,VND,0939777888,chi.dang@example.com,Khách VIP (Quà Tặng VIP)
+Lý Hoàng Phúc,Individual,Khách VIP,Hà Nội,VND,0988111444,phuc.ly@example.com,Khách VIP (Quà Tặng VIP)
+Vũ Thị Lan Hương,Individual,Khách VIP,TP. Hồ Chí Minh,VND,0908555222,huong.vu@example.com,Khách VIP (Quà Tặng VIP)
+Khách sạn Hoa Sen Quận 1,Company,Doanh nghiệp B2B,TP. Hồ Chí Minh,VND,0903222333,hoasen.hotel@b2b.vn,Khách hàng Doanh nghiệp (B2B)
+Công ty TNHH Nội thất Minh Phát,Company,Doanh nghiệp B2B,TP. Hồ Chí Minh,VND,0944555666,minhphat.interior@b2b.vn,Khách hàng Doanh nghiệp (B2B)
+Công ty CP Xây dựng An Gia,Company,Doanh nghiệp B2B,TP. Hồ Chí Minh,VND,0902999111,angia.build@b2b.vn,Khách hàng Doanh nghiệp (B2B)
+Hệ thống Nhà hàng Phố Biển,Company,Doanh nghiệp B2B,Đà Nẵng,VND,0905888777,phobien.res@b2b.vn,Khách hàng Doanh nghiệp (B2B)
+Công ty TNHH Công nghệ Sao Việt,Company,Doanh nghiệp B2B,Hà Nội,VND,0912999888,saoviet.tech@b2b.vn,Khách hàng Doanh nghiệp (B2B)
+Trường Quốc tế Ánh Dương,Company,Doanh nghiệp B2B,TP. Hồ Chí Minh,VND,0932111999,anhduong.edu@b2b.vn,Khách hàng Doanh nghiệp (B2B)
+Chuỗi Căn hộ Dịch vụ SkyHome,Company,Doanh nghiệp B2B,Hà Nội,VND,0983444555,skyhome.apt@b2b.vn,Khách hàng Doanh nghiệp (B2B)
+Phòng khám Đa khoa Tâm An,Company,Doanh nghiệp B2B,Đà Nẵng,VND,0905666444,taman.clinic@b2b.vn,Khách hàng Doanh nghiệp (B2B)
+Đỗ Ngọc Anh,Individual,Khách lẻ,TP. Hồ Chí Minh,VND,0977111222,anh.do@example.com,Thành viên Vàng
+Bùi Thị Mai,Individual,Khách lẻ,TP. Hồ Chí Minh,VND,0944555667,mai.bui@example.com,Thành viên Bạc
+Ngô Thanh Tùng,Individual,Khách lẻ,Hà Nội,VND,0914222888,tung.ngo@example.com,Thành viên Vàng
+Hoàng Thị Yến Nhi,Individual,Khách lẻ,Đà Nẵng,VND,0905333111,nhi.hoang@example.com,Thành viên Bạc
+Phan Văn Đức,Individual,Khách lẻ,TP. Hồ Chí Minh,VND,0934666777,duc.phan@example.com,Thành viên Bạc
+Trịnh Thị Mỹ Linh,Individual,Khách lẻ,Hà Nội,VND,0975333222,linh.trinh@example.com,Khách mới
+Mai Quốc Khánh,Individual,Khách lẻ,TP. Hồ Chí Minh,VND,0906444999,khanh.mai@example.com,Thành viên Vàng
+Cao Thị Thúy Nga,Individual,Khách lẻ,Đà Nẵng,VND,0905777999,nga.cao@example.com,Thành viên Bạc
+Đoàn Minh Trí,Individual,Khách lẻ,TP. Hồ Chí Minh,VND,0937888111,tri.doan@example.com,Khách mới
+Lương Thị Thanh Thảo,Individual,Khách lẻ,Hà Nội,VND,0984222666,thao.luong@example.com,Thành viên Bạc
+Nguyễn Văn Kiên,Individual,Khách nhạy giá,TP. Hồ Chí Minh,VND,0901234001,kien.nhaygia@example.com,Khách mới
+Trần Thị Mỹ Hạnh,Individual,Khách nhạy giá,TP. Hồ Chí Minh,VND,0901234002,hanh.nhaygia@example.com,Khách mới
+Lê Quốc Cường,Individual,Khách nhạy giá,Hà Nội,VND,0901234003,cuong.nhaygia@example.com,Khách mới
+Phạm Hoài Nam,Individual,Khách nhạy giá,Đà Nẵng,VND,0901234004,nam.nhaygia@example.com,Khách mới
+Võ Thị Kim Oanh,Individual,Khách nhạy giá,TP. Hồ Chí Minh,VND,0901234005,oanh.nhaygia@example.com,Khách mới
+Đinh Công Danh,Individual,Khách nhạy giá,Hà Nội,VND,0901234006,danh.nhaygia@example.com,Khách mới
+Hồ Ngọc Trâm,Individual,Khách nhạy giá,TP. Hồ Chí Minh,VND,0901234007,tram.nhaygia@example.com,Khách mới

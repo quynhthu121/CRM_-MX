@@ -1,0 +1,338 @@
+"""
+Tạo 4 Custom Fields đặc thù Điện Máy Xanh trên cả `CRM Lead` và `CRM Deal`,
+cập nhật đúng chuẩn schema `CRM Fields Layout` (Side Panel, Data Fields, Quick Entry),
+và thiết lập bộ từ điển song ngữ Việt – Anh (`vi` <-> `en`) linh hoạt cho toàn bộ ERPNext & Frappe CRM.
+
+Chạy bên trong bench (đứng ở thư mục frappe-bench/sites):
+    ../env/bin/python /workspace/scripts/setup_custom_fields.py dmx.localhost
+
+Idempotent: chạy lại nhiều lần an toàn, tự sửa các layout lỗi nếu có.
+"""
+import json
+import sys
+
+import frappe
+from frappe.custom.doctype.custom_field.custom_field import create_custom_fields
+
+SITE = sys.argv[1] if len(sys.argv) > 1 else "dmx.localhost"
+
+PAYMENT_OPTIONS = "\n".join([
+    "Tiền mặt (COD)",
+    "Chuyển khoản / QR",
+    "Thẻ tín dụng",
+    "Trả góp 0% (Đối tác tài chính)",
+    "Công nợ B2B",
+])
+
+SURVEY_OPTIONS = "\n".join([
+    "Không cần lắp đặt (Chỉ giao hàng)",
+    "Nhận tại siêu thị",
+    "Cần lắp đặt cơ bản",
+    "Cần khảo sát lắp đặt phức tạp",
+])
+
+VIP_OPTIONS = "\n".join([
+    "Khách mới",
+    "Thành viên Bạc",
+    "Thành viên Vàng",
+    "Khách VIP (Quà Tặng VIP)",
+    "Khách hàng Doanh nghiệp (B2B)",
+])
+
+DMX_FIELDNAMES = [
+    "custom_product_interest",
+    "custom_payment_method",
+    "custom_installation_survey",
+    "custom_vip_tier",
+]
+
+# Từ điển song ngữ đầy đủ để chuyển đổi mượt mà giữa Tiếng Việt (vi) và English (en)
+EN_TRANSLATIONS = {
+    # Section & Custom Fields
+    "Thông tin Điện Máy Xanh": "Dien May Xanh Information",
+    "Sản phẩm quan tâm": "Interested Product",
+    "Phương thức thanh toán": "Payment Method",
+    "Nhu cầu giao lắp & khảo sát": "Delivery & Installation Survey",
+    "Hạng khách hàng / Phân khúc": "Customer Tier / Segment",
+    # Select Options - Payment
+    "Tiền mặt (COD)": "Cash on Delivery (COD)",
+    "Chuyển khoản / QR": "Bank Transfer / QR",
+    "Thẻ tín dụng": "Credit Card",
+    "Trả góp 0% (Đối tác tài chính)": "0% Installment (Finance Partner)",
+    "Công nợ B2B": "B2B Corporate Credit",
+    # Select Options - Survey & Installation
+    "Không cần lắp đặt (Chỉ giao hàng)": "Delivery Only (No Installation)",
+    "Nhận tại siêu thị": "In-Store Pickup",
+    "Cần lắp đặt cơ bản": "Standard Installation",
+    "Cần khảo sát lắp đặt phức tạp": "Complex Site Survey & Installation",
+    # Select Options - Customer Tier
+    "Khách mới": "New Customer",
+    "Thành viên Bạc": "Silver Member",
+    "Thành viên Vàng": "Gold Member",
+    "Khách VIP (Quà Tặng VIP)": "VIP Customer (VIP Gift)",
+    "Khách hàng Doanh nghiệp (B2B)": "Corporate Customer (B2B)",
+    # Deal Stages & Pipeline
+    "Pipeline Điện Máy Xanh": "Dien May Xanh Pipeline",
+    "Tiếp nhận nhu cầu": "Requirement Intake",
+    "Tư vấn sản phẩm": "Product Consultation",
+    "Gửi báo giá": "Quotation Sent",
+    "Chốt đơn & Giao lắp": "Order Closed & Delivery",
+    "Hoàn tất": "Completed (Won)",
+    "Thất bại": "Lost",
+    # Lead Statuses & Sources
+    "Mới": "New",
+    "Đã liên hệ": "Contacted",
+    "Đang chăm sóc": "Nurturing",
+    "Đủ điều kiện": "Qualified",
+    "Không tiềm năng": "Unqualified",
+    "Website Điện Máy Xanh": "Dien May Xanh Website",
+    "Tổng đài 1800.1061": "Hotline 1800.1061",
+    "Cửa hàng trực tiếp": "Walk-in Store",
+    "Khách hàng giới thiệu": "Customer Referral",
+    "Bán lẻ điện máy": "Consumer Electronics Retail",
+    # Lost Reasons
+    "Giá cao hơn đối thủ (Nguyễn Kim/Chợ Lớn)": "Higher price than competitors (Nguyen Kim/Cho Lon)",
+    "Hết hàng/Không có sẵn model": "Out of stock / Model unavailable",
+    "Khách thay đổi nhu cầu": "Customer changed requirements",
+    "Thời gian giao lắp chậm": "Slow delivery / installation schedule",
+    "Không liên lạc được khách": "Unable to contact customer",
+    "Chính sách trả góp không phù hợp": "Unsuitable installment policy",
+    # ABC Cost Centers & Activity Types
+    "Trung tâm Chi phí Kinh doanh & Tư vấn": "Sales & Consultation Cost Center",
+    "Trung tâm Chi phí Kinh doanh & Tư vấn - DMX": "Sales & Consultation Cost Center - DMX",
+    "Trung tâm Chi phí Giao lắp Tận Tâm": "Dedicated Delivery & Installation Cost Center",
+    "Trung tâm Chi phí Giao lắp Tận Tâm - DMX": "Dedicated Delivery & Installation Cost Center - DMX",
+    "Trung tâm Chi phí Chăm sóc Khách hàng & Bảo hành": "Customer Care & Warranty Cost Center",
+    "Trung tâm Chi phí Chăm sóc Khách hàng & Bảo hành - DMX": "Customer Care & Warranty Cost Center - DMX",
+    "Trung tâm Chi phí Marketing": "Marketing Cost Center",
+    "Trung tâm Chi phí Marketing - DMX": "Marketing Cost Center - DMX",
+    "Tư vấn bán hàng": "Sales Consultation",
+    "Khảo sát lắp đặt": "Site Installation Survey",
+    "Giao hàng & Lắp đặt Tận Tâm": "Dedicated Delivery & Installation",
+    "Bảo hành & Hỗ trợ kỹ thuật": "Warranty & Technical Support",
+    # Customer Groups & Item Groups
+    "Khách lẻ": "Retail Customer",
+    "Khách VIP": "VIP Customer",
+    "Doanh nghiệp B2B": "B2B Enterprise",
+    "Khách nhạy giá": "Price-Sensitive Customer",
+    "Điện tử - Điện máy": "Electronics & Appliances",
+    "Gia dụng": "Home Appliances",
+    "Báo giá Điện Máy Xanh": "Dien May Xanh Quotation",
+    "Hóa đơn Điện Máy Xanh": "Dien May Xanh Invoice",
+}
+
+VI_TRANSLATIONS = {
+    "Qualified": "Đủ điều kiện",
+    "Outgoing": "Gọi đi",
+    "Incoming": "Gọi đến",
+    "Completed": "Hoàn thành",
+    "No Answer": "Không nghe máy",
+    "Busy": "Máy bận",
+    "Details": "Chi tiết",
+    "Person": "Người liên hệ",
+    "Contacts": "Danh bạ liên hệ",
+    "Lost Reason": "Lý do thất bại",
+    "Forecasted Sales": "Dự báo doanh số",
+    "Organization Details": "Thông tin tổ chức",
+    "Products": "Sản phẩm",
+}
+
+
+def log(msg):
+    print(f"[custom-fields] {msg}", flush=True)
+
+
+def build_fields_for(doctype):
+    meta = frappe.get_meta(doctype)
+    insert_after = "source" if meta.has_field("source") else (meta.fields[-1].fieldname if meta.fields else None)
+    return [
+        {
+            "fieldname": "custom_dmx_section",
+            "label": "Thông tin Điện Máy Xanh",
+            "fieldtype": "Section Break",
+            "insert_after": insert_after,
+            "collapsible": 0,
+        },
+        {
+            "fieldname": "custom_product_interest",
+            "label": "Sản phẩm quan tâm",
+            "fieldtype": "Data",
+            "insert_after": "custom_dmx_section",
+            "in_list_view": 0,
+        },
+        {
+            "fieldname": "custom_payment_method",
+            "label": "Phương thức thanh toán",
+            "fieldtype": "Select",
+            "options": PAYMENT_OPTIONS,
+            "insert_after": "custom_product_interest",
+        },
+        {
+            "fieldname": "custom_dmx_col_break",
+            "fieldtype": "Column Break",
+            "insert_after": "custom_payment_method",
+        },
+        {
+            "fieldname": "custom_installation_survey",
+            "label": "Nhu cầu giao lắp & khảo sát",
+            "fieldtype": "Select",
+            "options": SURVEY_OPTIONS,
+            "insert_after": "custom_dmx_col_break",
+        },
+        {
+            "fieldname": "custom_vip_tier",
+            "label": "Hạng khách hàng / Phân khúc",
+            "fieldtype": "Select",
+            "options": VIP_OPTIONS,
+            "insert_after": "custom_installation_survey",
+        },
+    ]
+
+
+def make_dmx_section(layout_type):
+    """Tạo cấu trúc section chuẩn 100% theo crm_fields_layout.py của Frappe CRM 15."""
+    if layout_type == "Side Panel":
+        return {
+            "label": "Thông tin Điện Máy Xanh",
+            "name": "dmx_custom_section",
+            "opened": True,
+            "columns": [
+                {"name": "dmx_custom_col_1", "fields": list(DMX_FIELDNAMES)},
+            ],
+        }
+    return {
+        "label": "Thông tin Điện Máy Xanh",
+        "name": "dmx_custom_section",
+        "opened": True,
+        "columns": [
+            {"name": "dmx_custom_col_1", "fields": ["custom_product_interest", "custom_payment_method"]},
+            {"name": "dmx_custom_col_2", "fields": ["custom_installation_survey", "custom_vip_tier"]},
+        ],
+    }
+
+
+def clean_and_inject_sections(sections_list, layout_type):
+    """Xóa mọi dmx_custom_section cũ/sai cấu trúc (thiếu `columns`), rồi chèn lại chuẩn xác."""
+    cleaned = [
+        s for s in sections_list
+        if isinstance(s, dict) and s.get("name") != "dmx_custom_section"
+    ]
+    raw_str = json.dumps(cleaned, ensure_ascii=False)
+    if not all(fn in raw_str for fn in DMX_FIELDNAMES):
+        cleaned.append(make_dmx_section(layout_type))
+    return cleaned
+
+
+def ensure_crm_fields_layout(doctype):
+    """Đảm bảo CRM Fields Layout (Side Panel, Data Fields, Quick Entry) hợp lệ 100%."""
+    if not frappe.db.exists("DocType", "CRM Fields Layout"):
+        log("Không có DocType 'CRM Fields Layout' – bỏ qua.")
+        return
+
+    layouts = frappe.get_all(
+        "CRM Fields Layout",
+        filters={"dt": doctype},
+        fields=["name", "type", "layout"],
+    )
+    for row in layouts:
+        if row.type not in ("Side Panel", "Data Fields", "Quick Entry"):
+            continue
+        try:
+            data = json.loads(row.layout or "[]")
+        except Exception:
+            continue
+        if not isinstance(data, list):
+            continue
+
+        # Kiểm tra layout dạng Tabs (`[{"name": "first_tab", "sections": [...]}]`) hay dạng Sections phẳng
+        has_tabs = any(isinstance(item, dict) and "sections" in item for item in data)
+        if has_tabs:
+            # Xóa mọi phần tử lạc không có `sections` ở cấp tab (nếu từng bị chèn nhầm)
+            data = [item for item in data if isinstance(item, dict) and isinstance(item.get("sections"), list)]
+            if data:
+                data[-1]["sections"] = clean_and_inject_sections(data[-1]["sections"], row.type)
+        else:
+            data = clean_and_inject_sections(data, row.type)
+
+        frappe.db.set_value("CRM Fields Layout", row.name, "layout", json.dumps(data, ensure_ascii=False))
+        log(f"Đã chuẩn hóa CRM Fields Layout '{row.name}' ({row.type})")
+
+
+def setup_bilingual_support():
+    """Bật cả Tiếng Việt (vi) và English (en), đồng bộ bảng Translation 2 chiều."""
+    for lang_code, lang_name in (("vi", "Tiếng Việt"), ("en", "English")):
+        if frappe.db.exists("Language", lang_code):
+            frappe.db.set_value("Language", lang_code, {"enabled": 1, "language_name": lang_name})
+
+    added = 0
+    for src, dst in EN_TRANSLATIONS.items():
+        existing = frappe.db.get_value("Translation", {"language": "en", "source_text": src}, "name")
+        if existing:
+            frappe.db.set_value("Translation", existing, "translated_text", dst)
+        else:
+            frappe.get_doc({
+                "doctype": "Translation",
+                "language": "en",
+                "source_text": src,
+                "translated_text": dst,
+            }).insert(ignore_permissions=True)
+            added += 1
+
+    for src, dst in VI_TRANSLATIONS.items():
+        existing = frappe.db.get_value("Translation", {"language": "vi", "source_text": src}, "name")
+        if existing:
+            frappe.db.set_value("Translation", existing, "translated_text", dst)
+        else:
+            frappe.get_doc({
+                "doctype": "Translation",
+                "language": "vi",
+                "source_text": src,
+                "translated_text": dst,
+            }).insert(ignore_permissions=True)
+            added += 1
+
+    log(f"Đã bật song ngữ Việt/Anh (vi + en) và cập nhật từ điển Translation (thêm mới {added} mục).")
+
+
+def main():
+    frappe.init(site=SITE, sites_path=".")
+    frappe.connect()
+    frappe.set_user("Administrator")
+    try:
+        custom_fields = {}
+        for dt in ("CRM Lead", "CRM Deal"):
+            if not frappe.db.exists("DocType", dt):
+                raise SystemExit(f"[custom-fields] LỖI: Không tồn tại DocType '{dt}'")
+            custom_fields[dt] = build_fields_for(dt)
+
+        create_custom_fields(custom_fields, update=True)
+        log("Đã tạo/cập nhật Custom Fields cho CRM Lead và CRM Deal.")
+
+        for dt in ("CRM Lead", "CRM Deal"):
+            ensure_crm_fields_layout(dt)
+
+        setup_bilingual_support()
+
+        frappe.db.commit()
+        frappe.clear_cache()
+
+        print("\n[custom-fields] ===== XÁC MINH CUSTOM FIELDS & SONG NGỮ =====")
+        ok = True
+        for dt in ("CRM Lead", "CRM Deal"):
+            meta = frappe.get_meta(dt)
+            for fn in DMX_FIELDNAMES:
+                has_it = meta.has_field(fn)
+                ok &= has_it
+                df = meta.get_field(fn) if has_it else None
+                print(f"  [{'OK' if has_it else 'SAI'}] {dt}.{fn} ({df.fieldtype if df else 'MISSING'}) - {df.label if df else ''}")
+        langs = frappe.get_all("Language", filters={"enabled": 1}, pluck="name")
+        print(f"  [OK] Enabled Languages: {langs} | Translations count: {frappe.db.count('Translation')}")
+        if not ok:
+            sys.exit(1)
+        print("[custom-fields] Hoàn tất – đủ 4 Custom Fields, Layout chuẩn & hỗ trợ song ngữ vi/en.")
+    finally:
+        frappe.destroy()
+
+
+if __name__ == "__main__":
+    main()
