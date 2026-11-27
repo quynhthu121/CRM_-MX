@@ -1,0 +1,33 @@
+services:
+  wp-db:
+    image: mariadb:10.11
+    restart: unless-stopped
+    environment:
+      MYSQL_ROOT_PASSWORD: wp_root_password_2026
+      MYSQL_DATABASE: wordpress
+      MYSQL_USER: wp_user
+      MYSQL_PASSWORD: wp_password_2026
+    volumes:
+      - wp-db-data:/var/lib/mysql
+
+  wordpress:
+    image: wordpress:6.7-php8.2-apache
+    restart: unless-stopped
+    depends_on:
+      - wp-db
+    ports:
+      - "8085:80"
+    environment:
+      WORDPRESS_DB_HOST: wp-db:3306
+      WORDPRESS_DB_USER: wp_user
+      WORDPRESS_DB_PASSWORD: wp_password_2026
+      WORDPRESS_DB_NAME: wordpress
+    volumes:
+      - wp-html-data:/var/www/html
+      - ./wordpress/plugins/dmx-lead-form.php:/var/www/html/wp-content/plugins/dmx-lead-form/dmx-lead-form.php:ro
+      - ./wordpress/themes/dmx-storefront:/var/www/html/wp-content/themes/dmx-storefront:ro
+      - ./wordpress/woocommerce_10_products.csv:/tmp/woocommerce_10_products.csv:ro
+
+volumes:
+  wp-db-data:
+  wp-html-data:
