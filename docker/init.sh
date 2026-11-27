@@ -54,6 +54,15 @@ if [ ! -d apps/crm ]; then
   bench get-app crm --branch version-15
 fi
 
+# Đảm bảo erpnext & crm đã được cài editable vào env (tránh lỗi rapidfuzz/flit_core trên Python 3.14)
+for _app in erpnext crm; do
+  if [ -d "apps/$_app" ] && ! ./env/bin/python -c "import $_app" >/dev/null 2>&1; then
+    log "Cài lại editable package cho $_app"
+    ./env/bin/python -m pip install -q flit_core "rapidfuzz>=3.13" pycountry holidays barcodenumber Unidecode python-youtube python-stdnum gocardless-pro "plaid-python~=7.2.1" googlemaps pypng "requests~=2.33.0"
+    ./env/bin/python -m pip install -q -e "apps/$_app" --no-build-isolation || ./env/bin/python -m pip install -q -e "apps/$_app" --no-build-isolation --no-deps
+  fi
+done
+
 # Custom App của nhóm (mã nguồn nằm trong repo: apps/dmx_crm_custom) – phải liên kết TRƯỚC khi restore/migrate
 bash /workspace/scripts/setup_custom_app.sh link
 
@@ -92,6 +101,21 @@ bash /workspace/scripts/setup_phase2.sh
 bench --site "$SITE" set-config mute_emails 1
 bench --site "$SITE" set-config server_script_enabled 1
 bench use "$SITE"
+
+# Build đầy đủ frontend assets cho ERPNext (/app) và Frappe CRM (/crm) nếu chưa có
+if [ ! -d "$BENCH/apps/erpnext/node_modules" ]; then
+  log "Cài node_modules cho ERPNext"
+  (cd "$BENCH/apps/erpnext" && yarn install --check-files)
+fi
+if [ ! -d "$BENCH/apps/crm/frontend/node_modules" ]; then
+  log "Cài node_modules cho Frappe CRM"
+  (cd "$BENCH/apps/crm" && yarn install --check-files)
+fi
+if [ ! -f "$BENCH/apps/crm/crm/www/crm.html" ] || [ ! -f "$BENCH/sites/assets/erpnext/dist/js/erpnext.bundle."* ] 2>/dev/null; then
+  log "Build frontend assets cho ERPNext & Frappe CRM"
+  NODE_OPTIONS="--max-old-space-size=3072" bench build --app erpnext
+  NODE_OPTIONS="--max-old-space-size=3072" bench build --app crm
+fi
 
 # Tài khoản quản trị cá nhân (OWNER_EMAIL trong .env)
 (cd sites && ../env/bin/python /workspace/scripts/set_owner.py "$SITE") || true

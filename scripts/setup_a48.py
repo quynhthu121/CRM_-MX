@@ -59,11 +59,31 @@ if phone:
 if email:
     lead_doc.email = email
 
-# Ghi nhận các trường tùy chỉnh nếu đã tạo trên CRM Lead
+# Ghi nhận các trường tùy chỉnh nếu đã tạo trên CRM Lead (chuẩn hóa song ngữ vi/en cho trường Select)
 if lead_doc.meta.has_field("custom_product_interest") and product:
     lead_doc.custom_product_interest = product
 if lead_doc.meta.has_field("custom_payment_method") and payment:
-    lead_doc.custom_payment_method = payment
+    p_low = payment.lower()
+    if "trả góp" in p_low or "installment" in p_low or "tragop" in p_low:
+        lead_doc.custom_payment_method = "Trả góp 0% (Đối tác tài chính)"
+    elif "chuyển khoản" in p_low or "transfer" in p_low or "qr" in p_low:
+        lead_doc.custom_payment_method = "Chuyển khoản / QR"
+    elif "thẻ" in p_low or "card" in p_low or "credit" in p_low:
+        lead_doc.custom_payment_method = "Thẻ tín dụng"
+    elif "b2b" in p_low or "công nợ" in p_low:
+        lead_doc.custom_payment_method = "Công nợ B2B"
+    else:
+        lead_doc.custom_payment_method = "Tiền mặt (COD)"
+if lead_doc.meta.has_field("custom_installation_survey"):
+    n_low = note.lower()
+    if "khảo sát" in n_low or "survey" in n_low:
+        lead_doc.custom_installation_survey = "Cần khảo sát lắp đặt phức tạp"
+    elif "lắp" in n_low or "install" in n_low or "ML-" in product or "MLN-" in product:
+        lead_doc.custom_installation_survey = "Cần lắp đặt cơ bản"
+    else:
+        lead_doc.custom_installation_survey = "Không cần lắp đặt (Chỉ giao hàng)"
+if lead_doc.meta.has_field("custom_vip_tier"):
+    lead_doc.custom_vip_tier = "Khách mới"
 
 lead_doc.insert(ignore_permissions=True)
 
