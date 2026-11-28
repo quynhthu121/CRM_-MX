@@ -24,3 +24,5 @@ docs/Bao_cao_*.md
 apps/**/*.egg-info/
 apps/**/node_modules/
 screenshots/_tmp.png
+
+.env
