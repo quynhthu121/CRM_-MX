@@ -1,0 +1,201 @@
+{
+ "actions": [],
+ "autoname": "format:DMX-APP-{YYYY}-{#####}",
+ "creation": "2026-11-28 11:18:00.000000",
+ "doctype": "DocType",
+ "engine": "InnoDB",
+ "field_order": [
+  "customer",
+  "customer_phone",
+  "customer_email",
+  "item_code",
+  "item_name",
+  "sales_invoice",
+  "column_break_1",
+  "purchase_date",
+  "maintenance_cycle",
+  "cycle_days",
+  "next_due_date",
+  "warranty_expiry_date",
+  "reminder_status",
+  "linked_deal",
+  "section_break_notes",
+  "last_reminder_sent_on",
+  "coupon_code",
+  "notes"
+ ],
+ "fields": [
+  {
+   "fieldname": "customer",
+   "fieldtype": "Link",
+   "in_list_view": 1,
+   "in_standard_filter": 1,
+   "label": "Khách hàng",
+   "options": "Customer",
+   "reqd": 1
+  },
+  {
+   "fetch_from": "customer.mobile_no",
+   "fieldname": "customer_phone",
+   "fieldtype": "Data",
+   "in_list_view": 1,
+   "label": "Số điện thoại"
+  },
+  {
+   "fetch_from": "customer.email_id",
+   "fieldname": "customer_email",
+   "fieldtype": "Data",
+   "label": "Email khách hàng"
+  },
+  {
+   "fieldname": "item_code",
+   "fieldtype": "Link",
+   "in_list_view": 1,
+   "in_standard_filter": 1,
+   "label": "Sản phẩm",
+   "options": "Item",
+   "reqd": 1
+  },
+  {
+   "fetch_from": "item_code.item_name",
+   "fieldname": "item_name",
+   "fieldtype": "Data",
+   "in_list_view": 1,
+   "label": "Tên thiết bị",
+   "read_only": 1
+  },
+  {
+   "fieldname": "sales_invoice",
+   "fieldtype": "Link",
+   "in_standard_filter": 1,
+   "label": "Hóa đơn mua hàng",
+   "options": "Sales Invoice"
+  },
+  {
+   "fieldname": "column_break_1",
+   "fieldtype": "Column Break"
+  },
+  {
+   "fieldname": "purchase_date",
+   "fieldtype": "Date",
+   "in_list_view": 1,
+   "label": "Ngày mua / Lắp đặt",
+   "reqd": 1
+  },
+  {
+   "fieldname": "maintenance_cycle",
+   "fieldtype": "Select",
+   "in_list_view": 1,
+   "in_standard_filter": 1,
+   "label": "Chu kỳ bảo dưỡng",
+   "options": "90 ngày - Thay lõi lọc nước\n180 ngày - Vệ sinh máy lạnh",
+   "reqd": 1
+  },
+  {
+   "default": "180",
+   "fieldname": "cycle_days",
+   "fieldtype": "Int",
+   "label": "Số ngày chu kỳ",
+   "read_only": 1
+  },
+  {
+   "fieldname": "next_due_date",
+   "fieldtype": "Date",
+   "in_list_view": 1,
+   "label": "Ngày đến hạn tiếp theo",
+   "reqd": 1
+  },
+  {
+   "fieldname": "warranty_expiry_date",
+   "fieldtype": "Date",
+   "label": "Hạn bảo hành chính hãng"
+  },
+  {
+   "default": "Chờ đến hạn",
+   "fieldname": "reminder_status",
+   "fieldtype": "Select",
+   "in_list_view": 1,
+   "in_standard_filter": 1,
+   "label": "Trạng thái nhắc",
+   "options": "Chờ đến hạn\nĐã tạo Deal & Gửi mail\nĐã hoàn tất",
+   "reqd": 1
+  },
+  {
+   "fieldname": "linked_deal",
+   "fieldtype": "Link",
+   "label": "Deal bảo dưỡng liên kết",
+   "options": "CRM Deal"
+  },
+  {
+   "fieldname": "section_break_notes",
+   "fieldtype": "Section Break",
+   "label": "Thông tin nhắc lịch & Ưu đãi"
+  },
+  {
+   "fieldname": "last_reminder_sent_on",
+   "fieldtype": "Datetime",
+   "label": "Thời điểm gửi nhắc gần nhất",
+   "read_only": 1
+  },
+  {
+   "fieldname": "coupon_code",
+   "fieldtype": "Data",
+   "label": "Mã ưu đãi bảo dưỡng"
+  },
+  {
+   "fieldname": "notes",
+   "fieldtype": "Small Text",
+   "label": "Ghi chú kỹ thuật"
+  }
+ ],
+ "index_web_pages_for_search": 0,
+ "istable": 0,
+ "links": [],
+ "modified": "2026-11-28 11:18:00.000000",
+ "modified_by": "Administrator",
+ "module": "DMX CRM Custom",
+ "name": "DMX Customer Appliance",
+ "owner": "Administrator",
+ "permissions": [
+  {
+   "create": 1,
+   "delete": 1,
+   "export": 1,
+   "read": 1,
+   "report": 1,
+   "role": "System Manager",
+   "share": 1,
+   "write": 1
+  },
+  {
+   "create": 1,
+   "delete": 1,
+   "export": 1,
+   "read": 1,
+   "report": 1,
+   "role": "Sales Manager",
+   "share": 1,
+   "write": 1
+  },
+  {
+   "create": 1,
+   "export": 1,
+   "read": 1,
+   "report": 1,
+   "role": "Sales User",
+   "write": 1
+  },
+  {
+   "create": 1,
+   "read": 1,
+   "report": 1,
+   "role": "Support Team",
+   "write": 1
+  }
+ ],
+ "search_fields": "customer,customer_phone,item_code,sales_invoice,reminder_status",
+ "sort_field": "next_due_date",
+ "sort_order": "ASC",
+ "states": [],
+ "track_changes": 1
+}

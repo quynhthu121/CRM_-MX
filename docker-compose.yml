@@ -18,6 +18,8 @@ services:
       MYSQL_ROOT_PASSWORD: ${DB_ROOT_PASSWORD}
     volumes:
       - mariadb-data:/var/lib/mysql
+    networks:
+      - crm-dmx-net
     healthcheck:
       test: ["CMD", "healthcheck.sh", "--connect", "--innodb_initialized"]
       interval: 10s
@@ -27,6 +29,8 @@ services:
   redis:
     image: redis:7-alpine
     restart: unless-stopped
+    networks:
+      - crm-dmx-net
 
   frappe:
     image: frappe/bench:latest
@@ -41,6 +45,8 @@ services:
     ports:
       - "${HTTP_PORT:-8000}:8000"
       - "9000:9000"
+    networks:
+      - crm-dmx-net
     depends_on:
       mariadb:
         condition: service_healthy
@@ -49,3 +55,8 @@ services:
 
 volumes:
   mariadb-data:
+
+networks:
+  crm-dmx-net:
+    name: crm-dmx-net
+    driver: bridge

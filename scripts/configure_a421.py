@@ -249,7 +249,7 @@ def setup_email():
     try:
         upsert("Email Domain", "gmail.com", {
             "domain_name": "gmail.com", "email_server": "imap.gmail.com", "use_imap": 1, "use_ssl": 1,
-            "incoming_port": 993, "smtp_server": "smtp.gmail.com", "use_tls": 1, "smtp_port": 587,
+            "incoming_port": 993, "smtp_server": "smtp.gmail.com", "use_tls": 1, "use_ssl_for_outgoing": 0, "smtp_port": 587,
             "append_emails_to_sent_folder": 1,
         })
         upsert("Email Domain", "dienmayxanh.com", {
@@ -259,22 +259,17 @@ def setup_email():
         })
         upsert("Email Account", "Điện Máy Xanh CSKH", {
             "email_account_name": "Điện Máy Xanh CSKH",
-            "email_id": OWNER["email"],
-            "domain": "gmail.com",
-            "service": "GMail",
+            "email_id": "cskh@dienmayxanh.com",
+            "domain": "dienmayxanh.com",
             "login_id_is_different": 0,
-            "password": os.environ.get("GMAIL_APP_PASSWORD", "xxxx xxxx xxxx xxxx"),
             "awaiting_password": 0,
-            "email_server": "imap.gmail.com", "use_imap": 1, "use_ssl": 1, "incoming_port": 993,
-            "smtp_server": "smtp.gmail.com", "use_tls": 1, "smtp_port": 587,
-            "enable_incoming": 1, "default_incoming": 1,
+            "email_server": "imap.dienmayxanh.com", "use_imap": 0, "use_ssl": 0, "incoming_port": 993,
+            "smtp_server": "smtp.dienmayxanh.com", "use_tls": 1, "use_ssl_for_outgoing": 0, "smtp_port": 587,
+            "enable_incoming": 0, "default_incoming": 0,
             "enable_outgoing": 1, "default_outgoing": 1,
             "always_use_account_email_id_as_sender": 1,
             "always_use_account_name_as_sender_name": 1,
-            "create_contact": 1, "track_email_status": 1,
-            "email_sync_option": "UNSEEN", "initial_sync_count": "100",
-            "imap_folder": [{"folder_name": "INBOX", "append_to": "CRM Lead"}],
-            "append_to": "CRM Lead",
+            "create_contact": 0, "track_email_status": 1,
             "add_signature": 1,
             "signature": "<p>Trân trọng,<br><b>Điện Máy Xanh</b> – Tổng đài 1800.1061 (miễn phí)<br>"
                          "https://www.dienmayxanh.com</p>",

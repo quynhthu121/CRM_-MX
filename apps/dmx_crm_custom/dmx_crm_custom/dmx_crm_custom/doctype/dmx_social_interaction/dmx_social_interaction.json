@@ -1,0 +1,158 @@
+{
+ "actions": [],
+ "autoname": "format:DMX-SOC-{YYYY}-{#####}",
+ "creation": "2026-11-28 11:15:00.000000",
+ "doctype": "DocType",
+ "engine": "InnoDB",
+ "field_order": [
+  "channel",
+  "interaction_time",
+  "status",
+  "urgency",
+  "column_break_1",
+  "crm_lead",
+  "crm_deal",
+  "customer",
+  "assigned_to",
+  "section_break_content",
+  "message_content",
+  "resolution_note"
+ ],
+ "fields": [
+  {
+   "fieldname": "channel",
+   "fieldtype": "Select",
+   "in_list_view": 1,
+   "in_standard_filter": 1,
+   "label": "Kênh tương tác",
+   "options": "Zalo OA\nFacebook Fanpage\nTikTok\nInstagram",
+   "reqd": 1
+  },
+  {
+   "default": "Now",
+   "fieldname": "interaction_time",
+   "fieldtype": "Datetime",
+   "in_list_view": 1,
+   "label": "Thời gian tương tác",
+   "reqd": 1
+  },
+  {
+   "default": "Mới",
+   "fieldname": "status",
+   "fieldtype": "Select",
+   "in_list_view": 1,
+   "in_standard_filter": 1,
+   "label": "Trạng thái xử lý",
+   "options": "Mới\nĐang xử lý\nĐã giải quyết",
+   "reqd": 1
+  },
+  {
+   "default": "Bình thường",
+   "fieldname": "urgency",
+   "fieldtype": "Select",
+   "in_list_view": 1,
+   "in_standard_filter": 1,
+   "label": "Mức độ khẩn cấp",
+   "options": "Bình thường\nKhẩn cấp",
+   "reqd": 1
+  },
+  {
+   "fieldname": "column_break_1",
+   "fieldtype": "Column Break"
+  },
+  {
+   "fieldname": "crm_lead",
+   "fieldtype": "Link",
+   "label": "CRM Lead",
+   "options": "CRM Lead"
+  },
+  {
+   "fieldname": "crm_deal",
+   "fieldtype": "Link",
+   "in_list_view": 1,
+   "in_standard_filter": 1,
+   "label": "CRM Deal",
+   "options": "CRM Deal"
+  },
+  {
+   "fieldname": "customer",
+   "fieldtype": "Link",
+   "in_list_view": 1,
+   "label": "Khách hàng",
+   "options": "Customer"
+  },
+  {
+   "fieldname": "assigned_to",
+   "fieldtype": "Link",
+   "in_standard_filter": 1,
+   "label": "Nhân viên phụ trách",
+   "options": "User"
+  },
+  {
+   "fieldname": "section_break_content",
+   "fieldtype": "Section Break",
+   "label": "Nội dung tương tác"
+  },
+  {
+   "fieldname": "message_content",
+   "fieldtype": "Text",
+   "label": "Nội dung tin nhắn / Khiếu nại",
+   "reqd": 1
+  },
+  {
+   "fieldname": "resolution_note",
+   "fieldtype": "Small Text",
+   "label": "Ghi chú xử lý"
+  }
+ ],
+ "index_web_pages_for_search": 0,
+ "istable": 0,
+ "links": [],
+ "modified": "2026-11-28 11:15:00.000000",
+ "modified_by": "Administrator",
+ "module": "DMX CRM Custom",
+ "name": "DMX Social Interaction",
+ "owner": "Administrator",
+ "permissions": [
+  {
+   "create": 1,
+   "delete": 1,
+   "export": 1,
+   "read": 1,
+   "report": 1,
+   "role": "System Manager",
+   "share": 1,
+   "write": 1
+  },
+  {
+   "create": 1,
+   "delete": 1,
+   "export": 1,
+   "read": 1,
+   "report": 1,
+   "role": "Sales Manager",
+   "share": 1,
+   "write": 1
+  },
+  {
+   "create": 1,
+   "export": 1,
+   "read": 1,
+   "report": 1,
+   "role": "Sales User",
+   "write": 1
+  },
+  {
+   "create": 1,
+   "read": 1,
+   "report": 1,
+   "role": "Support Team",
+   "write": 1
+  }
+ ],
+ "search_fields": "channel,customer,crm_deal,status,urgency",
+ "sort_field": "interaction_time",
+ "sort_order": "DESC",
+ "states": [],
+ "track_changes": 1
+}
