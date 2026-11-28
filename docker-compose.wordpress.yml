@@ -9,6 +9,8 @@ services:
       MYSQL_PASSWORD: wp_password_2026
     volumes:
       - wp-db-data:/var/lib/mysql
+    networks:
+      - crm-dmx-net
 
   wordpress:
     image: wordpress:6.7-php8.2-apache
@@ -27,7 +29,14 @@ services:
       - ./wordpress/plugins/dmx-lead-form.php:/var/www/html/wp-content/plugins/dmx-lead-form/dmx-lead-form.php:ro
       - ./wordpress/themes/dmx-storefront:/var/www/html/wp-content/themes/dmx-storefront:ro
       - ./wordpress/woocommerce_10_products.csv:/tmp/woocommerce_10_products.csv:ro
+    networks:
+      - crm-dmx-net
 
 volumes:
   wp-db-data:
   wp-html-data:
+
+networks:
+  crm-dmx-net:
+    name: crm-dmx-net
+    driver: bridge

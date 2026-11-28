@@ -1,0 +1,59 @@
+[
+  {
+    "shopee_order_sn": "SHP261128DMX001",
+    "buyer_name": "Nguyễn Hoàng Tuấn",
+    "phone": "0909881001",
+    "email": "tuan.shopee@example.com",
+    "address": "125 Cách Mạng Tháng 8, Quận 3, TP. Hồ Chí Minh",
+    "payment_method": "Chuyển khoản / QR",
+    "items": [
+      {"sku": "TV-SS-55QLED", "qty": 1, "rate": 14990000}
+    ]
+  },
+  {
+    "shopee_order_sn": "SHP261128DMX002",
+    "buyer_name": "Lê Thị Mỹ Linh",
+    "phone": "0918881002",
+    "email": "linh.shopee@example.com",
+    "address": "48 Phan Xích Long, Phú Nhuận, TP. Hồ Chí Minh",
+    "payment_method": "Trả góp 0% (Đối tác tài chính)",
+    "items": [
+      {"sku": "ML-DK-1HP", "qty": 1, "rate": 10490000},
+      {"sku": "DV-LAPDAT", "qty": 1, "rate": 350000}
+    ]
+  },
+  {
+    "shopee_order_sn": "SHP261128DMX003",
+    "buyer_name": "Trần Quốc Khánh",
+    "phone": "0938881003",
+    "email": "khanh.shopee@example.com",
+    "address": "22 Võ Văn Ngân, TP. Thủ Đức, TP. Hồ Chí Minh",
+    "payment_method": "Chuyển khoản / QR",
+    "items": [
+      {"sku": "MLN-KR-10LOI", "qty": 1, "rate": 6490000}
+    ]
+  },
+  {
+    "shopee_order_sn": "SHP261128DMX004",
+    "buyer_name": "Phạm Ngọc Trâm",
+    "phone": "0977881004",
+    "email": "tram.shopee@example.com",
+    "address": "89 Nguyễn Thị Thập, Quận 7, TP. Hồ Chí Minh",
+    "payment_method": "Tiền mặt (COD)",
+    "items": [
+      {"sku": "NCKD-PL-6L2", "qty": 1, "rate": 3290000},
+      {"sku": "NCD-SH-1L8", "qty": 1, "rate": 1890000}
+    ]
+  },
+  {
+    "shopee_order_sn": "SHP261128DMX005",
+    "buyer_name": "Võ Minh Nhật",
+    "phone": "0989881005",
+    "email": "nhat.shopee@example.com",
+    "address": "15 Quang Trung, Gò Vấp, TP. Hồ Chí Minh",
+    "payment_method": "Thẻ tín dụng",
+    "items": [
+      {"sku": "MG-LG-10KG", "qty": 1, "rate": 9490000}
+    ]
+  }
+]

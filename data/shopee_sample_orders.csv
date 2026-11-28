@@ -1,0 +1,8 @@
+shopee_order_sn,buyer_name,phone,email,address,payment_method,sku,qty,rate
+SHP261128DMX001,Nguyễn Hoàng Tuấn,0909881001,tuan.shopee@example.com,"125 Cách Mạng Tháng 8, Quận 3, TP. Hồ Chí Minh",Chuyển khoản / QR,TV-SS-55QLED,1,14990000
+SHP261128DMX002,Lê Thị Mỹ Linh,0918881002,linh.shopee@example.com,"48 Phan Xích Long, Phú Nhuận, TP. Hồ Chí Minh",Trả góp 0% (Đối tác tài chính),ML-DK-1HP,1,10490000
+SHP261128DMX002,Lê Thị Mỹ Linh,0918881002,linh.shopee@example.com,"48 Phan Xích Long, Phú Nhuận, TP. Hồ Chí Minh",Trả góp 0% (Đối tác tài chính),DV-LAPDAT,1,350000
+SHP261128DMX003,Trần Quốc Khánh,0938881003,khanh.shopee@example.com,"22 Võ Văn Ngân, TP. Thủ Đức, TP. Hồ Chí Minh",Chuyển khoản / QR,MLN-KR-10LOI,1,6490000
+SHP261128DMX004,Phạm Ngọc Trâm,0977881004,tram.shopee@example.com,"89 Nguyễn Thị Thập, Quận 7, TP. Hồ Chí Minh",Tiền mặt (COD),NCKD-PL-6L2,1,3290000
+SHP261128DMX004,Phạm Ngọc Trâm,0977881004,tram.shopee@example.com,"89 Nguyễn Thị Thập, Quận 7, TP. Hồ Chí Minh",Tiền mặt (COD),NCD-SH-1L8,1,1890000
+SHP261128DMX005,Võ Minh Nhật,0989881005,nhat.shopee@example.com,"15 Quang Trung, Gò Vấp, TP. Hồ Chí Minh",Thẻ tín dụng,MG-LG-10KG,1,9490000

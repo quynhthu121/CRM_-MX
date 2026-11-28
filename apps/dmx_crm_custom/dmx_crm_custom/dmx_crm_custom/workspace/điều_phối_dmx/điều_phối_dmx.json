@@ -1,6 +1,6 @@
 {
  "charts": [],
- "content": "[{\"id\":\"dmxh1\",\"type\":\"header\",\"data\":{\"text\":\"<span class=\\\"h4\\\"><b>Điều phối đơn dịch vụ – Điện Máy Xanh</b></span>\",\"col\":12}},{\"id\":\"dmxs1\",\"type\":\"shortcut\",\"data\":{\"shortcut_name\":\"Điều phối đơn dịch vụ\",\"col\":3}},{\"id\":\"dmxs2\",\"type\":\"shortcut\",\"data\":{\"shortcut_name\":\"Đơn điều phối (DocType)\",\"col\":3}},{\"id\":\"dmxs3\",\"type\":\"shortcut\",\"data\":{\"shortcut_name\":\"Nguồn lực điều phối\",\"col\":3}},{\"id\":\"dmxs4\",\"type\":\"shortcut\",\"data\":{\"shortcut_name\":\"Biên bản khảo sát\",\"col\":3}}]",
+ "content": "[{\"id\":\"dmxh1\",\"type\":\"header\",\"data\":{\"text\":\"<span class=\\\"h4\\\"><b>Điều phối đơn dịch vụ – Điện Máy Xanh</b></span>\",\"col\":12}},{\"id\":\"dmxs1\",\"type\":\"shortcut\",\"data\":{\"shortcut_name\":\"Điều phối đơn dịch vụ\",\"col\":3}},{\"id\":\"dmxs2\",\"type\":\"shortcut\",\"data\":{\"shortcut_name\":\"Đơn điều phối (DocType)\",\"col\":3}},{\"id\":\"dmxs3\",\"type\":\"shortcut\",\"data\":{\"shortcut_name\":\"Nguồn lực điều phối\",\"col\":3}},{\"id\":\"dmxs4\",\"type\":\"shortcut\",\"data\":{\"shortcut_name\":\"Biên bản khảo sát\",\"col\":3}},{\"id\":\"dmxh2\",\"type\":\"header\",\"data\":{\"text\":\"<span class=\\\"h4\\\"><b>Mở rộng CRM Nâng cao (A4.9 & A4.10)</b></span>\",\"col\":12}},{\"id\":\"dmxs5\",\"type\":\"shortcut\",\"data\":{\"shortcut_name\":\"DMX Social Interaction\",\"col\":3}},{\"id\":\"dmxs6\",\"type\":\"shortcut\",\"data\":{\"shortcut_name\":\"DMX Shopee Order Importer\",\"col\":3}},{\"id\":\"dmxs7\",\"type\":\"shortcut\",\"data\":{\"shortcut_name\":\"DMX Customer Appliance\",\"col\":3}},{\"id\":\"dmxs8\",\"type\":\"shortcut\",\"data\":{\"shortcut_name\":\"DMX CRM Profitability Report\",\"col\":3}}]",
  "creation": "2026-11-27 12:00:00.000000",
  "custom_blocks": [],
  "docstatus": 0,
@@ -13,7 +13,7 @@
  "is_hidden": 0,
  "label": "Điều phối DMX",
  "links": [],
- "modified": "2026-11-27 12:00:00.000000",
+ "modified": "2026-11-28 11:20:00.000000",
  "modified_by": "Administrator",
  "module": "DMX CRM Custom",
  "name": "Điều phối DMX",
@@ -28,7 +28,11 @@
   {"color": "Blue", "label": "Điều phối đơn dịch vụ", "link_to": "dmx-dispatch", "type": "Page"},
   {"color": "Grey", "doc_view": "List", "label": "Đơn điều phối (DocType)", "link_to": "DMX Service Order", "type": "DocType"},
   {"color": "Grey", "doc_view": "List", "label": "Nguồn lực điều phối", "link_to": "DMX Service Resource", "type": "DocType"},
-  {"color": "Grey", "doc_view": "List", "label": "Biên bản khảo sát", "link_to": "DMX Service Survey", "type": "DocType"}
+  {"color": "Grey", "doc_view": "List", "label": "Biên bản khảo sát", "link_to": "DMX Service Survey", "type": "DocType"},
+  {"color": "Red", "doc_view": "List", "label": "DMX Social Interaction", "link_to": "DMX Social Interaction", "type": "DocType"},
+  {"color": "Orange", "doc_view": "List", "label": "DMX Shopee Order Importer", "link_to": "DMX Shopee Order Importer", "type": "DocType"},
+  {"color": "Green", "doc_view": "List", "label": "DMX Customer Appliance", "link_to": "DMX Customer Appliance", "type": "DocType"},
+  {"color": "Blue", "label": "DMX CRM Profitability Report", "link_to": "DMX CRM Profitability Report", "type": "Report"}
  ],
  "title": "Điều phối DMX"
 }

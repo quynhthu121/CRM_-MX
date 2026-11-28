@@ -48,7 +48,9 @@ web_include_css = "/assets/dmx_crm_custom/css/dmx_brand.css"
 # page_js = {"page" : "public/js/file.js"}
 
 # include js in doctype views
-# doctype_js = {"doctype" : "public/js/doctype.js"}
+doctype_js = {
+	"CRM Deal": "public/js/crm_deal_dmx.js",
+}
 # doctype_list_js = {"doctype" : "public/js/doctype_list.js"}
 # doctype_tree_js = {"doctype" : "public/js/doctype_tree.js"}
 # doctype_calendar_js = {"doctype" : "public/js/doctype_calendar.js"}
@@ -159,34 +161,20 @@ web_include_css = "/assets/dmx_crm_custom/css/dmx_brand.css"
 # ---------------
 # Hook on document methods and events
 
-# doc_events = {
-# 	"*": {
-# 		"on_update": "method",
-# 		"on_cancel": "method",
-# 		"on_trash": "method"
-# 	}
-# }
+doc_events = {
+	"Sales Invoice": {
+		"on_submit": "dmx_crm_custom.api_a49.on_sales_invoice_submit",
+	}
+}
 
 # Scheduled Tasks
 # ---------------
 
-# scheduler_events = {
-# 	"all": [
-# 		"dmx_crm_custom.tasks.all"
-# 	],
-# 	"daily": [
-# 		"dmx_crm_custom.tasks.daily"
-# 	],
-# 	"hourly": [
-# 		"dmx_crm_custom.tasks.hourly"
-# 	],
-# 	"weekly": [
-# 		"dmx_crm_custom.tasks.weekly"
-# 	],
-# 	"monthly": [
-# 		"dmx_crm_custom.tasks.monthly"
-# 	],
-# }
+scheduler_events = {
+	"daily": [
+		"dmx_crm_custom.api_a49.run_maintenance_reminder_job",
+	],
+}
 
 # Testing
 # -------

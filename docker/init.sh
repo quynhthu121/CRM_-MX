@@ -32,7 +32,7 @@ fi
 
 # ---------------------------------------------------------------- 1. bench init + apps
 cd /home/frappe
-if [ ! -d "$BENCH/apps/frappe" ]; then
+if [ ! -f "$BENCH/apps/frappe/pyproject.toml" ] && [ ! -f "$BENCH/apps/frappe/setup.py" ]; then
   log "1/5 bench init (Frappe version-15) – mất vài phút"
   rm -rf "$BENCH"
   bench init --skip-redis-config-generation --frappe-branch version-15 frappe-bench
@@ -54,11 +54,12 @@ if [ ! -d apps/crm ]; then
   bench get-app crm --branch version-15
 fi
 
-# Đảm bảo erpnext & crm đã được cài editable vào env (tránh lỗi rapidfuzz/flit_core trên Python 3.14)
-for _app in erpnext crm; do
+# Đảm bảo frappe, erpnext & crm đã được cài editable vào env (tránh lỗi rapidfuzz/flit_core/setuptools trên Python 3.14)
+for _app in frappe erpnext crm; do
   if [ -d "apps/$_app" ] && ! ./env/bin/python -c "import $_app" >/dev/null 2>&1; then
     log "Cài lại editable package cho $_app"
-    ./env/bin/python -m pip install -q flit_core "rapidfuzz>=3.13" pycountry holidays barcodenumber Unidecode python-youtube python-stdnum gocardless-pro "plaid-python~=7.2.1" googlemaps pypng "requests~=2.33.0"
+    ./env/bin/python -m pip install -q setuptools wheel flit_core
+    ./env/bin/python -m pip install -q "rapidfuzz>=3.13" pycountry holidays barcodenumber Unidecode python-youtube python-stdnum gocardless-pro "plaid-python~=7.2.1" googlemaps pypng "requests~=2.33.0"
     ./env/bin/python -m pip install -q -e "apps/$_app" --no-build-isolation || ./env/bin/python -m pip install -q -e "apps/$_app" --no-build-isolation --no-deps
   fi
 done
@@ -92,14 +93,20 @@ else
   log "5/5 Không có backup – cài app và chạy script cấu hình A4.2.1"
   bench --site "$SITE" install-app erpnext
   bench --site "$SITE" install-app crm
-  (cd sites && ../env/bin/python /workspace/scripts/configure_a421.py "$SITE")
+  (cd sites && $BENCH/env/bin/python /workspace/scripts/configure_a421.py "$SITE")
 fi
 
 # Giai đoạn 2: developer_mode, dmx_crm_custom, Product Sync, Cost Center & Activity Type (idempotent)
 bash /workspace/scripts/setup_phase2.sh
 
-bench --site "$SITE" set-config mute_emails 1
+if [ -n "${GMAIL_APP_PASSWORD:-}" ]; then
+  bench --site "$SITE" set-config mute_emails 0
+else
+  bench --site "$SITE" set-config mute_emails 1
+fi
+bench set-config -g server_script_enabled 1
 bench --site "$SITE" set-config server_script_enabled 1
+bench --site "$SITE" enable-scheduler
 bench use "$SITE"
 
 # Build đầy đủ frontend assets cho ERPNext (/app) và Frappe CRM (/crm) nếu chưa có
@@ -113,12 +120,13 @@ if [ ! -d "$BENCH/apps/crm/frontend/node_modules" ]; then
 fi
 if [ ! -f "$BENCH/apps/crm/crm/www/crm.html" ] || [ ! -f "$BENCH/sites/assets/erpnext/dist/js/erpnext.bundle."* ] 2>/dev/null; then
   log "Build frontend assets cho ERPNext & Frappe CRM"
+  NODE_OPTIONS="--max-old-space-size=3072" bench build --app frappe
   NODE_OPTIONS="--max-old-space-size=3072" bench build --app erpnext
   NODE_OPTIONS="--max-old-space-size=3072" bench build --app crm
 fi
 
 # Tài khoản quản trị cá nhân (OWNER_EMAIL trong .env)
-(cd sites && ../env/bin/python /workspace/scripts/set_owner.py "$SITE") || true
+(cd sites && $BENCH/env/bin/python /workspace/scripts/set_owner.py "$SITE") || true
 
 touch "$BENCH/.dmx_ready"
 log "HOÀN TẤT – mở http://$SITE:8000 (hoặc http://localhost:8000)"

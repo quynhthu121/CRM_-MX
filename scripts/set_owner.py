@@ -46,12 +46,13 @@ def main():
     user.add_roles(*ADMIN_ROLES)
     update_password(email, password)
 
-    if gmail_pw:
-        acc = frappe.get_doc("Email Account", "Điện Máy Xanh CSKH")
-        acc.email_id = email
-        acc.password = gmail_pw
-        acc.save(ignore_permissions=True)
-        frappe.db.set_value("System Settings", None, "disable_system_update_notification", 1)
+    # Bảo mật: tuyệt đối KHÔNG gắn email cá nhân hay GMAIL_APP_PASSWORD vào Email Account
+    # và luôn đảm bảo tắt enable_incoming để không kéo hộp thư cá nhân về CRM Lead.
+    for acc_name in frappe.get_all("Email Account", pluck="name"):
+        frappe.db.set_value("Email Account", acc_name, {
+            "enable_incoming": 0,
+            "default_incoming": 0,
+        })
 
     frappe.db.commit()
     print(f"[owner] Tài khoản quản trị: {email} ({user.full_name}) – mật khẩu: {password}")
