@@ -249,6 +249,329 @@ add_action('woocommerce_after_shop_loop_item_title', function () {
     echo '<span class="dmx-installment-chip">Chính hãng • Giao lắp 2h</span>';
 }, 5);
 
+// =========================================================================
+// 4. TÙY BIẾN ĐỒNG BỘ 3 TRANG: GIỎ HÀNG (CART) → THANH TOÁN (CHECKOUT) → HOÀN TẤT (THANK YOU)
+// =========================================================================
+
+// 4.1. Ẩn tùy chọn "Giao đến địa chỉ khác" cho gọn khi demo
+add_filter('woocommerce_cart_needs_shipping_address', '__return_false');
+
+// 4.2. Việt hóa default address fields để JS wc-address-i18n không ghi đè lại sang tiếng Anh
+add_filter('woocommerce_default_address_fields', function ($fields) {
+    if (isset($fields['first_name'])) {
+        $fields['first_name']['label']       = 'Họ và tên người nhận';
+        $fields['first_name']['placeholder'] = 'Ví dụ: Nguyễn Văn An';
+    }
+    if (isset($fields['address_1'])) {
+        $fields['address_1']['label']       = 'Địa chỉ giao hàng & lắp đặt';
+        $fields['address_1']['placeholder'] = 'Số nhà, tên đường, phường/xã';
+    }
+    if (isset($fields['city'])) {
+        $fields['city']['label']       = 'Quận/Huyện, Tỉnh/Thành phố';
+        $fields['city']['placeholder'] = 'Ví dụ: TP. Thủ Đức, TP. Hồ Chí Minh';
+    }
+    return $fields;
+}, 20);
+
+// 4.3. Tinh gọn trường thông tin thanh toán (giữ đúng field chuẩn cho Frappe Webhook)
+add_filter('woocommerce_checkout_fields', function ($fields) {
+    unset(
+        $fields['billing']['billing_last_name'],
+        $fields['billing']['billing_company'],
+        $fields['billing']['billing_address_2'],
+        $fields['billing']['billing_postcode'],
+        $fields['billing']['billing_state']
+    );
+
+    if (isset($fields['billing']['billing_country'])) {
+        $fields['billing']['billing_country']['default']  = 'VN';
+        $fields['billing']['billing_country']['class']    = array('dmx-hidden-field');
+        $fields['billing']['billing_country']['required'] = false;
+    }
+
+    if (isset($fields['billing']['billing_first_name'])) {
+        $fields['billing']['billing_first_name']['label']       = 'Họ và tên người nhận';
+        $fields['billing']['billing_first_name']['placeholder'] = 'Ví dụ: Nguyễn Văn An';
+        $fields['billing']['billing_first_name']['priority']    = 10;
+        $fields['billing']['billing_first_name']['class']       = array('form-row-wide');
+        $fields['billing']['billing_first_name']['required']    = true;
+    }
+
+    if (isset($fields['billing']['billing_phone'])) {
+        $fields['billing']['billing_phone']['label']       = 'Số điện thoại liên hệ';
+        $fields['billing']['billing_phone']['placeholder'] = '0909 123 456';
+        $fields['billing']['billing_phone']['priority']    = 20;
+        $fields['billing']['billing_phone']['class']       = array('form-row-first');
+        $fields['billing']['billing_phone']['required']    = true;
+    }
+
+    if (isset($fields['billing']['billing_email'])) {
+        $fields['billing']['billing_email']['label']       = 'Email nhận xác nhận đơn hàng';
+        $fields['billing']['billing_email']['placeholder'] = 'khachhang@gmail.com';
+        $fields['billing']['billing_email']['priority']    = 30;
+        $fields['billing']['billing_email']['class']       = array('form-row-last');
+        $fields['billing']['billing_email']['required']    = true;
+    }
+
+    if (isset($fields['billing']['billing_address_1'])) {
+        $fields['billing']['billing_address_1']['label']       = 'Địa chỉ giao hàng & lắp đặt';
+        $fields['billing']['billing_address_1']['placeholder'] = 'Số nhà, tên đường, phường/xã';
+        $fields['billing']['billing_address_1']['priority']    = 40;
+        $fields['billing']['billing_address_1']['class']       = array('form-row-wide');
+        $fields['billing']['billing_address_1']['required']    = true;
+    }
+
+    if (isset($fields['billing']['billing_city'])) {
+        $fields['billing']['billing_city']['label']       = 'Quận/Huyện, Tỉnh/Thành phố';
+        $fields['billing']['billing_city']['placeholder'] = 'Ví dụ: TP. Thủ Đức, TP. Hồ Chí Minh';
+        $fields['billing']['billing_city']['priority']    = 50;
+        $fields['billing']['billing_city']['class']       = array('form-row-wide');
+        $fields['billing']['billing_city']['required']    = true;
+    }
+
+    if (isset($fields['order']['order_comments'])) {
+        $fields['order']['order_comments']['label']       = 'Ghi chú giao hàng & lắp đặt (không bắt buộc)';
+        $fields['order']['order_comments']['placeholder'] = 'Ví dụ: Giao sau 17h00, hỗ trợ lắp đặt máy lạnh tại tầng 2...';
+    }
+
+    return $fields;
+}, 20);
+
+add_filter('default_checkout_billing_country', function () {
+    return 'VN';
+});
+
+// 4.4. Việt hóa chuỗi giao diện WooCommerce trên Cart, Checkout & Thank You
+add_filter('gettext', function ($translated, $text, $domain) {
+    if ($domain !== 'woocommerce' && $domain !== 'storefront') {
+        return $translated;
+    }
+    static $map = array(
+        'Billing details'                         => 'Thông tin giao hàng & lắp đặt',
+        'Additional information'                  => 'Ghi chú giao lắp',
+        'Product'                                 => 'Sản phẩm',
+        'Price'                                   => 'Đơn giá',
+        'Quantity'                                => 'Số lượng',
+        'Subtotal'                                => 'Tạm tính',
+        'Subtotal:'                               => 'Tạm tính:',
+        'Total'                                   => 'Tổng thanh toán',
+        'Total:'                                  => 'Tổng thanh toán:',
+        'Cart totals'                             => 'Tóm tắt giỏ hàng',
+        'Proceed to checkout'                     => 'Tiến hành thanh toán',
+        'Update cart'                             => 'Cập nhật giỏ hàng',
+        'Return to shop'                          => 'Quay lại cửa hàng',
+        'Your cart is currently empty.'           => 'Giỏ hàng của bạn hiện đang trống.',
+        'Order details'                           => 'Chi tiết đơn hàng',
+        'Billing address'                         => 'Thông tin người nhận & giao hàng',
+        'Order number:'                           => 'Mã đơn hàng',
+        'Date:'                                   => 'Ngày đặt hàng',
+        'Email:'                                  => 'Email nhận hóa đơn',
+        'Payment method:'                         => 'Phương thức thanh toán',
+        'Note:'                                   => 'Ghi chú giao lắp:',
+        'Thank you. Your order has been received.' => 'Cảm ơn quý khách! Đơn hàng của bạn đã được tiếp nhận thành công.',
+        'optional'                                => 'không bắt buộc',
+    );
+    return isset($map[$text]) ? $map[$text] : $translated;
+}, 20, 3);
+
+add_filter('woocommerce_get_privacy_policy_text', function () {
+    return 'Thông tin của quý khách chỉ dùng để xác nhận đơn hàng qua email, giao lắp sản phẩm và đồng bộ quản lý bảo hành trên hệ thống Frappe CRM của Điện Máy Xanh.';
+});
+
+// 4.5. Thanh tiến trình 3 bước đồng bộ trên Cart, Checkout & Thank You
+add_action('woocommerce_before_cart', 'dmx_render_checkout_stepper', 5);
+add_action('woocommerce_before_checkout_form', 'dmx_render_checkout_stepper', 5);
+add_action('woocommerce_before_thankyou', 'dmx_render_checkout_stepper', 5);
+
+function dmx_render_checkout_stepper() {
+    static $rendered = false;
+    if ($rendered) {
+        return;
+    }
+    $rendered = true;
+
+    $is_cart     = function_exists('is_cart') && is_cart();
+    $is_thankyou = function_exists('is_wc_endpoint_url') && is_wc_endpoint_url('order-received');
+    $is_checkout = !$is_cart && !$is_thankyou;
+    $cart_url    = function_exists('wc_get_cart_url') ? wc_get_cart_url() : home_url('/?page_id=6');
+
+    if ($is_cart) {
+        $title = 'Giỏ hàng của bạn';
+        $sub   = 'Kiểm tra lại sản phẩm, số lượng và tiến hành đặt hàng giao lắp tận nơi trong 2 giờ.';
+        $badge = '100% Chính hãng';
+        $icon  = 'shopping_bag';
+    } elseif ($is_thankyou) {
+        $title = 'Đặt hàng thành công!';
+        $sub   = 'Email xác nhận đã được gửi tự động và đơn hàng đã đồng bộ sang hệ thống Frappe CRM.';
+        $badge = 'Đã đồng bộ CRM';
+        $icon  = 'check_circle';
+    } else {
+        $title = 'Thanh toán &amp; Giao lắp tận nơi';
+        $sub   = 'Điền thông tin nhận hàng để nhận email xác nhận và đồng bộ trực tiếp sang Frappe CRM.';
+        $badge = 'Bảo mật &amp; Đồng bộ CRM';
+        $icon  = 'verified_user';
+    }
+    ?>
+    <div class="dmx-checkout-hero">
+        <div class="dmx-checkout-hero__top">
+            <div>
+                <h2 class="dmx-checkout-hero__title"><?php echo $title; ?></h2>
+                <p class="dmx-checkout-hero__sub"><?php echo $sub; ?></p>
+            </div>
+            <div class="dmx-checkout-hero__badge">
+                <span class="material-symbols-outlined"><?php echo esc_html($icon); ?></span>
+                <span><?php echo $badge; ?></span>
+            </div>
+        </div>
+        <ol class="dmx-stepper" aria-label="Tiến trình đặt hàng">
+            <li class="dmx-stepper__step <?php echo $is_cart ? 'is-active' : 'is-done'; ?>">
+                <a href="<?php echo esc_url($cart_url); ?>">
+                    <span class="dmx-stepper__num">
+                        <?php echo $is_cart ? '1' : '<span class="material-symbols-outlined">check</span>'; ?>
+                    </span>
+                    <span class="dmx-stepper__label">1. Giỏ hàng</span>
+                </a>
+            </li>
+            <li class="dmx-stepper__line <?php echo $is_cart ? '' : 'is-done'; ?>"></li>
+            <li class="dmx-stepper__step <?php echo $is_thankyou ? 'is-done' : ($is_checkout ? 'is-active' : ''); ?>">
+                <span class="dmx-stepper__num">
+                    <?php echo $is_thankyou ? '<span class="material-symbols-outlined">check</span>' : '2'; ?>
+                </span>
+                <span class="dmx-stepper__label">2. Thông tin &amp; Thanh toán</span>
+            </li>
+            <li class="dmx-stepper__line <?php echo $is_thankyou ? 'is-done' : ''; ?>"></li>
+            <li class="dmx-stepper__step <?php echo $is_thankyou ? 'is-active' : ''; ?>">
+                <span class="dmx-stepper__num">3</span>
+                <span class="dmx-stepper__label">3. Hoàn tất &amp; Đồng bộ CRM</span>
+            </li>
+        </ol>
+    </div>
+    <?php
+}
+
+// 4.6. Hiển thị ảnh sản phẩm thật trên bảng Giỏ hàng (Cart)
+add_filter('woocommerce_cart_item_thumbnail', function ($thumbnail, $cart_item, $cart_item_key) {
+    $product = isset($cart_item['data']) ? $cart_item['data'] : null;
+    if (!$product) {
+        return $thumbnail;
+    }
+    if (!has_post_thumbnail($product->get_id())) {
+        $illustration = dmx_product_illustration_url($product);
+        if ($illustration) {
+            return '<img src="' . esc_url($illustration) . '" alt="' . esc_attr($product->get_name()) . '" class="dmx-cart-item-thumb" width="72" height="72" />';
+        }
+    }
+    return $thumbnail;
+}, 10, 3);
+
+// 4.7. Bổ sung khối cam kết ngay dưới nút Tiến hành thanh toán ở trang Cart
+add_action('woocommerce_after_cart_totals', function () {
+    ?>
+    <div class="dmx-checkout-trust">
+        <div class="dmx-checkout-trust__item">
+            <span class="material-symbols-outlined">local_shipping</span>
+            <span>Miễn phí giao hàng &amp; lắp đặt Tận Tâm trong 2 giờ</span>
+        </div>
+        <div class="dmx-checkout-trust__item">
+            <span class="material-symbols-outlined">verified</span>
+            <span>Cam kết 100% hàng chính hãng • Đổi mới trong 30 ngày</span>
+        </div>
+        <div class="dmx-checkout-trust__item">
+            <span class="material-symbols-outlined">sync</span>
+            <span>Đơn hàng đồng bộ trực tiếp về hệ thống Frappe CRM</span>
+        </div>
+    </div>
+    <?php
+});
+
+// 4.8. Việt hóa nút Đặt hàng & bổ sung khối cam kết dưới nút Đặt hàng ở trang Checkout
+add_filter('woocommerce_order_button_text', function () {
+    return 'Xác nhận đặt hàng';
+});
+
+add_action('woocommerce_review_order_after_submit', function () {
+    ?>
+    <div class="dmx-checkout-trust">
+        <div class="dmx-checkout-trust__item">
+            <span class="material-symbols-outlined">mail</span>
+            <span>Gửi <strong>email xác nhận đơn hàng</strong> tự động ngay khi đặt</span>
+        </div>
+        <div class="dmx-checkout-trust__item">
+            <span class="material-symbols-outlined">sync</span>
+            <span>Tự động tạo <strong>Sales Order &amp; CRM Deal</strong> trên Frappe CRM</span>
+        </div>
+        <div class="dmx-checkout-trust__item">
+            <span class="material-symbols-outlined">local_shipping</span>
+            <span>Miễn phí giao lắp 2h • Đổi mới trong 30 ngày nếu lỗi</span>
+        </div>
+    </div>
+    <?php
+});
+
+// 4.9. Hiển thị ảnh sản phẩm nhỏ ngay trong bảng tóm tắt đơn hàng trên Checkout
+add_filter('woocommerce_cart_item_name', function ($name, $cart_item, $cart_item_key) {
+    if (!function_exists('is_checkout') || !is_checkout()) {
+        return $name;
+    }
+    $product = isset($cart_item['data']) ? $cart_item['data'] : null;
+    if (!$product) {
+        return $name;
+    }
+    $thumb_url = has_post_thumbnail($product->get_id())
+        ? get_the_post_thumbnail_url($product->get_id(), 'thumbnail')
+        : dmx_product_illustration_url($product);
+    $img_html = $thumb_url
+        ? '<img class="dmx-checkout-item-thumb" src="' . esc_url($thumb_url) . '" alt="' . esc_attr($product->get_name()) . '" width="52" height="52" />'
+        : '';
+    return '<div class="dmx-checkout-item-wrap">' . $img_html . '<div class="dmx-checkout-item-info">' . $name . '</div></div>';
+}, 10, 3);
+
+// 4.10. Khối trạng thái đồng bộ & nút điều hướng trên trang Thank You (Order Received)
+add_action('woocommerce_thankyou', function ($order_id) {
+    if (!$order_id) {
+        return;
+    }
+    $order    = wc_get_order($order_id);
+    $email    = $order ? $order->get_billing_email() : '';
+    $home_url = home_url('/');
+    $shop_url = function_exists('wc_get_page_permalink') ? wc_get_page_permalink('shop') : home_url('/?page_id=5');
+    ?>
+    <div class="dmx-thankyou-sync-bar">
+        <div class="dmx-thankyou-sync-item">
+            <span class="material-symbols-outlined">mark_email_read</span>
+            <div>
+                <strong>Email xác nhận đã được gửi</strong>
+                <span>Tới hộp thư <?php echo esc_html($email ?: 'khách hàng'); ?></span>
+            </div>
+        </div>
+        <div class="dmx-thankyou-sync-item">
+            <span class="material-symbols-outlined">cloud_done</span>
+            <div>
+                <strong>Đã đồng bộ Frappe CRM</strong>
+                <span>Tự động khởi tạo Customer, Sales Order (SO-WOO-<?php echo intval($order_id); ?>) &amp; CRM Deal</span>
+            </div>
+        </div>
+        <div class="dmx-thankyou-sync-item">
+            <span class="material-symbols-outlined">support_agent</span>
+            <div>
+                <strong>Hỗ trợ giao lắp Tận Tâm</strong>
+                <span>Tổng đài miễn phí 1800.1061 xác nhận trong 5 phút</span>
+            </div>
+        </div>
+    </div>
+    <div class="dmx-thankyou-actions">
+        <a class="dmx-btn dmx-btn--primary" href="<?php echo esc_url($shop_url); ?>">
+            <span class="material-symbols-outlined">storefront</span>
+            Tiếp tục mua sắm
+        </a>
+        <a class="dmx-btn dmx-btn--outline" href="<?php echo esc_url($home_url); ?>">
+            <span class="material-symbols-outlined">home</span>
+            Về trang chủ Điện Máy Xanh
+        </a>
+    </div>
+    <?php
+}, 30);
+
 // Đổi chữ nút Thêm vào giỏ sang tiếng Việt thân thiện
 add_filter('woocommerce_product_add_to_cart_text', function ($text) {
     return 'Thêm vào giỏ';
