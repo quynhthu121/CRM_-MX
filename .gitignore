@@ -26,3 +26,6 @@ apps/**/node_modules/
 screenshots/_tmp.png
 
 .env
+
+# G1: báo cáo khảo sát chứa dữ liệu thật, chỉ lưu trên máy
+g1_survey_report.txt

@@ -184,19 +184,58 @@ else:
         so.insert(ignore_permissions=True)
         so_name = so.name
 
-    # 4. Tạo CRM Deal tự động trên Pipeline Điện Máy Xanh
+    # 4. Tạo CRM Deal tự động trên Pipeline Điện Máy Xanh (luôn đủ organization, email, mobile_no, deal_owner)
+    used_default = []
+    deal_org = customer_name
+    deal_email = email
+    if not deal_email:
+        deal_email = "chua-co-email@dienmayxanh.local"
+        used_default.append("email")
+    deal_phone = phone
+    if not deal_phone:
+        deal_phone = "0000000000"
+        used_default.append("mobile_no")
+    deal_owner = frappe.db.get_value("User", {"name": "nnghan23@gmail.com", "enabled": 1}, "name") or "Administrator"
+    if not frappe.db.exists("CRM Organization", deal_org):
+        org_doc = frappe.new_doc("CRM Organization")
+        org_doc.organization_name = deal_org
+        org_doc.currency = "VND"
+        org_doc.insert(ignore_permissions=True)
+    if not frappe.db.exists("CRM Lead Source", "WooCommerce"):
+        src_doc = frappe.new_doc("CRM Lead Source")
+        src_doc.source_name = "WooCommerce"
+        src_doc.insert(ignore_permissions=True)
+
     deal = frappe.new_doc("CRM Deal")
-    deal.organization_name = customer_name
+    deal.organization = deal_org
+    deal.organization_name = deal_org
+    deal.first_name = customer_name
+    deal.lead_name = customer_name
+    deal.email = deal_email
+    deal.mobile_no = deal_phone
+    deal.deal_owner = deal_owner
+    deal.source = "WooCommerce"
     deal_amount = total_val or float(payload.get("total") or 0)
     deal.annual_revenue = deal_amount
     deal.expected_deal_value = deal_amount
     deal.expected_closure_date = frappe.utils.add_days(frappe.utils.nowdate(), 7)
+    # CRM Deal lấy email/SĐT từ Contact chính -> phải gắn Contact đủ 2 trường
+    deal_contact = None
     if email:
-        deal.email = email
-    if phone:
-        deal.mobile_no = phone
+        deal_contact = frappe.db.get_value("Contact Email", {"email_id": email, "parenttype": "Contact"}, "parent")
+    if not deal_contact:
+        c_doc = frappe.new_doc("Contact")
+        c_doc.first_name = customer_name
+        c_doc.append("email_ids", {"email_id": deal_email, "is_primary": 1})
+        c_doc.append("phone_nos", {"phone": deal_phone, "is_primary_mobile_no": 1})
+        c_doc.insert(ignore_permissions=True)
+        deal_contact = c_doc.name
+    deal.append("contacts", {"contact": deal_contact, "is_primary": 1})
     deal.insert(ignore_permissions=True)
-    deal.add_comment("Comment", "Đơn hàng tự động từ WooCommerce: SO-WOO-" + order_id + (f" (Sales Order: {so_name})" if so_name else ""))
+    deal_note = "Đơn hàng tự động từ WooCommerce: SO-WOO-" + order_id + (f" (Sales Order: {so_name})" if so_name else "")
+    if used_default:
+        deal_note = deal_note + " | Trường dùng giá trị mặc định: " + ", ".join(used_default)
+    deal.add_comment("Comment", deal_note)
 
     frappe.response["message"] = {
         "status": "success",
