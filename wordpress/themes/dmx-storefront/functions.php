@@ -193,6 +193,28 @@ function dmx_get_svg_for_sku($sku) {
     return '<svg viewBox="0 0 100 100" fill="none" stroke="#0066CC" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><rect x="18" y="24" width="64" height="52" rx="8" fill="#FFFFFF"/><rect x="26" y="34" width="34" height="32" rx="3" fill="#EFF6FF"/><circle cx="70" cy="42" r="4" fill="#FFD400" stroke="none"/><circle cx="70" cy="56" r="4"/></svg>';
 }
 
+// Ảnh minh họa đi cùng theme, dùng chung theo SKU mà không cần import Media.
+function dmx_product_illustration_url($product) {
+    if (!$product || !is_a($product, 'WC_Product')) {
+        return '';
+    }
+    $skus = array('TV-SS-55QLED', 'ML-DK-1HP', 'ML-PN-15HP', 'TL-PN-322L', 'MG-LG-10KG', 'MLN-KR-10LOI', 'NCKD-PL-6L2', 'NCD-SH-1L8', 'LVS-SS-23L', 'DV-LAPDAT');
+    $sku = strtoupper(trim($product->get_sku()));
+    if (!in_array($sku, $skus, true)) {
+        return '';
+    }
+    $path = '/assets/products/' . strtolower($sku) . '.svg';
+    return file_exists(get_stylesheet_directory() . $path)
+        ? get_stylesheet_directory_uri() . $path : '';
+}
+
+// WooCommerce dùng cùng minh họa ở trang chi tiết khi chưa có ảnh tải lên.
+add_filter('woocommerce_placeholder_img_src', function ($src) {
+    global $product;
+    $illustration = dmx_product_illustration_url($product);
+    return $illustration ?: $src;
+});
+
 function dmx_product_card_thumbnail() {
     global $product;
     if (!$product) {
@@ -207,6 +229,8 @@ function dmx_product_card_thumbnail() {
     echo '<span class="dmx-product-badge-right">' . esc_html($cat) . '</span>';
     if (has_post_thumbnail($product->get_id())) {
         echo get_the_post_thumbnail($product->get_id(), 'woocommerce_thumbnail');
+    } elseif ($illustration = dmx_product_illustration_url($product)) {
+        echo '<img src="' . esc_url($illustration) . '" alt="' . esc_attr($product->get_name()) . ' — hình minh họa" width="480" height="400" loading="lazy" decoding="async" />';
     } else {
         echo dmx_get_svg_for_sku($sku);
     }
