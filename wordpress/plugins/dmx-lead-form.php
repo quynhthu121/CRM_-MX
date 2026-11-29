@@ -2,7 +2,7 @@
 /**
  * Plugin Name: DMX Frappe CRM Lead Form
  * Description: Biểu mẫu đăng ký tư vấn Điện Máy Xanh gửi trực tiếp dữ liệu Lead về Frappe CRM và hỗ trợ kết nối Webhook nội bộ Docker (Tiêu chí A4.8).
- * Version: 1.1.0
+ * Version: 1.2.0
  * Author: Nhóm 12 - CRM Điện Máy Xanh
  */
 
@@ -114,9 +114,17 @@ add_shortcode('dmx_lead_form', function () {
     $notice = '';
 
     if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['dmx_lead_nonce']) && wp_verify_nonce($_POST['dmx_lead_nonce'], 'dmx_submit_lead')) {
+        // Chuẩn hóa SĐT Việt Nam (chỉ giữ chữ số, +84/84 -> 0) và chống bot bằng ô ẩn dmx_website
+        $phone_digits = preg_replace('/\D+/', '', (string) wp_unslash($_POST['dmx_phone'] ?? ''));
+        if (strpos($phone_digits, '84') === 0 && strlen($phone_digits) === 11) {
+            $phone_digits = '0' . substr($phone_digits, 2);
+        }
+        $is_bot        = !empty($_POST['dmx_website']);
+        $phone_invalid = (strlen($phone_digits) !== 10 || $phone_digits[0] !== '0');
+
         $payload = array(
             'full_name'        => sanitize_text_field(wp_unslash($_POST['dmx_full_name'] ?? '')),
-            'phone'            => sanitize_text_field(wp_unslash($_POST['dmx_phone'] ?? '')),
+            'phone'            => $phone_digits,
             'email'            => sanitize_email(wp_unslash($_POST['dmx_email'] ?? '')),
             'product_interest' => sanitize_text_field(wp_unslash($_POST['dmx_product'] ?? '')),
             'payment_method'   => sanitize_text_field(wp_unslash($_POST['dmx_payment'] ?? '')),
@@ -137,14 +145,27 @@ add_shortcode('dmx_lead_form', function () {
             $headers['Authorization'] = 'token ' . $api_key . ':' . $secret;
         }
 
-        $response = wp_remote_post($endpoint, array(
-            'headers' => $headers,
-            'body'    => wp_json_encode($payload),
-            'timeout' => 15,
-        ));
+        if ($is_bot) {
+            $response = new WP_Error('dmx_bot', 'blocked');
+        } elseif ($phone_invalid) {
+            $response = new WP_Error('dmx_phone', 'Số điện thoại chưa đúng. Vui lòng nhập 10 số, bắt đầu bằng 0.');
+        } else {
+            $response = wp_remote_post($endpoint, array(
+                'headers' => $headers,
+                'body'    => wp_json_encode($payload),
+                'timeout' => 15,
+            ));
+        }
 
         if (is_wp_error($response)) {
-            $notice = '<div class="dmx-lead-notice dmx-lead-notice--error"><span class="material-symbols-outlined">error</span><div>Lỗi kết nối Frappe CRM: ' . esc_html($response->get_error_message()) . '</div></div>';
+            if ($response->get_error_code() === 'dmx_bot') {
+                $notice = '';
+            } elseif ($response->get_error_code() === 'dmx_phone') {
+                $notice = '<div class="dmx-lead-notice dmx-lead-notice--error"><span class="material-symbols-outlined">error</span><div>' . esc_html($response->get_error_message()) . '</div></div>';
+            } else {
+                $detail = (defined('WP_DEBUG') && WP_DEBUG) ? ' (' . esc_html($response->get_error_message()) . ')' : '';
+                $notice = '<div class="dmx-lead-notice dmx-lead-notice--error"><span class="material-symbols-outlined">error</span><div>Chưa gửi được yêu cầu, vui lòng thử lại hoặc gọi 1800.1061.' . $detail . '</div></div>';
+            }
         } else {
             $code = wp_remote_retrieve_response_code($response);
             $body = wp_remote_retrieve_body($response);
@@ -153,7 +174,8 @@ add_shortcode('dmx_lead_form', function () {
                 $lead_id = isset($decoded['message']['lead_name']) ? ' (Mã hồ sơ: <strong>' . esc_html($decoded['message']['lead_name']) . '</strong>)' : '';
                 $notice  = '<div class="dmx-lead-notice dmx-lead-notice--success"><span class="material-symbols-outlined">task_alt</span><div><strong>Đăng ký thành công!</strong> Tư vấn viên Điện Máy Xanh đã tiếp nhận thông tin của bạn trên hệ thống Frappe CRM' . $lead_id . '.</div></div>';
             } else {
-                $notice = '<div class="dmx-lead-notice dmx-lead-notice--error"><span class="material-symbols-outlined">error</span><div>Frappe trả về lỗi HTTP ' . intval($code) . ': ' . esc_html($body) . '</div></div>';
+                $detail = (defined('WP_DEBUG') && WP_DEBUG) ? ' (HTTP ' . intval($code) . ': ' . esc_html($body) . ')' : '';
+                $notice = '<div class="dmx-lead-notice dmx-lead-notice--error"><span class="material-symbols-outlined">error</span><div>Chưa gửi được yêu cầu, vui lòng kiểm tra lại thông tin hoặc gọi 1800.1061.' . $detail . '</div></div>';
             }
         }
     }
@@ -186,25 +208,27 @@ add_shortcode('dmx_lead_form', function () {
 
         <form method="post" class="dmx-lead-form">
             <?php wp_nonce_field('dmx_submit_lead', 'dmx_lead_nonce'); ?>
+            <div style="position:absolute;left:-9999px;" aria-hidden="true"><input type="text" name="dmx_website" tabindex="-1" autocomplete="off" /></div>
             <div class="dmx-lead-grid">
                 <div class="dmx-lead-field">
                     <label for="dmx_full_name">Họ và tên <span class="dmx-required">*</span></label>
-                    <input id="dmx_full_name" type="text" name="dmx_full_name" required placeholder="Ví dụ: Nguyễn Văn An" />
+                    <input id="dmx_full_name" type="text" name="dmx_full_name" required maxlength="80" autocomplete="name" placeholder="Ví dụ: Nguyễn Văn An" />
                 </div>
                 <div class="dmx-lead-field">
                     <label for="dmx_phone">Số điện thoại <span class="dmx-required">*</span></label>
-                    <input id="dmx_phone" type="tel" name="dmx_phone" required placeholder="Ví dụ: 0909 123 456" />
+                    <input id="dmx_phone" type="tel" name="dmx_phone" required inputmode="tel" autocomplete="tel" maxlength="16" pattern="[0-9+\s.\-]{9,16}" title="Nhập số điện thoại 10 số, bắt đầu bằng 0" placeholder="Ví dụ: 0909 123 456" />
                 </div>
             </div>
 
             <div class="dmx-lead-field">
                 <label for="dmx_email">Email</label>
-                <input id="dmx_email" type="email" name="dmx_email" placeholder="Ví dụ: khachhang@gmail.com" />
+                <input id="dmx_email" type="email" name="dmx_email" autocomplete="email" placeholder="Ví dụ: khachhang@gmail.com" />
             </div>
 
             <div class="dmx-lead-field">
                 <label for="dmx_product">Sản phẩm quan tâm</label>
                 <select id="dmx_product" name="dmx_product">
+                    <option value="">-- Chọn sản phẩm --</option>
                     <?php foreach ($products as $p): ?>
                         <option value="<?php echo esc_attr($p); ?>"><?php echo esc_html($p); ?></option>
                     <?php endforeach; ?>
@@ -230,8 +254,8 @@ add_shortcode('dmx_lead_form', function () {
             </div>
 
             <div class="dmx-lead-field">
-                <label for="dmx_note">Ghi chú nhu cầu (giao kèm lắp đặt / địa chỉ)</label>
-                <textarea id="dmx_note" name="dmx_note" rows="3" placeholder="Ví dụ: Giao quận 10, cần thợ lắp đặt cuối tuần..."></textarea>
+                <label for="dmx_note">Ghi chú (địa chỉ giao hàng, nhu cầu lắp đặt)</label>
+                <textarea id="dmx_note" name="dmx_note" rows="3" maxlength="500" placeholder="Ví dụ: Giao quận 10, cần thợ lắp đặt cuối tuần..."></textarea>
             </div>
 
             <button type="submit" class="dmx-lead-submit">

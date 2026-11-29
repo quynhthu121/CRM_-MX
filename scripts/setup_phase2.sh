@@ -34,6 +34,7 @@ bash "$SCRIPTS/setup_dispatch.sh" \
 
 log "5.5/6 Custom Fields + Dữ liệu mẫu A4.2.2 + Webhook A4.8 (idempotent)"
 (cd sites && "$BENCH/env/bin/python" "$SCRIPTS/setup_custom_fields.py" "$SITE") || true
+(cd sites && "$BENCH/env/bin/python" "$SCRIPTS/setup_lead_form.py" "$SITE") || true
 (cd sites && "$BENCH/env/bin/python" "$SCRIPTS/import_a422_csv.py" "$SITE") || true
 (cd sites && "$BENCH/env/bin/python" -c 'import sys, frappe; sys.path.insert(0, "/workspace/scripts"); frappe.init(site="'"$SITE"'", sites_path="."); frappe.connect(); frappe.set_user("Administrator"); import setup_a48; setup_a48.run_setup(); frappe.destroy()') || true
 

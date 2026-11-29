@@ -36,44 +36,76 @@ NEW_ITEMS = [
 ]
 
 WP_LEAD_SCRIPT = """# Server Script API: dmx_wp_lead
-# Nhận dữ liệu từ Lead Form WordPress và tạo CRM Lead
+# Nhận dữ liệu từ Lead Form WordPress và tạo CRM Lead (mỗi thông tin vào đúng trường, không nhét vào Bình luận)
 data = frappe.form_dict
 
-full_name = (data.get("full_name") or data.get("name") or "Khách hàng Website").strip()
-parts = full_name.split(" ", 1)
-first_name = parts[0]
-last_name = parts[1] if len(parts) > 1 else ""
+# Họ tên người Việt: lưu nguyên 1 ô first_name, không tách Họ/Tên
+full_name = " ".join((data.get("full_name") or data.get("name") or "").split())
+if not full_name:
+    full_name = "Khách hàng Website"
 
-phone = (data.get("phone") or "").strip()
-email = (data.get("email") or "").strip()
+# Chuẩn hóa SĐT Việt Nam: chỉ giữ chữ số, +84/84 -> 0
+digits = ""
+for ch in (data.get("phone") or ""):
+    if ch.isdigit():
+        digits = digits + ch
+if digits.startswith("84") and len(digits) == 11:
+    digits = "0" + digits[2:]
+if len(digits) != 10 or not digits.startswith("0"):
+    frappe.throw("Số điện thoại không hợp lệ. Vui lòng nhập 10 số, bắt đầu bằng 0.")
+
+email = (data.get("email") or "").strip().lower()
 product = (data.get("product_interest") or "").strip()
 payment = (data.get("payment_method") or "").strip()
 note = (data.get("note") or "").strip()
 
+# Nguồn cố định (không nhận từ client để tránh tạo rác)
+SOURCE = "Website WordPress"
+if not frappe.db.exists("CRM Lead Source", SOURCE):
+    src_doc = frappe.new_doc("CRM Lead Source")
+    src_doc.source_name = SOURCE
+    src_doc.insert(ignore_permissions=True)
+
 lead_doc = frappe.new_doc("CRM Lead")
-lead_doc.first_name = first_name
-if last_name:
-    lead_doc.last_name = last_name
-if phone:
-    lead_doc.mobile_no = phone
+lead_doc.first_name = full_name
+lead_doc.mobile_no = digits
 if email:
     lead_doc.email = email
+if lead_doc.meta.has_field("source"):
+    lead_doc.source = SOURCE
 
-# Ghi nhận các trường tùy chỉnh nếu đã tạo trên CRM Lead (chuẩn hóa song ngữ vi/en cho trường Select)
-if lead_doc.meta.has_field("custom_product_interest") and product:
-    lead_doc.custom_product_interest = product
-if lead_doc.meta.has_field("custom_payment_method") and payment:
+# Trường nào chưa có trên site (chưa chạy setup_custom_fields / setup_lead_form) thì rơi về Bình luận
+fallback = []
+
+if product:
+    if lead_doc.meta.has_field("custom_product_interest"):
+        lead_doc.custom_product_interest = product
+    else:
+        fallback.append("Sản phẩm quan tâm: " + product)
+
+if payment:
     p_low = payment.lower()
     if "trả góp" in p_low or "installment" in p_low or "tragop" in p_low:
-        lead_doc.custom_payment_method = "Trả góp 0% (Đối tác tài chính)"
+        pay_value = "Trả góp 0% (Đối tác tài chính)"
     elif "chuyển khoản" in p_low or "transfer" in p_low or "qr" in p_low:
-        lead_doc.custom_payment_method = "Chuyển khoản / QR"
+        pay_value = "Chuyển khoản / QR"
     elif "thẻ" in p_low or "card" in p_low or "credit" in p_low:
-        lead_doc.custom_payment_method = "Thẻ tín dụng"
+        pay_value = "Thẻ tín dụng"
     elif "b2b" in p_low or "công nợ" in p_low:
-        lead_doc.custom_payment_method = "Công nợ B2B"
+        pay_value = "Công nợ B2B"
     else:
-        lead_doc.custom_payment_method = "Tiền mặt (COD)"
+        pay_value = "Tiền mặt (COD)"
+    if lead_doc.meta.has_field("custom_payment_method"):
+        lead_doc.custom_payment_method = pay_value
+    else:
+        fallback.append("Thanh toán dự kiến: " + payment)
+
+if note:
+    if lead_doc.meta.has_field("custom_customer_note"):
+        lead_doc.custom_customer_note = note
+    else:
+        fallback.append("Ghi chú khách hàng: " + note)
+
 if lead_doc.meta.has_field("custom_installation_survey"):
     n_low = note.lower()
     if "khảo sát" in n_low or "survey" in n_low:
@@ -87,17 +119,8 @@ if lead_doc.meta.has_field("custom_vip_tier"):
 
 lead_doc.insert(ignore_permissions=True)
 
-# Lưu thêm ghi chú tương tác nếu có
-details = []
-if product:
-    details.append("Sản phẩm quan tâm: " + product)
-if payment:
-    details.append("Thanh toán dự kiến: " + payment)
-if note:
-    details.append("Ghi chú khách hàng: " + note)
-
-if details:
-    lead_doc.add_comment("Comment", "<br>".join(details))
+if fallback:
+    lead_doc.add_comment("Comment", "<br>".join(fallback))
 
 frappe.response["message"] = {
     "status": "success",
