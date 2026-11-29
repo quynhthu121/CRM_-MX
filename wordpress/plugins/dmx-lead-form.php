@@ -22,6 +22,42 @@ add_filter('http_request_host_is_external', function ($allow, $host, $url) {
 // Bắn Webhook WooCommerce ngay lập tức (realtime) thay vì chờ Action Scheduler khi demo
 add_filter('woocommerce_webhook_deliver_async', '__return_false');
 
+// Hỗ trợ gửi Email xác nhận đơn hàng WooCommerce qua SMTP (đọc từ wp_options, không lưu mật khẩu trong code)
+add_action('phpmailer_init', function ($phpmailer) {
+    $host = trim((string) get_option('dmx_smtp_host', ''));
+    $user = trim((string) get_option('dmx_smtp_user', ''));
+    $pass = (string) get_option('dmx_smtp_pass', '');
+    if ($host === '' || $user === '' || $pass === '') {
+        return;
+    }
+    $port = (int) get_option('dmx_smtp_port', 587);
+    $from_name = trim((string) get_option('dmx_smtp_from_name', 'Điện Máy Xanh — Nhóm 12'));
+
+    $phpmailer->isSMTP();
+    $phpmailer->Host       = $host;
+    $phpmailer->SMTPAuth   = true;
+    $phpmailer->Port       = $port ?: 587;
+    $phpmailer->Username   = $user;
+    $phpmailer->Password   = $pass;
+    $phpmailer->SMTPSecure = ($port === 465) ? 'ssl' : 'tls';
+    $phpmailer->CharSet    = 'UTF-8';
+    try {
+        $phpmailer->setFrom($user, $from_name, false);
+    } catch (\Exception $e) {
+        // Fallback giữ nguyên From mặc định nếu không set được
+    }
+});
+
+add_filter('wp_mail_from', function ($email) {
+    $smtp_user = trim((string) get_option('dmx_smtp_user', ''));
+    return $smtp_user !== '' ? $smtp_user : $email;
+});
+
+add_filter('wp_mail_from_name', function ($name) {
+    $from_name = trim((string) get_option('dmx_smtp_from_name', ''));
+    return $from_name !== '' ? $from_name : $name;
+});
+
 // Tự động gắn header Host: dmx.localhost (cho mạng nội bộ Docker) và Authorization token (nếu có) cho các endpoint Frappe DMX
 add_filter('http_request_args', function ($args, $url) {
     $parsed_host = wp_parse_url($url, PHP_URL_HOST);
