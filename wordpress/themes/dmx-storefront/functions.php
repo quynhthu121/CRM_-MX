@@ -203,11 +203,14 @@ function dmx_product_illustration_url($product) {
     if (!in_array($sku, $skus, true)) {
         return '';
     }
-    $path = '/assets/products/' . strtolower($sku) . '.svg';
-    return file_exists(get_stylesheet_directory() . $path)
-        ? get_stylesheet_directory_uri() . $path : '';
+        foreach (array('jpg', 'jpeg', 'png', 'webp', 'avif', 'svg') as $extension) {
+        $path = '/assets/products/' . strtolower($sku) . '.' . $extension;
+        if (file_exists(get_stylesheet_directory() . $path)) {
+            return get_stylesheet_directory_uri() . $path;
+        }
+    }
+    return '';
 }
-
 // WooCommerce dùng cùng minh họa ở trang chi tiết khi chưa có ảnh tải lên.
 add_filter('woocommerce_placeholder_img_src', function ($src) {
     global $product;
