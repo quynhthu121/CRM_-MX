@@ -765,7 +765,8 @@ ul.products li.product:hover .woocommerce-loop-product__title {
 }
 
 ul.products li.product .price {
-    font-size: 19px !important;
+    font-size: clamp(15px, 1.6vw, 19px) !important;
+    white-space: nowrap !important;
     font-weight: 800 !important;
     color: var(--dmx-primary) !important;
     font-variant-numeric: tabular-nums;
