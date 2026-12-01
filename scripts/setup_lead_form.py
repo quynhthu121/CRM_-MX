@@ -211,6 +211,16 @@ def fix_existing():
         if changes:
             todo.append((lead.name, lead.first_name, lead.last_name, changes))
 
+    # Lead do webhook WooCommerce/Shopee tạo cũng bị tách Họ/Tên -> gộp lại.
+    seen = {t[0] for t in todo}
+    for lead in frappe.get_all(DT, filters={"last_name": ["not in", ["", None]]},
+                               fields=["name", "first_name", "last_name"]):
+        if lead.name in seen:
+            continue
+        full = " ".join(((lead.first_name or "") + " " + (lead.last_name or "")).split())
+        todo.append((lead.name, lead.first_name, lead.last_name,
+                     {"first_name": full, "last_name": "", "lead_name": full}))
+
     print(f"\n[lead-form] Lead cũ từ form WordPress cần chuẩn hoá: {len(todo)}")
     for name, fn, ln, ch in todo[:10]:
         print(f"  {name}: '{fn}' + '{ln}' -> {ch}")

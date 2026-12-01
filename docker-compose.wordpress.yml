@@ -31,7 +31,7 @@ services:
       - wp-html-data:/var/www/html
       - ./wordpress/plugins/dmx-lead-form.php:/var/www/html/wp-content/plugins/dmx-lead-form/dmx-lead-form.php:ro
       - ./wordpress/themes/dmx-storefront:/var/www/html/wp-content/themes/dmx-storefront:ro
-      - ./wordpress/woocommerce_10_products.csv:/tmp/woocommerce_10_products.csv:ro
+      - ./wordpress/woocommerce_dmx_products.csv:/tmp/woocommerce_dmx_products.csv:ro
     networks:
       - crm-dmx-net
 

@@ -36,7 +36,8 @@ log "5.5/6 Custom Fields + Dữ liệu mẫu A4.2.2 + Webhook A4.8 (idempotent)"
 (cd sites && "$BENCH/env/bin/python" "$SCRIPTS/setup_custom_fields.py" "$SITE") || true
 (cd sites && "$BENCH/env/bin/python" "$SCRIPTS/setup_lead_form.py" "$SITE") || true
 (cd sites && "$BENCH/env/bin/python" "$SCRIPTS/import_a422_csv.py" "$SITE") || true
-(cd sites && "$BENCH/env/bin/python" -c 'import sys, frappe; sys.path.insert(0, "/workspace/scripts"); frappe.init(site="'"$SITE"'", sites_path="."); frappe.connect(); frappe.set_user("Administrator"); import setup_a48; setup_a48.run_setup(); frappe.destroy()') || true
+# Đảm bảo 2 Server Script cũ đã tắt để không xung đột với dmx_crm_custom.api_webhook
+(cd sites && "$BENCH/env/bin/python" -c 'import frappe; frappe.init(site="'"$SITE"'", sites_path="."); frappe.connect(); frappe.set_user("Administrator"); [frappe.db.set_value("Server Script", n, "disabled", 1) for n in ("DMX WordPress Lead Webhook", "DMX WooCommerce Order Webhook") if frappe.db.exists("Server Script", n)]; frappe.db.commit(); frappe.destroy()') || true
 
 log "6/6 Xoá cache"
 bench --site "$SITE" clear-cache

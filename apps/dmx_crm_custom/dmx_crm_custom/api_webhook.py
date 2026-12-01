@@ -51,12 +51,8 @@ def _normalize_phone(phone):
 
 
 def _split_name(full_name):
-    parts = [p for p in str(full_name or "").strip().split() if p]
-    if not parts:
-        return "Khách hàng", "DMX"
-    if len(parts) == 1:
-        return parts[0], ""
-    return " ".join(parts[:-1]), parts[-1]
+    # Tên người Việt lưu nguyên 1 ô first_name ("Họ và tên"), không tách Họ/Tên (xem scripts/setup_lead_form.py)
+    return " ".join(str(full_name or "").split()) or "Khách hàng DMX", ""
 
 
 def _log_integration_request(service, payload, status="Queued", output=None, error=None, ref_dt=None, ref_name=None):
@@ -190,8 +186,6 @@ def wp_lead_webhook():
         full_name = (payload.get("full_name") or payload.get("name") or "").strip()
         phone = _normalize_phone(payload.get("phone") or payload.get("mobile_no"))
         email = (payload.get("email") or "").strip().lower()
-        if email.endswith("@gmail.com"):
-            email = email.replace("@gmail.com", "@example.com")
         product = (payload.get("product_interest") or payload.get("product") or "").strip()
         payment = (payload.get("payment_method") or "").strip()
         note_text = (payload.get("note") or "").strip()
@@ -257,8 +251,6 @@ def woo_order_webhook():
         full_name = f"{billing.get('first_name', '')} {billing.get('last_name', '')}".strip() or "Khách hàng WooCommerce"
         phone = _normalize_phone(billing.get("phone"))
         email = (billing.get("email") or "").strip().lower()
-        if email.endswith("@gmail.com"):
-            email = email.replace("@gmail.com", "@example.com")
         city = (billing.get("city") or "").lower()
         territory = "Miền Bắc" if "hà nội" in city or "ha noi" in city else ("Miền Trung" if "đà nẵng" in city else "Miền Nam")
 
