@@ -1,0 +1,25 @@
+﻿rule_code,category,grade,base_price,condition_factor,max_subsidy,notes
+EXT-TI-TV-A,Tivi,A,6000000,1.0,1500000,Hạng A (hệ số 1.0)
+EXT-TI-TV-B,Tivi,B,6000000,0.85,1500000,Hạng B (hệ số 0.85)
+EXT-TI-TV-C,Tivi,C,6000000,0.65,1500000,Hạng C (hệ số 0.65)
+EXT-TI-TV-D,Tivi,D,6000000,0.25,0,"Chỉ thu tái chế, không trợ giá"
+EXT-TI-TL-A,Tủ lạnh,A,5500000,1.0,1500000,Hạng A (hệ số 1.0)
+EXT-TI-TL-B,Tủ lạnh,B,5500000,0.85,1500000,Hạng B (hệ số 0.85)
+EXT-TI-TL-C,Tủ lạnh,C,5500000,0.65,1500000,Hạng C (hệ số 0.65)
+EXT-TI-TL-D,Tủ lạnh,D,5500000,0.25,0,"Chỉ thu tái chế, không trợ giá"
+EXT-TI-ML-A,Máy lạnh,A,4800000,1.0,1500000,Hạng A (hệ số 1.0)
+EXT-TI-ML-B,Máy lạnh,B,4800000,0.85,1500000,Hạng B (hệ số 0.85)
+EXT-TI-ML-C,Máy lạnh,C,4800000,0.65,1500000,Hạng C (hệ số 0.65)
+EXT-TI-ML-D,Máy lạnh,D,4800000,0.25,0,"Chỉ thu tái chế, không trợ giá"
+EXT-TI-MG-A,Máy giặt,A,4500000,1.0,1500000,Hạng A (hệ số 1.0)
+EXT-TI-MG-B,Máy giặt,B,4500000,0.85,1500000,Hạng B (hệ số 0.85)
+EXT-TI-MG-C,Máy giặt,C,4500000,0.65,1500000,Hạng C (hệ số 0.65)
+EXT-TI-MG-D,Máy giặt,D,4500000,0.25,0,"Chỉ thu tái chế, không trợ giá"
+EXT-TI-DT-A,Điện thoại,A,9000000,1.0,3000000,Hạng A (hệ số 1.0)
+EXT-TI-DT-B,Điện thoại,B,9000000,0.85,3000000,Hạng B (hệ số 0.85)
+EXT-TI-DT-C,Điện thoại,C,9000000,0.65,3000000,Hạng C (hệ số 0.65)
+EXT-TI-DT-D,Điện thoại,D,9000000,0.25,0,"Chỉ thu tái chế, không trợ giá"
+EXT-TI-LT-A,Laptop,A,7500000,1.0,2000000,Hạng A (hệ số 1.0)
+EXT-TI-LT-B,Laptop,B,7500000,0.85,2000000,Hạng B (hệ số 0.85)
+EXT-TI-LT-C,Laptop,C,7500000,0.65,2000000,Hạng C (hệ số 0.65)
+EXT-TI-LT-D,Laptop,D,7500000,0.25,0,"Chỉ thu tái chế, không trợ giá"

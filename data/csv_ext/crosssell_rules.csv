@@ -1,0 +1,11 @@
+﻿rule_code,rule_name,source_category,target_item_code,priority,offer_window_days,discount_percent,discount_amount,min_order_value,compatibility_check
+EXT-CS-ML-VATTU,Máy lạnh → Vật tư + Lắp đặt + Vệ sinh,Máy lạnh,EXT-DV-LAPML,1,30,0,0,5000000,Kiểm tra công suất HP khớp ống đồng 6/10 hoặc 6/12
+EXT-CS-TV-PHUKIEN,Tivi → Giá treo + Loa thanh + Chống sét,Tivi,EXT-PK-LOATHANH,2,30,5,0,8000000,Kiểm tra kích thước VESA tivi 43-75 inch
+EXT-CS-MG-BHMR,Máy giặt / Tủ lạnh → BH mở rộng giảm 10%,Máy giặt / Tủ lạnh,EXT-DV-BHMR12,1,30,10,0,6000000,Mua kèm trong 30 ngày kể từ ngày xuất hóa đơn
+EXT-CS-DT-BHRV,Điện thoại / Laptop → Bảo hiểm rơi vỡ 12T,Điện thoại / Laptop,EXT-DV-BHRV12,1,7,0,0,5000000,Áp dụng cùng ngày hoặc trong 7 ngày với máy mới
+EXT-CS-BH1D1,Thiết bị mới → Bảo hành 1 đổi 1 (11 tháng),Điện tử - Điện máy,EXT-DV-BH1D1,2,7,0,0,4000000,Bắt buộc mua trong 7 ngày kể từ ngày xuất bán
+EXT-CS-ML-TANG,Máy lạnh khuyến mãi → Tặng gói BH mở rộng,Máy lạnh,EXT-DV-BHMR12,3,15,100,0,10000000,Áp dụng theo chương trình tặng kèm máy lạnh
+EXT-CS-HAUMAI-VS,Nhắc bảo dưỡng 180 ngày → Vệ sinh máy lạnh,Bảo dưỡng định kỳ,DV-VESINH-ML,1,30,15,0,0,Áp dụng cho DMX Customer Appliance đến hạn 180 ngày
+EXT-CS-COMBO-GD,Khách thân thiết → Combo Tivi Gia đình,Khách thân thiết,EXT-COMBO-TV-GIA-DINH,2,60,0,1000000,15000000,Khách có thiết bị cũ >= 5 năm
+EXT-CS-UPSELL-TV,Up-sell Tivi 55 inch → 65 inch OLED,Tivi,TV-LG-65OLED,3,14,0,0,14000000,"Phòng khách >= 20m2, khoảng cách xem >= 2.5m"
+EXT-CS-FIN-TG0,Đơn giá trị lớn → Trả góp 0% đối tác tài chính,Đơn lớn,DV-BAOHANH,2,14,0,0,15000000,Áp dụng đơn >= 15 triệu đồng

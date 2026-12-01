@@ -1,0 +1,53 @@
+{
+ "actions": [],
+ "autoname": "field:rule_code",
+ "creation": "2026-12-01 16:00:00.000000",
+ "doctype": "DocType",
+ "engine": "InnoDB",
+ "field_order": [
+  "rule_code",
+  "category",
+  "grade",
+  "column_break_1",
+  "base_price",
+  "condition_factor",
+  "max_subsidy",
+  "section_break_notes",
+  "notes",
+  "dmx_case_id",
+  "dmx_seed_batch"
+ ],
+ "fields": [
+  {"fieldname": "rule_code", "fieldtype": "Data", "in_list_view": 1, "label": "Mã bảng giá thu cũ", "reqd": 1, "unique": 1},
+  {"fieldname": "category", "fieldtype": "Select", "in_list_view": 1, "in_standard_filter": 1, "label": "Ngành hàng", "options": "Tivi\nTủ lạnh\nMáy lạnh\nMáy giặt\nĐiện thoại\nLaptop", "reqd": 1},
+  {"fieldname": "grade", "fieldtype": "Select", "in_list_view": 1, "in_standard_filter": 1, "label": "Hạng tình trạng", "options": "A\nB\nC\nD", "reqd": 1},
+  {"fieldname": "column_break_1", "fieldtype": "Column Break"},
+  {"fieldname": "base_price", "fieldtype": "Currency", "in_list_view": 1, "label": "Giá chuẩn theo hạng (VNĐ)", "reqd": 1},
+  {"fieldname": "condition_factor", "fieldtype": "Float", "in_list_view": 1, "label": "Hệ số tình trạng", "reqd": 1},
+  {"default": "0", "fieldname": "max_subsidy", "fieldtype": "Currency", "label": "Trợ giá tối đa (VNĐ)"},
+  {"fieldname": "section_break_notes", "fieldtype": "Section Break", "label": "Ghi chú & Định danh"},
+  {"fieldname": "notes", "fieldtype": "Small Text", "label": "Ghi chú"},
+  {"fieldname": "dmx_case_id", "fieldtype": "Data", "label": "Mã case ĐMX", "read_only": 1, "search_index": 1},
+  {"fieldname": "dmx_seed_batch", "fieldtype": "Data", "label": "Mã lô dữ liệu ĐMX", "read_only": 1, "search_index": 1}
+ ],
+ "index_web_pages_for_search": 0,
+ "istable": 0,
+ "links": [],
+ "modified": "2026-12-01 16:00:00.000000",
+ "modified_by": "Administrator",
+ "module": "DMX CRM Custom",
+ "name": "DMX Trade-in Price Table",
+ "naming_rule": "By fieldname",
+ "owner": "Administrator",
+ "permissions": [
+  {"create": 1, "delete": 1, "export": 1, "read": 1, "report": 1, "role": "System Manager", "share": 1, "write": 1},
+  {"create": 1, "delete": 1, "export": 1, "read": 1, "report": 1, "role": "Sales Manager", "share": 1, "write": 1},
+  {"create": 1, "export": 1, "read": 1, "report": 1, "role": "Sales User", "write": 1},
+  {"read": 1, "report": 1, "role": "Support Team"}
+ ],
+ "search_fields": "category,grade,rule_code",
+ "sort_field": "modified",
+ "sort_order": "DESC",
+ "states": [],
+ "track_changes": 1
+}

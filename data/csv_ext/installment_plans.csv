@@ -1,0 +1,11 @@
+﻿plan_code,plan_name,partner,installment_type,term_months,interest_rate_monthly,min_down_payment_pct,collection_fee_monthly,min_order_value,required_documents
+EXT-PLAN-HC-0-6M,Home Credit 0% – 6 tháng,Home Credit Việt Nam,Công ty tài chính,6,0.0,30,12000,3000000,CCCD gắn chip (chỉ lưu cờ xác thực)
+EXT-PLAN-HC-18-12M,Home Credit có lãi 1.8% – 12 tháng,Home Credit Việt Nam,Công ty tài chính,12,1.8,20,12000,4000000,CCCD + Chứng minh thu nhập (chỉ lưu cờ)
+EXT-PLAN-HC-15-24M,Home Credit 1.5% – 24 tháng (Đơn giá trị cao),Home Credit Việt Nam,Công ty tài chính,24,1.5,30,12000,20000000,CCCD + Sao kê thu nhập + Quản lý duyệt
+EXT-PLAN-KD-0-4M,Kredivo 0% – 4 tháng tại cửa hàng,Kredivo Việt Nam,Ví trả sau,4,0.0,0,0,2000000,Tài khoản Kredivo đã định danh
+EXT-PLAN-KD-19-12M,Kredivo 1.9% – 12 tháng (Nhiều sản phẩm),Kredivo Việt Nam,Công ty tài chính,12,1.9,10,12000,5000000,CCCD + Định danh Kredivo
+EXT-PLAN-CC-ACB-6M,Thẻ tín dụng ACB 0% – 6 tháng,Ngân hàng ACB (Minh họa),Thẻ tín dụng,6,0.0,0,0,3000000,"Thẻ tín dụng còn hạn mức, cách ngày sao kê > 5 ngày"
+EXT-PLAN-CC-TCB-12M,Thẻ tín dụng Techcombank 0% – 12 tháng,Ngân hàng Techcombank (Minh họa),Thẻ tín dụng,12,0.0,0,0,5000000,"Thẻ tín dụng chính chủ, xác thực chủ thẻ"
+EXT-PLAN-CC-VPB-6M,Thẻ tín dụng VPBank 0% – 6 tháng,Ngân hàng VPBank (Minh họa),Thẻ tín dụng,6,0.0,10,0,3000000,Trả trước từ 1 triệu + thẻ tín dụng chính chủ
+EXT-PLAN-MWG-0-4M,MWG Paylater 0% – 4 tháng,MWG Paylater,Ví trả sau,4,0.0,0,0,1500000,Ứng dụng Quà Tặng VIP đã kích hoạt MWG Paylater
+EXT-PLAN-MOMO-0-4M,MoMo Ví Trả Sau 0% – 4 tháng,MoMo Ví Trả Sau,Ví trả sau,4,0.0,0,0,1500000,Tài khoản MoMo Ví Trả Sau khả dụng

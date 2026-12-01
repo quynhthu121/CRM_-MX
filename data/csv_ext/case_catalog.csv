@@ -1,0 +1,97 @@
+case_id,process,is_demo,summary
+TG-01,Trả góp,1,Tại quầy Home Credit 0% 6T trả trước 30% duyệt ngay giao lắp
+TG-02,Trả góp,0,CTTC có lãi 12T trả trước 20% thiếu giấy tờ -> Cần bổ sung -> duyệt
+TG-03,Trả góp,0,CTTC từ chối CIC -> chuyển thẻ tín dụng 0% cùng Deal thành công
+TG-04,Trả góp,0,Bị từ chối thu nhập -> hạ model ML-DK-1HP xuống ML-CS-1HP trả tiền mặt
+TG-05,Trả góp,0,Bị từ chối -> khách bỏ (Deal Thất bại)
+TG-06,Trả góp,0,Thẻ tín dụng 0% 6T trả trước >=1tr TV QNED
+TG-07,Trả góp,0,Thẻ chuyển đổi thất bại sát ngày sao kê -> chuyển CTTC thành công
+TG-08,Trả góp,0,Ví trả sau MWG Paylater 4T 0% điện thoại
+TG-09,Trả góp,0,Mua hộ/tặng người nhận != chủ thẻ -> xác thực 0 rồi đổi người đứng tên = 1
+TG-10,Trả góp,0,Online đặt trước 18:00 gọi lại trong 2h đạt SLA -> duyệt
+TG-11,Trả góp,0,Online đặt sau 18:00 gọi 3 lần không bắt máy -> Hết hạn
+TG-12,Trả góp,0,Khách đổi ý trước giải ngân -> hủy hồ sơ không phí SO docstatus=2
+TG-13,Trả góp,0,Đổi ý sau giải ngân/đã giao -> liên kết DT-03
+TG-14,Trả góp,0,Giá trị cao TV-LG-65OLED 24T cần quản lý duyệt
+TG-15,Trả góp,0,Nhiều sản phẩm (3 thiết bị) trong 1 hợp đồng 12T
+TG-16,Trả góp,0,Còn hợp đồng cũ chưa tất toán -> từ chối -> tất toán -> nộp lại duyệt
+TG-17,Trả góp,0,Khách cao tuổi >60 -> con đứng tên -> duyệt
+TG-18,Trả góp,0,Đã duyệt nhưng hết hàng quá hạn 7 ngày -> làm lại khi có hàng
+TG-19,Trả góp,0,Trả góp + voucher khuyến mãi trả trước 0đ
+TI-01,Thu cũ đổi mới,1,Tivi cũ hạng A -> TV mới đường chính BPMN
+TI-02,Thu cũ đổi mới,0,Tủ lạnh hạng B thẩm định tại nhà cùng chuyến giao
+TI-03,Thu cũ đổi mới,0,Máy lạnh cũ hạng C -> ML Inverter + lắp đặt + tháo dỡ
+TI-04,Thu cũ đổi mới,0,Máy giặt hạng D hỏng -> chỉ thu tái chế không trợ giá
+TI-05,Thu cũ đổi mới,1,iPhone cũ -> iPhone 16 mới trợ giá tối đa 3 triệu
+TI-06,Thu cũ đổi mới,0,G2 iPhone dính iCloud/khóa mạng -> Không thu
+TI-07,Thu cũ đổi mới,0,G2 Samsung dính KNOX trả góp -> Không thu
+TI-08,Thu cũ đổi mới,0,G2 máy liệt cảm ứng/cắm sạc mới lên nguồn -> Không thu vẫn mua giá gốc
+TI-09,Thu cũ đổi mới,0,G1 khách không đồng ý giá sơ bộ -> Deal Thất bại
+TI-10,Thu cũ đổi mới,0,G3->G4 giá thu >5tr -> quản lý duyệt
+TI-11,Thu cũ đổi mới,0,G4 từ chối -> định giá lại lần 2 -> duyệt
+TI-12,Thu cũ đổi mới,0,G5 thương lượng -> 2 phiên bản Quotation -> chấp nhận
+TI-13,Thu cũ đổi mới,0,G5 khách từ chối báo giá cuối -> Deal Thất bại
+TI-14,Thu cũ đổi mới,0,G6 xuống hạng B->C khi thu hồi -> điều chỉnh giá -> đồng ý
+TI-15,Thu cũ đổi mới,0,G6 không đồng ý giá điều chỉnh -> trả máy cũ mua mới giá gốc
+TI-16,Thu cũ đổi mới,0,Trade-in + trả góp phần chênh lệch (liên TG & J-01)
+TI-17,Thu cũ đổi mới,0,Laptop cũ pin <85% >400 chu kỳ -> giảm hạng
+TI-18,Thu cũ đổi mới,0,Thu gom tái chế không mua máy mới -> tặng voucher 100k
+TI-19,Thu cũ đổi mới,0,Không có hóa đơn máy cũ -> ký cam kết sở hữu + cờ CCCD
+BH-01,Bảo hành - Đổi trả,1,Tivi lỗi NSX tháng đầu OTP khớp -> đổi tương đương
+BH-02,Bảo hành - Đổi trả,0,Lỗi NSX tháng đầu không có tương đương -> hoàn tiền 100%
+BH-03,Bảo hành - Đổi trả,0,Điện thoại lỗi 75 ngày -> gửi TTBH hãng trả <=15 ngày
+BH-04,Bảo hành - Đổi trả,0,TTBH trễ cam kết -> leo thang đổi sản phẩm mới khách bù
+BH-05,Bảo hành - Đổi trả,0,Không sửa được -> đổi sản phẩm mới khác model khách bù
+BH-06,Bảo hành - Đổi trả,0,Lỗi người dùng trầy màn hình -> chuyển BH tính phí + Quotation
+BH-07,Bảo hành - Đổi trả,0,Có gói BH 1 đổi 1 (11T) lỗi NSX tháng thứ 3 -> đổi miễn phí
+BH-08,Bảo hành - Đổi trả,0,Có BH mở rộng chi phí sửa > giá trị gói -> bồi thường gói + bù
+BH-09,Bảo hành - Đổi trả,0,Bảo hiểm rơi vỡ điện thoại -> bồi thường gói
+BH-10,Bảo hành - Đổi trả,0,Hư hỏng ngoài phạm vi gói (chuột cắn) -> từ chối
+BH-11,Bảo hành - Đổi trả,0,Máy giặt danh sách 1 đổi 1 trong 180 ngày -> đổi mới
+BH-12,Bảo hành - Đổi trả,0,Quá hạn bảo hành 800 ngày -> sửa tính phí -> nối BC-11
+BH-13,Bảo hành - Đổi trả,0,Mất phiếu/hóa đơn -> tra SĐT + OTP -> xử lý
+BH-14,Bảo hành - Đổi trả,0,OTP không khớp -> từ chối xác thực
+BH-15,Bảo hành - Đổi trả,0,Lỗi lặp lại lần 2 trong 30 ngày -> 2 Warranty Claim -> đổi mới
+BH-16,Bảo hành - Đổi trả,0,Lỗi lắp đặt máy lạnh 6 ngày -> kỹ thuật quay lại miễn phí
+DT-01,Bảo hành - Đổi trả,0,Đổi ý nguyên vẹn đủ phụ kiện -> trả hàng phí 10% + Credit Note
+DT-02,Bảo hành - Đổi trả,0,Đổi ý hàng đã sử dụng/thiếu phụ kiện -> từ chối
+DT-03,Bảo hành - Đổi trả,0,Đổi trả đơn trả góp từ TG-13 -> đóng hợp đồng + Credit Note
+DT-04,Bảo hành - Đổi trả,0,Hoàn tiền về thẻ/ví gốc không tiền mặt
+DT-05,Bảo hành - Đổi trả,0,Đổi sang model khác bù chênh lệch
+DT-06,Bảo hành - Đổi trả,0,Bảo giá hàng cao cấp (a) <=7 ngày hoàn chênh lệch / (b) >7 ngày từ chối
+KN-01,Khiếu nại,0,Giao trễ hẹn -> xin lỗi + voucher trong SLA
+KN-02,Khiếu nại,0,Thái độ nhân viên -> quản lý xử lý quá SLA
+KN-03,Khiếu nại,0,Giá khác niêm yết / thiếu quà -> Credit Note bù
+KN-04,Khiếu nại,0,Hàng giao móp/trầy -> đổi tương đương
+KN-05,Khiếu nại,0,Thợ làm hư hại tài sản (bể gạch) -> bồi thường + Journal Entry
+KN-06,Khiếu nại,0,Khách không hài lòng cấp 1 -> leo thang cấp 2
+KN-07,Khiếu nại,0,Khiếu nại trả góp phí lạ -> chuyển đối tác tài chính
+KN-08,Khiếu nại,0,Khách VIP nguy cơ lan truyền MXH -> High + DMX Social Interaction Khẩn cấp
+KN-09,Khiếu nại,0,Thiếu thông tin -> quá hạn không phản hồi -> đóng
+KN-10,Khiếu nại,0,Khiếu nại trùng 3 kênh (Zalo + 1800.1061 + Website) -> gộp 1 Issue
+KN-11,Khiếu nại,1,Giải quyết xong -> khảo sát 5★ -> bán chéo BC-10
+KN-12,Khiếu nại,0,Giải quyết xong -> khảo sát 2★ -> mở lại/leo thang nguy cơ rời bỏ
+KN-13,Khiếu nại,0,Khách cao tuổi dễ tổn thương -> ưu tiên High + hỗ trợ tận nhà
+BC-01,Bán chéo,1,Mua máy lạnh -> vật tư + lắp đặt + vệ sinh -> mua đủ
+BC-02,Bán chéo,0,Mua tivi -> giá treo/loa thanh/chống sét -> chấp nhận một phần
+BC-03,Bán chéo,0,Mua máy giặt -> BH mở rộng giảm 10% (Pricing Rule) -> chấp nhận
+BC-04,Bán chéo,0,Mua tủ lạnh -> từ chối BH mở rộng -> chặn 90 ngày
+BC-05,Bán chéo,0,Mua điện thoại -> bảo hiểm rơi vỡ + phụ kiện cùng ngày
+BC-06,Bán chéo,0,Mua BH 1 đổi 1 sau 3 ngày trong cửa sổ 7 ngày
+BC-07,Bán chéo,0,Muốn mua BH mở rộng sau 35 ngày -> hết cửa sổ
+BC-08,Bán chéo,0,Hủy gói BH (a) <=30 ngày hoàn 100% / (b) >30 ngày không hoàn
+BC-09,Bán chéo,0,Gói tặng kèm máy lạnh dòng giá 0đ
+BC-10,Bán chéo,0,Sau khiếu nại 5★ KN-11 -> bán chéo BH mở rộng
+BC-11,Bán chéo,0,Sau bảo hành quá hạn BH-12 -> đề xuất Trade-in Hoãn + ToDo gọi lại
+BC-12,Bán chéo,0,Nhắc vệ sinh máy lạnh 180 ngày -> đặt lịch DMX Service Order -> Appliance Hoàn tất
+BC-13,Bán chéo,0,Khách thân thiết -> Product Bundle Combo Gia đình
+BC-14,Bán chéo,0,Up-sell Tivi 55 -> 65 OLED Quotation thay thế
+BC-15,Bán chéo,0,Đơn lớn -> bán chéo trả góp 0% (liên TG)
+BC-16,Bán chéo,0,Từ chối mọi đề xuất -> chặn 90 ngày (kiểm chứng bằng code)
+BC-17,Bán chéo,0,Vật tư sai công suất -> cảnh báo tương thích -> Hủy bản đầu & Chấp nhận bản sau
+J-01,E2E Journey,0,Lead Website -> TI-16 Trade-in + Trả góp -> bán chéo BH mở rộng
+J-02,E2E Journey,0,Mua ML trả góp -> lỗi lắp BH-16 -> khiếu nại KN-01 -> 5★ -> BC-12
+J-03,E2E Journey,0,Mua TV -> hoàn tiền tháng đầu BH-02 -> mua model khác
+J-04,E2E Journey,0,Lead nuôi dưỡng -> Deal Thất bại -> tái kích hoạt bằng Trade-in
+J-05,E2E Journey,0,Khách thân thiết -> nhắc bảo dưỡng -> bảo hành đổi trả -> bán chéo lõi lọc
+J-06,E2E Journey,0,Khiếu nại nghiêm trọng KN-05 -> bồi thường -> khách rời bỏ (Deal Thất bại)

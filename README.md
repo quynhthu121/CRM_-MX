@@ -183,3 +183,16 @@ python scripts\take_screenshots_dispatch.py --user email_cua_ban@gmail.com --pas
 ```
 
 Sao lưu dữ liệu mới vào `backup/` rồi đẩy lên Git: `.\scripts\backup.ps1`, sau đó `git add -A && git commit -m "Giao diện Điều phối đơn dịch vụ" && git push`.
+
+## 8. Dataset Mở rộng 4 Quy trình Điện Máy Xanh (`EXT-2026-12`)
+
+Bộ dataset bổ sung (additive, không sửa/xoá dữ liệu cũ) phủ 96 tình huống thuộc 4 quy trình: **Trả góp (`TG-01..19`)**, **Thu cũ Đổi mới (`TI-01..19`)**, **Khiếu nại – Bảo hành – Đổi trả (`BH/DT/KN`)**, **Bán chéo (`BC-01..17`)** và **6 hành trình E2E (`J-01..06`)**, kèm 7 DocType mới trong `dmx_crm_custom`.
+
+| Việc | Lệnh (Windows PowerShell tại thư mục gốc repo) |
+|---|---|
+| Chạy thử (`--dry-run`, không ghi DB) | `docker compose exec frappe bash /workspace/scripts/setup_dataset_ext.sh --dry-run` |
+| Nạp toàn bộ dataset (idempotent) | `docker compose exec frappe bash /workspace/scripts/setup_dataset_ext.sh` |
+| Kiểm chứng độ phủ & toàn vẹn | `docker compose exec -w /home/frappe/frappe-bench/sites frappe ../env/bin/python /workspace/scripts/seed_ext/90_verify.py dmx.localhost` |
+| Gỡ bỏ có kiểm soát (`--dry-run` mặc định) | `docker compose exec -w /home/frappe/frappe-bench/sites frappe ../env/bin/python /workspace/scripts/seed_ext/99_unseed.py dmx.localhost` |
+
+Xem chi tiết tại `docs/dataset_ext/README.md`, `docs/dataset_ext/coverage_matrix.md` và `docs/dataset_ext/data_dictionary.md`.
