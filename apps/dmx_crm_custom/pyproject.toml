@@ -1,7 +1,7 @@
 [project]
 name = "dmx_crm_custom"
 authors = [
-    { name = "Nhom CRM DMX UIT", email = "quynhthu3677@gmail.com"}
+    { name = "Nhom CRM DMX UIT", email = "admin.dmx@dmx.vn"}
 ]
 description = "Custom module va bao cao CRM cho Dien May Xanh"
 requires-python = ">=3.10"

@@ -5,10 +5,10 @@ Toàn bộ dữ liệu nằm trong thư mục `backup/`. Khi bạn chạy Docker
 
 | Thành viên | Email | Phòng ban | Vai trò |
 |---|---|---|---|
-| Đinh Thị Quỳnh Thư | quynhthu3677@gmail.com | Ban Quản trị CRM | System Manager, Sales Manager (Admin) |
-| Nguyễn Ngô Gia Hân | nnghan23@gmail.com | Phòng Kinh doanh | Sales Manager, Sales User |
-| Nguyễn Châu Hoàng Phương | nchphuong06@gmail.com | Phòng Chăm sóc Khách hàng | Sales User, Support Team |
-| Thạch Thanh Thủy | thachthanhthuy287@gmail.com | Phòng Marketing | Sales User, Marketing User |
+| Đinh Thị Quỳnh Thư | admin.dmx@dmx.vn | Ban Quản trị CRM | System Manager, Sales Manager (Admin) |
+| Nguyễn Ngô Gia Hân | manager.sales@dmx.vn | Phòng Kinh doanh | Sales Manager, Sales User |
+| Nguyễn Châu Hoàng Phương | cskh01@dmx.vn | Phòng Chăm sóc Khách hàng | Sales User, Support Team |
+| Thạch Thanh Thủy | marketing01@dmx.vn | Phòng Marketing | Sales User, Marketing User |
 
 Mật khẩu mặc định của tất cả tài khoản (kể cả `Administrator`) là **`admin123`**.
 
@@ -56,7 +56,7 @@ Mở trình duyệt:
 - **Giao diện CRM:** <http://dmx.localhost:8000/crm>
 - **Giao diện quản trị (Desk):** <http://dmx.localhost:8000/app>
 
-Đăng nhập bằng email của bạn (hoặc `quynhthu3677@gmail.com`) với mật khẩu `admin123`.
+Đăng nhập bằng email của bạn (hoặc `admin.dmx@dmx.vn`) với mật khẩu `admin123`.
 
 ## 3. Dùng hằng ngày
 
@@ -82,7 +82,7 @@ Mở trình duyệt:
 |---|---|---|---|
 | 1 | Tiền tệ VND, múi giờ Asia/Ho_Chi_Minh, Tiếng Việt + English | `/app/system-settings`, `/app/global-defaults`, `/app/language` | `docs/screenshots/01_cau_hinh_chung.png` |
 | 2 | Người dùng, phòng ban, phân quyền | `/app/user`, `/app/employee`, `/app/department` | `02_nguoi_dung_phan_quyen.png` |
-| 3 | Avatar tài khoản chính | `/app/user/quynhthu3677@gmail.com` | `03_avatar_admin.png` |
+| 3 | Avatar tài khoản chính | `/app/user/admin.dmx@dmx.vn` | `03_avatar_admin.png` |
 | 4 | Cấu hình mail (Email Domain + Email Account) | `/app/email-account` | `04_cau_hinh_mail.png` |
 | 5 | Sales team + chỉ tiêu | `/app/sales-person/view/tree` | `05_sales_teams.png` |
 | 6 | Pipeline (Deal stages), Lead status, Lead source | `/crm/deals/view/kanban`, `/app/crm-deal-status` | `06_pipeline_lead.png` |

@@ -4,7 +4,7 @@ Tự động đăng nhập Frappe CRM và chụp 8 ảnh minh chứng cho tiêu 
     pip install playwright pillow
     python -m playwright install chromium
     python scripts/take_screenshots.py --base http://dmx.localhost:8000 \
-        --user quynhthu3677@gmail.com --password admin123
+        --user admin.dmx@dmx.vn --password admin123
 
 Mỗi ảnh có thanh địa chỉ (URL thật của trang) phía trên để thấy rõ đường dẫn.
 Ảnh nhiều phần được ghép dọc thành 1 file.
@@ -102,7 +102,7 @@ class Shooter:
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--base", default="http://dmx.localhost:8000")
-    ap.add_argument("--user", default="quynhthu3677@gmail.com")
+    ap.add_argument("--user", default="admin.dmx@dmx.vn")
     ap.add_argument("--password", default="admin123")
     ap.add_argument("--only", default="")
     ap.add_argument("--headed", action="store_true")
@@ -150,14 +150,14 @@ def main():
             b1 = s.shot(clip_h=560)
             s.go("/app/employee?status=Active", selector=".list-row")
             b2 = s.shot(clip_h=500)
-            s.go("/app/user/nnghan23@gmail.com")
+            s.go("/app/user/manager.sales@dmx.vn")
             page.click("#user-roles_permissions_tab-tab", timeout=8000)
             time.sleep(1.5)
             b3 = s.shot(clip_h=900)
             s.save("02_nguoi_dung_phan_quyen.png", [b1, b2, b3])
 
         if want("03"):
-            s.go("/app/user/quynhthu3677@gmail.com")
+            s.go("/app/user/admin.dmx@dmx.vn")
             c1 = s.shot(clip_h=760)
             s.go("/crm/leads")
             c2 = s.shot(clip_h=520)

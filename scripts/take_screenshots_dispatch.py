@@ -4,7 +4,7 @@ Chụp ảnh minh chứng (A4.9 / A4.10) cho giao diện "Điều phối đơn d
     pip install playwright pillow
     python -m playwright install chromium
     python scripts/take_screenshots_dispatch.py --base http://dmx.localhost:8000 \
-        --user quynhthu3677@gmail.com --password admin123
+        --user admin.dmx@dmx.vn --password admin123
 
 Ảnh lưu vào screenshots/ (có thanh địa chỉ thật của trang). Dùng lại hàm của take_screenshots.py.
 """
@@ -38,7 +38,7 @@ SHOTS = [
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--base", default="http://dmx.localhost:8000")
-    ap.add_argument("--user", default="quynhthu3677@gmail.com")
+    ap.add_argument("--user", default="admin.dmx@dmx.vn")
     ap.add_argument("--password", default="admin123")
     ap.add_argument("--only", default="", help="vd: 14,15")
     ap.add_argument("--headed", action="store_true")

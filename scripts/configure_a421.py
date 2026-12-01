@@ -18,17 +18,17 @@ PASSWORD = os.environ.get("ADMIN_PASSWORD", "admin123")
 
 COMPANY = "Công ty CP Thế Giới Di Động - Điện Máy Xanh"
 ABBR = "DMX"
-OWNER = {"email": "quynhthu3677@gmail.com", "full_name": "Đinh Thị Quỳnh Thư"}
+OWNER = {"email": "admin.dmx@dmx.vn", "full_name": "Đinh Thị Quỳnh Thư"}
 
 MEMBERS = [
     # email, first_name (họ tên đầy đủ kiểu Việt Nam), last_name, department, designation, roles
-    ("quynhthu3677@gmail.com", "Đinh Thị Quỳnh Thư", "", "Ban Quản trị CRM", "Quản trị hệ thống CRM",
+    ("admin.dmx@dmx.vn", "Đinh Thị Quỳnh Thư", "", "Ban Quản trị CRM", "Quản trị hệ thống CRM",
      ["System Manager", "Sales Manager", "Sales Master Manager", "Sales User", "Accounts Manager", "Accounts User", "HR Manager"]),
-    ("nnghan23@gmail.com", "Nguyễn Ngô Gia Hân", "", "Phòng Kinh doanh", "Trưởng nhóm Kinh doanh",
+    ("manager.sales@dmx.vn", "Nguyễn Ngô Gia Hân", "", "Phòng Kinh doanh", "Trưởng nhóm Kinh doanh",
      ["Sales Manager", "Sales Master Manager", "Sales User", "Accounts User"]),
-    ("nchphuong06@gmail.com", "Nguyễn Châu Hoàng Phương", "", "Phòng Chăm sóc Khách hàng", "Nhân viên Tư vấn & CSKH",
+    ("cskh01@dmx.vn", "Nguyễn Châu Hoàng Phương", "", "Phòng Chăm sóc Khách hàng", "Nhân viên Tư vấn & CSKH",
      ["Sales User", "Support Team"]),
-    ("thachthanhthuy287@gmail.com", "Thạch Thanh Thủy", "", "Phòng Marketing", "Nhân viên Marketing",
+    ("marketing01@dmx.vn", "Thạch Thanh Thủy", "", "Phòng Marketing", "Nhân viên Marketing",
      ["Sales User", "Marketing User"]),
 ]
 
@@ -244,40 +244,35 @@ def set_avatar():
 
 # ---------------------------------------------------------------- 4. Email
 def setup_email():
-    log("Email Domain + Email Account (Gmail SMTP/IMAP)")
-    frappe.local.flags.in_install = True  # bỏ qua bước thử kết nối khi tạo (máy chủ chưa có App Password)
+    # Không gửi mail thật: server trỏ localhost, outgoing/incoming tắt, site_config.mute_emails=1 (xem part0_secure.py)
+    log("Email Domain + Email Account (offline, không gửi mail ra ngoài)")
+    frappe.local.flags.in_install = True
     try:
-        upsert("Email Domain", "gmail.com", {
-            "domain_name": "gmail.com", "email_server": "imap.gmail.com", "use_imap": 1, "use_ssl": 1,
-            "incoming_port": 993, "smtp_server": "smtp.gmail.com", "use_tls": 1, "use_ssl_for_outgoing": 0, "smtp_port": 587,
-            "append_emails_to_sent_folder": 1,
-        })
         upsert("Email Domain", "dienmayxanh.com", {
-            "domain_name": "dienmayxanh.com", "email_server": "imap.dienmayxanh.com", "use_imap": 1,
-            "use_ssl": 1, "incoming_port": 993, "smtp_server": "smtp.dienmayxanh.com", "use_tls": 1,
-            "smtp_port": 587,
+            "domain_name": "dienmayxanh.com", "email_server": "localhost", "use_imap": 0,
+            "use_ssl": 0, "incoming_port": 993, "smtp_server": "localhost", "use_tls": 0, "smtp_port": 25,
         })
         upsert("Email Account", "Điện Máy Xanh CSKH", {
             "email_account_name": "Điện Máy Xanh CSKH",
-            "email_id": "cskh@dienmayxanh.com",
+            "email_id": "cskh@dmx.vn",
             "domain": "dienmayxanh.com",
-            "login_id_is_different": 0,
-            "awaiting_password": 0,
-            "email_server": "imap.dienmayxanh.com", "use_imap": 0, "use_ssl": 0, "incoming_port": 993,
-            "smtp_server": "smtp.dienmayxanh.com", "use_tls": 1, "use_ssl_for_outgoing": 0, "smtp_port": 587,
+            "login_id_is_different": 0, "awaiting_password": 0,
+            "email_server": "localhost", "use_imap": 0, "use_ssl": 0, "incoming_port": 993,
+            "smtp_server": "localhost", "use_tls": 0, "use_ssl_for_outgoing": 0, "smtp_port": 25,
             "enable_incoming": 0, "default_incoming": 0,
-            "enable_outgoing": 1, "default_outgoing": 1,
+            "enable_outgoing": 0, "default_outgoing": 0,
             "always_use_account_email_id_as_sender": 1,
             "always_use_account_name_as_sender_name": 1,
-            "create_contact": 0, "track_email_status": 1,
+            "create_contact": 0, "track_email_status": 0,
             "add_signature": 1,
             "signature": "<p>Trân trọng,<br><b>Điện Máy Xanh</b> – Tổng đài 1800.1061 (miễn phí)<br>"
                          "https://www.dienmayxanh.com</p>",
             "footer": "Cảm ơn Quý khách đã tin tưởng Điện Máy Xanh!",
         })
+        from frappe.installer import update_site_config
+        update_site_config("mute_emails", 1)
     finally:
         frappe.local.flags.in_install = False
-
 
 # ---------------------------------------------------------------- 5. Sales Teams
 def setup_sales_team():
@@ -313,10 +308,10 @@ def setup_sales_team():
     # (email, tên, tỷ lệ đóng góp %, hoa hồng %)
     TOTAL_TARGET = 8_000_000_000  # 8 tỷ VNĐ / năm cho cả đội
     alloc = [
-        ("nnghan23@gmail.com", "Nguyễn Ngô Gia Hân", 35, 1.5),
-        ("nchphuong06@gmail.com", "Nguyễn Châu Hoàng Phương", 25, 1.2),
-        ("thachthanhthuy287@gmail.com", "Thạch Thanh Thủy", 20, 1.0),
-        ("quynhthu3677@gmail.com", "Đinh Thị Quỳnh Thư", 20, 1.0),
+        ("manager.sales@dmx.vn", "Nguyễn Ngô Gia Hân", 35, 1.5),
+        ("cskh01@dmx.vn", "Nguyễn Châu Hoàng Phương", 25, 1.2),
+        ("marketing01@dmx.vn", "Thạch Thanh Thủy", 20, 1.0),
+        ("admin.dmx@dmx.vn", "Đinh Thị Quỳnh Thư", 20, 1.0),
     ]
     for email, name, share, comm in alloc:
         emp = frappe.db.get_value("Employee", {"user_id": email})
@@ -337,10 +332,10 @@ def setup_sales_team():
     if frappe.db.exists("DocType", "CRM Sales Hierarchy"):
         # Quỳnh Thư (quản trị) -> Gia Hân (trưởng nhóm KD) -> Hoàng Phương, Thanh Thủy
         tree = [
-            ("quynhthu3677@gmail.com", "Đinh Thị Quỳnh Thư", None, 1),
-            ("nnghan23@gmail.com", "Nguyễn Ngô Gia Hân", "quynhthu3677@gmail.com", 1),
-            ("nchphuong06@gmail.com", "Nguyễn Châu Hoàng Phương", "nnghan23@gmail.com", 0),
-            ("thachthanhthuy287@gmail.com", "Thạch Thanh Thủy", "nnghan23@gmail.com", 0),
+            ("admin.dmx@dmx.vn", "Đinh Thị Quỳnh Thư", None, 1),
+            ("manager.sales@dmx.vn", "Nguyễn Ngô Gia Hân", "admin.dmx@dmx.vn", 1),
+            ("cskh01@dmx.vn", "Nguyễn Châu Hoàng Phương", "manager.sales@dmx.vn", 0),
+            ("marketing01@dmx.vn", "Thạch Thanh Thủy", "manager.sales@dmx.vn", 0),
         ]
         for email, name, parent, is_group in tree:
             if frappe.db.exists("CRM Sales Hierarchy", {"user": email}):
@@ -612,7 +607,7 @@ def setup_print_format():
                      "Bảo hành chính hãng; 1 đổi 1 trong 30 ngày nếu lỗi do nhà sản xuất.",
         })
         q.insert(ignore_permissions=True)
-        q.db_set("owner", "nnghan23@gmail.com")
+        q.db_set("owner", "manager.sales@dmx.vn")
 
 
 def main():

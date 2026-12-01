@@ -25,7 +25,7 @@ link_app() {
       { printf '%s\n' "DMX CRM Custom" \
           "Custom module va bao cao CRM cho Dien May Xanh" \
           "Nhom CRM DMX UIT" \
-          "quynhthu3677@gmail.com" \
+          "admin.dmx@dmx.vn" \
           "" "" "MIT"; yes '' ; } | bench new-app "$APP" || true
     fi
     [ -f "apps/$APP/pyproject.toml" ] || [ -f "apps/$APP/setup.py" ] || { log "LỖI: bench new-app không tạo được app"; exit 1; }

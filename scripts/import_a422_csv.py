@@ -428,9 +428,9 @@ def import_09_crm_call_logs():
         if meta.has_field("note") and meta.get_field("note").fieldtype != "Link":
             payload["note"] = r["note"].strip()
         if meta.has_field("caller"):
-            payload["caller"] = "quynhthu3677@gmail.com"
+            payload["caller"] = "admin.dmx@dmx.vn"
         if meta.has_field("receiver"):
-            payload["receiver"] = "nchphuong06@gmail.com"
+            payload["receiver"] = "cskh01@dmx.vn"
 
         doc = frappe.get_doc(payload)
         doc.insert(ignore_permissions=True)

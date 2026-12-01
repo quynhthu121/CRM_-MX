@@ -2,7 +2,7 @@ app_name = "dmx_crm_custom"
 app_title = "DMX CRM Custom"
 app_publisher = "Nhom CRM DMX UIT"
 app_description = "Custom module va bao cao CRM cho Dien May Xanh"
-app_email = "quynhthu3677@gmail.com"
+app_email = "admin.dmx@dmx.vn"
 app_license = "mit"
 
 # Apps
@@ -161,6 +161,15 @@ doctype_js = {
 # ---------------
 # Hook on document methods and events
 
+# Phân quyền theo phạm vi: nhân viên chỉ thấy Lead/Deal được giao (xem permissions.py)
+permission_query_conditions = {
+	"CRM Lead": "dmx_crm_custom.permissions.lead_query",
+	"CRM Deal": "dmx_crm_custom.permissions.deal_query",
+}
+has_permission = {
+	"CRM Lead": "dmx_crm_custom.permissions.has_permission",
+	"CRM Deal": "dmx_crm_custom.permissions.has_permission",
+}
 doc_events = {
 	"Sales Invoice": {
 		"on_submit": "dmx_crm_custom.api_a49.on_sales_invoice_submit",

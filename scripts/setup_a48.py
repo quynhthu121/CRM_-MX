@@ -218,7 +218,7 @@ else:
     if not deal_phone:
         deal_phone = "0000000000"
         used_default.append("mobile_no")
-    deal_owner = frappe.db.get_value("User", {"name": "nnghan23@gmail.com", "enabled": 1}, "name") or "Administrator"
+    deal_owner = frappe.db.get_value("User", {"name": "manager.sales@dmx.vn", "enabled": 1}, "name") or "Administrator"
     if not frappe.db.exists("CRM Organization", deal_org):
         org_doc = frappe.new_doc("CRM Organization")
         org_doc.organization_name = deal_org

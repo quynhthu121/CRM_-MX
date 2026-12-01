@@ -14,10 +14,10 @@ from frappe.utils import add_days, add_months, date_diff, getdate, now_datetime,
 
 
 SALES_TEAM_OWNERS = [
-	"quynhthu3677@gmail.com",
-	"nnghan23@gmail.com",
-	"nchphuong06@gmail.com",
-	"thachthanhthuy287@gmail.com",
+	"admin.dmx@dmx.vn",
+	"manager.sales@dmx.vn",
+	"cskh01@dmx.vn",
+	"marketing01@dmx.vn",
 	"24521756@gm.uit.edu.vn",
 ]
 
@@ -242,7 +242,7 @@ def sync_existing_invoices_to_appliances():
 # A4.10: Scheduler daily quét thiết bị đến hạn bảo dưỡng <= 7 ngày
 # ------------------------------------------------------------------
 @frappe.whitelist()
-def run_maintenance_reminder_job(reference_date=None, send_real_email=True):
+def run_maintenance_reminder_job(reference_date=None, send_real_email=False):
 	"""
 	Quét các DMX Customer Appliance ở trạng thái 'Chờ đến hạn' có next_due_date <= reference_date + 7 ngày:
 	- Tự động tạo CRM Deal chăm sóc / bảo dưỡng định kỳ
@@ -458,7 +458,7 @@ def seed_a49_a410_demo_data():
 			"urgency": "Khẩn cấp",
 			"deal_idx": 0,
 			"cust_idx": 0,
-			"assigned_to": "nchphuong06@gmail.com",
+			"assigned_to": "cskh01@dmx.vn",
 			"message_content": "Khách báo máy lạnh mới lắp hôm qua bị chảy nước dàn lạnh, yêu cầu kỹ thuật Tận Tâm qua kiểm tra gấp trong chiều nay!",
 			"resolution_note": "Đã tiếp nhận ưu tiên mức Khẩn cấp, chờ điều phối kỹ thuật viên Quận 3.",
 		},
@@ -468,7 +468,7 @@ def seed_a49_a410_demo_data():
 			"urgency": "Khẩn cấp",
 			"deal_idx": 1,
 			"cust_idx": 1,
-			"assigned_to": "quynhthu3677@gmail.com",
+			"assigned_to": "admin.dmx@dmx.vn",
 			"message_content": "Khách nhắn tin Fanpage phản ánh đơn hàng TV 55 inch trễ hẹn giao 2 tiếng, cần gọi xác nhận ngay trước khi khách hủy đơn.",
 			"resolution_note": "Đang liên hệ kho giao nhận để ưu tiên chuyến xe gần nhất.",
 		},
@@ -478,7 +478,7 @@ def seed_a49_a410_demo_data():
 			"urgency": "Bình thường",
 			"deal_idx": 2,
 			"cust_idx": 2,
-			"assigned_to": "nnghan23@gmail.com",
+			"assigned_to": "manager.sales@dmx.vn",
 			"message_content": "Khách hỏi thêm về chính sách trả góp 0% qua thẻ tín dụng cho combo tủ lạnh + máy giặt.",
 			"resolution_note": "Đã gửi bảng tính trả góp 6 tháng và 12 tháng qua Zalo OA.",
 		},
@@ -488,7 +488,7 @@ def seed_a49_a410_demo_data():
 			"urgency": "Bình thường",
 			"deal_idx": 3,
 			"cust_idx": 3,
-			"assigned_to": "thachthanhthuy287@gmail.com",
+			"assigned_to": "marketing01@dmx.vn",
 			"message_content": "Bình luận hỏi giá khuyến mãi nồi chiên không dầu Philips 6.2L trong livestream tối qua.",
 			"resolution_note": "",
 		},
@@ -498,7 +498,7 @@ def seed_a49_a410_demo_data():
 			"urgency": "Bình thường",
 			"deal_idx": 4,
 			"cust_idx": 4,
-			"assigned_to": "thachthanhthuy287@gmail.com",
+			"assigned_to": "marketing01@dmx.vn",
 			"message_content": "Khách inbox hỏi thời gian bảo hành chính hãng của máy lọc nước RO Karofi 10 lõi.",
 			"resolution_note": "Đã tư vấn bảo hành 24 tháng + nhắc thay lõi định kỳ 90 ngày.",
 		},
@@ -508,7 +508,7 @@ def seed_a49_a410_demo_data():
 			"urgency": "Bình thường",
 			"deal_idx": 5,
 			"cust_idx": 5,
-			"assigned_to": "nchphuong06@gmail.com",
+			"assigned_to": "cskh01@dmx.vn",
 			"message_content": "Khách xác nhận đã nhận đủ hóa đơn VAT điện tử cho đơn hàng B2B.",
 			"resolution_note": "Đóng ticket thành công.",
 		},

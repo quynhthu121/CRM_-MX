@@ -1,0 +1,104 @@
+{
+  "info": {
+    "name": "DMX CRM - Frappe API & Webhook Tests (A4.7 & A4.8)",
+    "_postman_id": "dmx-crm-api-tests-2026",
+    "description": "Bộ 6 kịch bản kiểm thử REST API & Webhook cho hệ thống Frappe CRM + ERPNext Điện Máy Xanh.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "variable": [
+    {"key": "base_url", "value": "http://dmx.localhost:8088"},
+    {"key": "admin_user", "value": "Administrator"},
+    {"key": "admin_pass", "value": "admin123"},
+    {"key": "lead_name", "value": ""},
+    {"key": "deal_name", "value": ""}
+  ],
+  "item": [
+    {
+      "name": "0. Đăng nhập (Session Cookie)",
+      "request": {
+        "method": "POST",
+        "header": [{"key": "Content-Type", "value": "application/json"}],
+        "body": {
+          "mode": "raw",
+          "raw": "{\"usr\": \"{{admin_user}}\", \"pwd\": \"{{admin_pass}}\"}"
+        },
+        "url": {"raw": "{{base_url}}/api/method/login", "host": ["{{base_url}}"], "path": ["api", "method", "login"]}
+      }
+    },
+    {
+      "name": "1. Lấy danh sách CRM Lead (GET Resource)",
+      "request": {
+        "method": "GET",
+        "url": {
+          "raw": "{{base_url}}/api/resource/CRM Lead?fields=[\"name\",\"lead_name\",\"mobile_no\",\"source\",\"status\",\"lead_owner\",\"annual_revenue\"]&limit_page_length=10",
+          "host": ["{{base_url}}"],
+          "path": ["api", "resource", "CRM Lead"],
+          "query": [
+            {"key": "fields", "value": "[\"name\",\"lead_name\",\"mobile_no\",\"source\",\"status\",\"lead_owner\",\"annual_revenue\"]"},
+            {"key": "limit_page_length", "value": "10"}
+          ]
+        }
+      }
+    },
+    {
+      "name": "2. Tạo CRM Lead mới qua Lead Form Webhook (POST)",
+      "request": {
+        "method": "POST",
+        "header": [{"key": "Content-Type", "value": "application/json"}],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"full_name\": \"Nguyễn Văn Kiểm Thử\",\n  \"phone\": \"0909123456\",\n  \"email\": \"kiemthu.wp@example.com\",\n  \"product_interest\": \"ML-DK-1HP - Máy lạnh Daikin Inverter 1 HP\",\n  \"payment_method\": \"Trả góp 0%\",\n  \"note\": \"Cần tư vấn lắp đặt cuối tuần\"\n}"
+        },
+        "url": {"raw": "{{base_url}}/api/method/dmx_crm_custom.api_webhook.wp_lead_webhook", "host": ["{{base_url}}"], "path": ["api", "method", "dmx_crm_custom.api_webhook.wp_lead_webhook"]}
+      }
+    },
+    {
+      "name": "3. Cập nhật trạng thái CRM Deal (PUT Resource)",
+      "request": {
+        "method": "PUT",
+        "header": [{"key": "Content-Type", "value": "application/json"}],
+        "body": {
+          "mode": "raw",
+          "raw": "{\"status\": \"Gửi báo giá\", \"next_step\": \"Đã gửi báo giá VNĐ qua Zalo OA\"}"
+        },
+        "url": {"raw": "{{base_url}}/api/resource/CRM Deal/{{deal_name}}", "host": ["{{base_url}}"], "path": ["api", "resource", "CRM Deal", "{{deal_name}}"]}
+      }
+    },
+    {
+      "name": "4. Tra cứu lịch sử bảo hành & thiết bị khách hàng (GET)",
+      "request": {
+        "method": "GET",
+        "url": {
+          "raw": "{{base_url}}/api/method/dmx_crm_custom.api_a49.dmx_check_warranty?phone=0901234567",
+          "host": ["{{base_url}}"],
+          "path": ["api", "method", "dmx_crm_custom.api_a49.dmx_check_warranty"],
+          "query": [{"key": "phone", "value": "0901234567"}]
+        }
+      }
+    },
+    {
+      "name": "5. Giả lập Webhook Đơn hàng WooCommerce (POST)",
+      "request": {
+        "method": "POST",
+        "header": [{"key": "Content-Type", "value": "application/json"}],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"id\": 99001,\n  \"status\": \"processing\",\n  \"currency\": \"VND\",\n  \"total\": \"13490000\",\n  \"billing\": {\n    \"first_name\": \"Trần Minh\",\n    \"last_name\": \"Quân\",\n    \"phone\": \"+84918222333\",\n    \"email\": \"tranminhquan@example.com\",\n    \"address_1\": \"227 Nguyễn Văn Cừ, Q.5\",\n    \"city\": \"TP. Hồ Chí Minh\"\n  },\n  \"line_items\": [\n    {\"sku\": \"ML-PN-15HP\", \"name\": \"Máy lạnh Panasonic Inverter 1.5 HP\", \"quantity\": 1, \"price\": 13490000, \"total\": \"13490000\"}\n  ]\n}"
+        },
+        "url": {"raw": "{{base_url}}/api/method/dmx_crm_custom.api_webhook.woo_order_webhook", "host": ["{{base_url}}"], "path": ["api", "method", "dmx_crm_custom.api_webhook.woo_order_webhook"]}
+      }
+    },
+    {
+      "name": "6. Lấy dữ liệu Báo cáo Phân tích CLV & ABC (POST query_report)",
+      "request": {
+        "method": "POST",
+        "header": [{"key": "Content-Type", "value": "application/json"}],
+        "body": {
+          "mode": "raw",
+          "raw": "{\"report_name\": \"DMX CLV and ABC Costing Report\", \"filters\": {}}"
+        },
+        "url": {"raw": "{{base_url}}/api/method/frappe.desk.query_report.run", "host": ["{{base_url}}"], "path": ["api", "method", "frappe.desk.query_report.run"]}
+      }
+    }
+  ]
+}

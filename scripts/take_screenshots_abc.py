@@ -4,7 +4,7 @@ Chụp 4 ảnh minh chứng Giai đoạn 2 (Custom App, Product Sync, Cost Cente
     pip install playwright pillow
     python -m playwright install chromium
     python scripts/take_screenshots_abc.py --base http://dmx.localhost:8000 \
-        --user quynhthu3677@gmail.com --password admin123
+        --user admin.dmx@dmx.vn --password admin123
 
 Dùng lại hàm vẽ khung trình duyệt của take_screenshots.py. Một ảnh lỗi không làm dừng các ảnh còn lại.
 """
@@ -32,7 +32,7 @@ def doctype_exists(page, dt):
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--base", default="http://dmx.localhost:8000")
-    ap.add_argument("--user", default="quynhthu3677@gmail.com")
+    ap.add_argument("--user", default="admin.dmx@dmx.vn")
     ap.add_argument("--password", default="admin123")
     ap.add_argument("--only", default="")
     ap.add_argument("--headed", action="store_true")

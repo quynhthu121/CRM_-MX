@@ -1,0 +1,239 @@
+"""
+Chuẩn hóa phân quyền RBAC (Role-Based Access Control) cho toàn bộ tài khoản trên hệ thống DMX CRM.
+- Giữ `24521756@gm.uit.edu.vn` (mail sinh viên) làm Admin chính (System Manager + toàn quyền CRM/Report).
+- Gỡ các role thừa mặc định (Agriculture, Manufacturing, Fleet, Academics...).
+- Phân quyền chặt theo vai trò: Quản trị / Trưởng phòng / Nhân viên Sales / CSKH / Marketing.
+- Sửa lại họ tên hiển thị (first_name/last_name) bị lặp chữ ở 5 nhân viên demo.
+
+Chạy trong container (idempotent):
+    cd ~/frappe-bench/sites && ../env/bin/python /workspace/scripts/setup_rbac_permissions.py dmx.localhost
+"""
+import os
+import sys
+
+import frappe
+from frappe.permissions import add_permission, update_permission_property
+
+SITE = sys.argv[1] if len(sys.argv) > 1 else "dmx.localhost"
+COMPANY = "Công ty CP Thế Giới Di Động - Điện Máy Xanh"
+ABBR = "DMX"
+
+# Ma trận phân quyền chuẩn cho toàn bộ tài khoản active
+USER_RBAC = {
+    "24521756@gm.uit.edu.vn": {
+        "first_name": "Thạch Thanh", "last_name": "Thủy",
+        "dept": "Phòng Chăm sóc Khách hàng & Bảo hành", "desig": "Quản lý Khiếu nại, Bảo hành & Đổi trả",
+        "roles": [
+            "System Manager", "Sales Manager", "Sales Master Manager", "Sales User",
+            "Accounts Manager", "Accounts User", "Support Team", "Maintenance Manager",
+            "Marketing User", "Report Manager", "Dashboard Manager", "Workspace Manager",
+            "Script Manager", "Employee",
+        ],
+    },
+    "admin.dmx@dmx.vn": {
+        "first_name": "Đinh Thị Quỳnh", "last_name": "Thư",
+        "dept": "Ban Quản trị CRM", "desig": "Quản trị hệ thống CRM",
+        "roles": [
+            "System Manager", "Sales Manager", "Sales Master Manager", "Sales User",
+            "Accounts Manager", "Accounts User", "HR Manager",
+            "Report Manager", "Dashboard Manager", "Employee",
+        ],
+    },
+    "manager.sales@dmx.vn": {
+        "first_name": "Nguyễn Ngô Gia", "last_name": "Hân",
+        "dept": "Phòng Kinh doanh Cửa hàng", "desig": "Trưởng nhóm Kinh doanh",
+        "roles": [
+            "Sales Manager", "Sales Master Manager", "Sales User",
+            "Accounts User", "Report Manager", "Dashboard Manager", "Employee",
+        ],
+    },
+    "cskh01@dmx.vn": {
+        "first_name": "Nguyễn Châu Hoàng", "last_name": "Phương",
+        "dept": "Phòng Chăm sóc Khách hàng & Bảo hành", "desig": "Nhân viên Tư vấn & CSKH",
+        "roles": ["Sales User", "Support Team", "Employee"],
+    },
+    "marketing01@dmx.vn": {
+        "first_name": "Thạch Thanh", "last_name": "Thủy",
+        "dept": "Phòng Chăm sóc Khách hàng & Bảo hành", "desig": "Quản lý Khiếu nại, Bảo hành & Đổi trả",
+        "roles": ["Support Team", "Maintenance Manager", "Sales User", "Report Manager", "Dashboard Manager", "Employee"],
+    },
+    "sales01@dmx.vn": {
+        "first_name": "Nguyễn Minh", "last_name": "Khôi",
+        "dept": "Phòng Kinh doanh Online", "desig": "Nhân viên Kinh doanh Online",
+        "roles": ["Sales User", "Employee"],
+    },
+    "sales02@dmx.vn": {
+        "first_name": "Trần Thị Bảo", "last_name": "Ngọc",
+        "dept": "Phòng Kinh doanh Online", "desig": "Nhân viên Kinh doanh Online",
+        "roles": ["Sales User", "Employee"],
+    },
+    "sales03@dmx.vn": {
+        "first_name": "Lê Quốc", "last_name": "Huy",
+        "dept": "Phòng Kinh doanh Cửa hàng", "desig": "Nhân viên Kinh doanh Cửa hàng",
+        "roles": ["Sales User", "Employee"],
+    },
+    "sales04@dmx.vn": {
+        "first_name": "Phạm Thu", "last_name": "Hà",
+        "dept": "Phòng Kinh doanh Cửa hàng", "desig": "Nhân viên Kinh doanh Cửa hàng",
+        "roles": ["Sales User", "Employee"],
+    },
+    "cskh02@dmx.vn": {
+        "first_name": "Võ Thị Mỹ", "last_name": "Linh",
+        "dept": "Phòng Chăm sóc Khách hàng & Bảo hành", "desig": "Nhân viên CSKH & Bảo hành",
+        "roles": ["Sales User", "Support Team", "Employee"],
+    },
+}
+
+STAFF_ROLES = ("Sales User", "Support Team", "Marketing User")
+CORE_NO_DELETE = [
+    "CRM Lead", "CRM Deal", "CRM Organization", "Contact", "Address",
+    "Customer", "Item", "Quotation", "Sales Order", "Sales Invoice",
+    "DMX Social Interaction", "DMX Service Order", "DMX Customer Appliance",
+]
+DMX_CUSTOM_DTS = [
+    "DMX Social Interaction", "DMX Service Order", "DMX Service Batch",
+    "DMX Customer Appliance", "DMX Shopee Order Importer",
+]
+
+
+def log(msg):
+    print(f"[RBAC] {msg}", flush=True)
+
+
+def apply_user_roles():
+    for email, cfg in USER_RBAC.items():
+        if not frappe.db.exists("User", email):
+            log(f"Bỏ qua {email} (chưa tồn tại)")
+            continue
+        user = frappe.get_doc("User", email)
+        user.first_name = cfg["first_name"]
+        user.middle_name = ""
+        user.last_name = cfg["last_name"]
+        user.enabled = 1
+        user.language = "vi"
+        user.time_zone = "Asia/Ho_Chi_Minh"
+        user.send_welcome_email = 0
+        user.set("roles", [{"role": r} for r in cfg["roles"]])
+        user.save(ignore_permissions=True)
+
+        # Đảm bảo Designation tồn tại
+        if not frappe.db.exists("Designation", cfg["desig"]):
+            frappe.get_doc({"doctype": "Designation", "designation_name": cfg["desig"]}).insert(ignore_permissions=True)
+
+        # Đảm bảo mỗi tài khoản (kể cả admin sinh viên) có Employee gắn đúng phòng ban
+        dept_full = f"{cfg['dept']} - {ABBR}"
+        emp_name = frappe.db.get_value("Employee", {"user_id": email}, "name")
+        if emp_name:
+            frappe.db.set_value("Employee", emp_name, {
+                "first_name": cfg["first_name"],
+                "middle_name": "",
+                "last_name": cfg["last_name"],
+                "employee_name": f"{cfg['first_name']} {cfg['last_name']}".strip(),
+                "department": dept_full,
+                "designation": cfg["desig"],
+            })
+        else:
+            frappe.get_doc({
+                "doctype": "Employee",
+                "first_name": cfg["first_name"],
+                "last_name": cfg["last_name"],
+                "company": COMPANY,
+                "department": dept_full,
+                "designation": cfg["desig"],
+                "user_id": email,
+                "prefered_email": email,
+                "gender": "Prefer not to say",
+                "date_of_birth": "2004-01-01",
+                "date_of_joining": "2026-01-05",
+                "status": "Active",
+                "create_user_permission": 0,
+            }).insert(ignore_permissions=True)
+        log(f"{email} -> {cfg['first_name']} {cfg['last_name']} | {cfg['dept']} | {len(cfg['roles'])} roles")
+
+
+def apply_doctype_permissions():
+    log("Áp dụng Role Permission Manager cho DocType lõi & DMX Custom")
+    for dt in DMX_CUSTOM_DTS:
+        if not frappe.db.exists("DocType", dt):
+            continue
+        for role in ("Sales Manager", "Sales User", "Support Team", "Marketing User"):
+            add_permission(dt, role, 0)
+            for p in ("read", "write", "create", "report", "export"):
+                update_permission_property(dt, role, 0, p, 1)
+            update_permission_property(dt, role, 0, "delete", 1 if role == "Sales Manager" else 0)
+
+    # Cấm nhân viên xóa dữ liệu lõi
+    for dt in CORE_NO_DELETE:
+        if not frappe.db.exists("DocType", dt):
+            continue
+        for role in STAFF_ROLES:
+            has = frappe.db.exists("DocPerm", {"parent": dt, "role": role}) or \
+                  frappe.db.exists("Custom DocPerm", {"parent": dt, "role": role})
+            if has:
+                update_permission_property(dt, role, 0, "delete", 0)
+
+    # Đảm bảo 24521756@gm.uit.edu.vn có mặt ở cấp cao nhất trong CRM Sales Hierarchy
+    if frappe.db.exists("DocType", "CRM Sales Hierarchy"):
+        if not frappe.db.exists("CRM Sales Hierarchy", {"user": "24521756@gm.uit.edu.vn"}):
+            frappe.get_doc({
+                "doctype": "CRM Sales Hierarchy",
+                "user": "24521756@gm.uit.edu.vn",
+                "full_name": "Thạch Thanh Thủy",
+                "is_group": 1,
+            }).insert(ignore_permissions=True)
+
+    # Chuyển Sales Person 'Thạch Thanh Thủy' sang Đội CSKH & Bảo hành
+    if frappe.db.exists("Sales Person", "Thạch Thanh Thủy") and frappe.db.exists("Sales Person", "Đội CSKH & Bảo hành"):
+        sp = frappe.get_doc("Sales Person", "Thạch Thanh Thủy")
+        if sp.parent_sales_person != "Đội CSKH & Bảo hành":
+            sp.parent_sales_person = "Đội CSKH & Bảo hành"
+            sp.save(ignore_permissions=True)
+
+    # Cấp quyền quản lý Khiếu nại, Bảo hành & Đổi trả cho Support Team + Maintenance Manager
+    for dt in ("Issue", "Warranty Claim", "Service Level Agreement"):
+        if not frappe.db.exists("DocType", dt):
+            continue
+        for role in ("Support Team", "Maintenance Manager"):
+            add_permission(dt, role, 0)
+            for p in ("read", "write", "create", "report", "export"):
+                update_permission_property(dt, role, 0, p, 1)
+
+
+def verify_rbac():
+    print("\n--- KIỂM TRA PHÂN QUYỀN THỰC TẾ ---", flush=True)
+    tests = [
+        ("24521756@gm.uit.edu.vn", True, True, True),
+        ("manager.sales@dmx.vn", False, True, False),
+        ("sales01@dmx.vn", False, False, False),
+        ("cskh01@dmx.vn", False, False, False),
+        ("marketing01@dmx.vn", False, False, False),
+    ]
+    for u, exp_sys, exp_del_lead, _ in tests:
+        frappe.set_user(u)
+        can_sys = frappe.has_permission("System Settings", "read")
+        can_del = frappe.has_permission("CRM Lead", "delete")
+        can_read_soc = frappe.has_permission("DMX Social Interaction", "read")
+        leads = len(frappe.get_list("CRM Lead", limit_page_length=0))
+        deals = len(frappe.get_list("CRM Deal", limit_page_length=0))
+        ok = (can_sys == exp_sys) and (can_del == exp_del_lead) and can_read_soc
+        print(f"[{'PASS' if ok else 'WARN'}] {u:26s} | SysSettings={str(can_sys):5s} | DelLead={str(can_del):5s} | ReadDMX={str(can_read_soc):5s} | Leads={leads:3d} | Deals={deals:2d}", flush=True)
+    frappe.set_user("Administrator")
+
+
+def main():
+    os.chdir("/home/frappe/frappe-bench/sites")
+    frappe.init(site=SITE)
+    frappe.connect()
+    frappe.set_user("Administrator")
+    try:
+        apply_user_roles()
+        apply_doctype_permissions()
+        frappe.db.commit()
+        frappe.clear_cache()
+        verify_rbac()
+    finally:
+        frappe.destroy()
+
+
+if __name__ == "__main__":
+    main()

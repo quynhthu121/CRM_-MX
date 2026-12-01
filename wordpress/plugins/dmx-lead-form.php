@@ -104,7 +104,7 @@ add_action('admin_init', function () {
 });
 
 function dmx_frappe_settings_page() {
-    $endpoint = get_option('dmx_frappe_endpoint', 'http://frappe:8000/api/method/dmx_wp_lead');
+    $endpoint = get_option('dmx_frappe_endpoint', 'http://frappe:8000/api/method/dmx_crm_custom.api_webhook.wp_lead_webhook');
     $host     = get_option('dmx_frappe_host', 'dmx.localhost');
     $api_key  = get_option('dmx_frappe_api_key', '');
     $secret   = get_option('dmx_frappe_api_secret', '');
@@ -118,7 +118,7 @@ function dmx_frappe_settings_page() {
                     <th scope="row"><label for="dmx_frappe_endpoint">Frappe Endpoint URL</label></th>
                     <td>
                         <input name="dmx_frappe_endpoint" id="dmx_frappe_endpoint" type="text" value="<?php echo esc_attr($endpoint); ?>" class="regular-text" style="width: 480px;" />
-                        <p class="description">Mặc định chạy chung Docker: <code>http://frappe:8000/api/method/dmx_wp_lead</code> hoặc dùng link ngrok.</p>
+                        <p class="description">Mặc định chạy chung Docker: <code>http://frappe:8000/api/method/dmx_crm_custom.api_webhook.wp_lead_webhook</code> hoặc dùng link ngrok.</p>
                     </td>
                 </tr>
                 <tr>
@@ -165,10 +165,10 @@ add_shortcode('dmx_lead_form', function () {
             'product_interest' => sanitize_text_field(wp_unslash($_POST['dmx_product'] ?? '')),
             'payment_method'   => sanitize_text_field(wp_unslash($_POST['dmx_payment'] ?? '')),
             'note'             => sanitize_textarea_field(wp_unslash($_POST['dmx_note'] ?? '')),
-            'source'           => 'Website WordPress',
+            'source'           => 'Lead Form WordPress',
         );
 
-        $endpoint = get_option('dmx_frappe_endpoint', 'http://frappe:8000/api/method/dmx_wp_lead');
+        $endpoint = get_option('dmx_frappe_endpoint', 'http://frappe:8000/api/method/dmx_crm_custom.api_webhook.wp_lead_webhook');
         $host     = get_option('dmx_frappe_host', 'dmx.localhost');
         $api_key  = trim(get_option('dmx_frappe_api_key', ''));
         $secret   = trim(get_option('dmx_frappe_api_secret', ''));
