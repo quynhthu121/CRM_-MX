@@ -1,0 +1,234 @@
+{
+ "actions": [],
+ "autoname": "format:DMX-B2B-{YYYY}-{#####}",
+ "creation": "2026-12-02 09:25:00.000000",
+ "doctype": "DocType",
+ "engine": "InnoDB",
+ "field_order": [
+  "customer",
+  "crm_deal",
+  "tax_id",
+  "project_name",
+  "building_type",
+  "column_break_1",
+  "order_value",
+  "discount_pct",
+  "net_project_value",
+  "payment_term_days",
+  "requested_credit_limit",
+  "deposit_required_amount",
+  "sec_approval",
+  "approval_status",
+  "approved_by",
+  "co_cq_required",
+  "co_cq_status",
+  "col_links",
+  "quotation",
+  "sales_order",
+  "sales_invoice",
+  "dmx_service_order",
+  "notes"
+ ],
+ "fields": [
+  {
+   "fieldname": "customer",
+   "fieldtype": "Link",
+   "in_list_view": 1,
+   "in_standard_filter": 1,
+   "label": "Khách hàng Doanh nghiệp (B2B)",
+   "options": "Customer",
+   "reqd": 1
+  },
+  {
+   "fieldname": "crm_deal",
+   "fieldtype": "Link",
+   "in_standard_filter": 1,
+   "label": "CRM Deal",
+   "options": "CRM Deal"
+  },
+  {
+   "fieldname": "tax_id",
+   "fieldtype": "Data",
+   "in_list_view": 1,
+   "label": "Mã số thuế (MST)",
+   "reqd": 1
+  },
+  {
+   "fieldname": "project_name",
+   "fieldtype": "Data",
+   "in_list_view": 1,
+   "label": "Tên dự án / Công trình",
+   "reqd": 1
+  },
+  {
+   "default": "Khách sạn / Resort",
+   "fieldname": "building_type",
+   "fieldtype": "Select",
+   "label": "Loại công trình",
+   "options": "Khách sạn / Resort\nVăn phòng / Tòa nhà\nTrường học / Bệnh viện\nChuỗi nhà hàng / Căn hộ\nKhác"
+  },
+  {
+   "fieldname": "column_break_1",
+   "fieldtype": "Column Break"
+  },
+  {
+   "default": "0",
+   "fieldname": "order_value",
+   "fieldtype": "Currency",
+   "in_list_view": 1,
+   "label": "Tổng giá trị dự án trước chiết khấu (VNĐ)",
+   "reqd": 1
+  },
+  {
+   "default": "0",
+   "fieldname": "discount_pct",
+   "fieldtype": "Percent",
+   "label": "Chiết khấu bậc thang B2B (%)"
+  },
+  {
+   "default": "0",
+   "fieldname": "net_project_value",
+   "fieldtype": "Currency",
+   "label": "Giá trị dự án sau chiết khấu (VNĐ)",
+   "read_only": 1
+  },
+  {
+   "default": "Công nợ 30 ngày",
+   "fieldname": "payment_term_days",
+   "fieldtype": "Select",
+   "label": "Điều khoản thanh toán",
+   "options": "Thanh toán ngay (0 ngày)\nCông nợ 15 ngày\nCông nợ 30 ngày\nCông nợ 45 ngày"
+  },
+  {
+   "default": "0",
+   "fieldname": "requested_credit_limit",
+   "fieldtype": "Currency",
+   "label": "Hạn mức công nợ đề nghị (VNĐ)"
+  },
+  {
+   "default": "0",
+   "fieldname": "deposit_required_amount",
+   "fieldtype": "Currency",
+   "label": "Số tiền đặt cọc yêu cầu (VNĐ)",
+   "read_only": 1
+  },
+  {
+   "fieldname": "sec_approval",
+   "fieldtype": "Section Break",
+   "label": "Phê duyệt Công nợ & Chứng từ CO/CQ"
+  },
+  {
+   "default": "Chờ duyệt",
+   "fieldname": "approval_status",
+   "fieldtype": "Select",
+   "in_list_view": 1,
+   "in_standard_filter": 1,
+   "label": "Trạng thái phê duyệt",
+   "options": "Chờ duyệt\nĐã duyệt hạn mức\nYêu cầu đặt cọc 50%\nTừ chối",
+   "reqd": 1
+  },
+  {
+   "fieldname": "approved_by",
+   "fieldtype": "Link",
+   "label": "Người duyệt (Kế toán / GĐ Kinh doanh)",
+   "options": "User"
+  },
+  {
+   "default": "1",
+   "fieldname": "co_cq_required",
+   "fieldtype": "Check",
+   "label": "Yêu cầu bộ chứng từ CO/CQ & VAT"
+  },
+  {
+   "default": "Chưa chuẩn bị",
+   "fieldname": "co_cq_status",
+   "fieldtype": "Select",
+   "in_standard_filter": 1,
+   "label": "Trạng thái bộ chứng từ CO/CQ",
+   "options": "Chưa chuẩn bị\nĐang xin hãng\nĐã đủ CO/CQ"
+  },
+  {
+   "fieldname": "col_links",
+   "fieldtype": "Column Break"
+  },
+  {
+   "fieldname": "quotation",
+   "fieldtype": "Link",
+   "label": "Báo giá liên kết",
+   "options": "Quotation"
+  },
+  {
+   "fieldname": "sales_order",
+   "fieldtype": "Link",
+   "label": "Đơn hàng B2B",
+   "options": "Sales Order"
+  },
+  {
+   "fieldname": "sales_invoice",
+   "fieldtype": "Link",
+   "label": "Hóa đơn VAT",
+   "options": "Sales Invoice"
+  },
+  {
+   "fieldname": "dmx_service_order",
+   "fieldtype": "Link",
+   "label": "Đơn điều phối đa đợt (dmx-dispatch)",
+   "options": "DMX Service Order"
+  },
+  {
+   "fieldname": "notes",
+   "fieldtype": "Small Text",
+   "label": "Ghi chú thẩm định & bàn giao"
+  }
+ ],
+ "index_web_pages_for_search": 0,
+ "istable": 0,
+ "links": [],
+ "modified": "2026-12-02 09:25:00.000000",
+ "modified_by": "Administrator",
+ "module": "DMX CRM Custom",
+ "name": "DMX B2B Credit Approval",
+ "owner": "Administrator",
+ "permissions": [
+  {
+   "create": 1,
+   "delete": 1,
+   "export": 1,
+   "read": 1,
+   "report": 1,
+   "role": "System Manager",
+   "share": 1,
+   "write": 1
+  },
+  {
+   "create": 1,
+   "delete": 1,
+   "export": 1,
+   "read": 1,
+   "report": 1,
+   "role": "Sales Manager",
+   "share": 1,
+   "write": 1
+  },
+  {
+   "create": 1,
+   "export": 1,
+   "read": 1,
+   "report": 1,
+   "role": "Accounts Manager",
+   "write": 1
+  },
+  {
+   "create": 1,
+   "read": 1,
+   "report": 1,
+   "role": "Sales User",
+   "write": 1
+  }
+ ],
+ "search_fields": "customer,tax_id,project_name,approval_status",
+ "sort_field": "modified",
+ "sort_order": "DESC",
+ "states": [],
+ "track_changes": 1
+}

@@ -8,6 +8,7 @@
 get_header();
 
 $selected_cat = isset($_GET['dmx_cat']) ? sanitize_title(wp_unslash($_GET['dmx_cat'])) : '';
+$product_count = max(1, (int) (wp_count_posts('product')->publish ?? 0));
 $categories   = get_terms(array(
     'taxonomy'   => 'product_cat',
     'hide_empty' => true,
@@ -113,11 +114,11 @@ $categories   = get_terms(array(
                         <span>Siêu Khuyến Mãi Hôm Nay</span>
                     </div>
                     <h2 class="dmx-section__title">Sản Phẩm Nổi Bật &amp; Bán Chạy</h2>
-                    <p class="dmx-section__subtitle">Danh mục 10 sản phẩm đồng bộ SKU trực tiếp với ERPNext — Bấm "Thêm vào giỏ" để đặt hàng thật.</p>
+                    <p class="dmx-section__subtitle">Danh mục <?php echo (int) $product_count; ?> sản phẩm đồng bộ SKU trực tiếp với ERPNext — Bấm "Thêm vào giỏ" để đặt hàng thật.</p>
                 </div>
 
                 <div class="dmx-cat-pills">
-                    <a class="dmx-cat-pill <?php echo $selected_cat === '' ? 'is-active' : ''; ?>" href="<?php echo esc_url(home_url('/#product-catalog')); ?>">Tất cả (10)</a>
+                    <a class="dmx-cat-pill <?php echo $selected_cat === '' ? 'is-active' : ''; ?>" href="<?php echo esc_url(home_url('/#product-catalog')); ?>">Tất cả (<?php echo (int) $product_count; ?>)</a>
                     <?php if (!empty($categories) && !is_wp_error($categories)) : ?>
                         <?php foreach ($categories as $cat) : ?>
                             <a class="dmx-cat-pill <?php echo $selected_cat === $cat->slug ? 'is-active' : ''; ?>" href="<?php echo esc_url(add_query_arg('dmx_cat', $cat->slug, home_url('/')) . '#product-catalog'); ?>">
@@ -130,9 +131,9 @@ $categories   = get_terms(array(
 
             <?php
             if ($selected_cat !== '') {
-                echo do_shortcode('[products limit="10" columns="4" category="' . esc_attr($selected_cat) . '"]');
+                echo do_shortcode('[products limit="20" columns="4" category="' . esc_attr($selected_cat) . '"]');
             } else {
-                echo do_shortcode('[products limit="10" columns="4"]');
+                echo do_shortcode('[products limit="20" columns="4"]');
             }
             ?>
         </div>

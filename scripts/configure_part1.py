@@ -215,7 +215,7 @@ def setup_sla():
 
 
 # ---------------------------------------------------------------- 6. Print Format (thêm điều khoản bảo hành)
-WARRANTY = """  <div class="dmx-terms"><b>Chính sách bảo hành:</b> Bảo hành chính hãng 12–24 tháng tuỳ sản phẩm; đổi mới trong 30 ngày nếu lỗi nhà sản xuất; lắp đặt miễn phí trong bán kính 20 km. Tổng đài bảo hành 1800.1061.</div>
+WARRANTY = """  <div class="dmx-terms"><b>Chính sách bảo hành:</b> Bảo hành chính hãng 12–24 tháng tuỳ sản phẩm; đổi mới trong 30 ngày nếu lỗi nhà sản xuất; lắp đặt miễn phí trong bán kính 20 km. Tổng đài bảo hành 1800.1065.</div>
 """
 
 

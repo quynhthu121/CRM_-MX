@@ -4,7 +4,7 @@
     "CRM Lead": 114,
     "CRM Deal": 71,
     "CRM Organization": 46,
-    "Contact": 88,
+    "Contact": 91,
     "Customer": 42,
     "Item": 46,
     "Item Price": 46,
@@ -22,7 +22,7 @@
     "Warranty Claim": 6,
     "Timesheet": 52,
     "Communication": 4,
-    "ToDo": 231,
+    "ToDo": 232,
     "Note": 0,
     "FCRM Note": 55,
     "CRM Task": 45,
@@ -35,8 +35,8 @@
     "DMX Service Order": 6,
     "DMX Service Resource": 11,
     "DMX Service Survey": 1,
-    "DMX Customer Appliance": 14,
-    "DMX Social Interaction": 4,
+    "DMX Customer Appliance": 13,
+    "DMX Social Interaction": 10,
     "Service Level Agreement": 2,
     "CRM Service Level Agreement": 2,
     "Activity Type": 9,
@@ -45,7 +45,7 @@
     "Sales Person": 15,
     "Territory": 10,
     "CRM Territory": 6,
-    "Email Queue": 229
+    "Email Queue": 233
   },
   "sales_invoice_breakdown": [
     {
@@ -872,6 +872,79 @@
         ]
       },
       {
+        "name": "nchphuong06@gmail.com",
+        "full_name": "Nguyễn Châu Hoàng Phương",
+        "user_type": "System User",
+        "email": "nchphuong06@gmail.com",
+        "roles": [
+          "Sales User",
+          "Support Team"
+        ]
+      },
+      {
+        "name": "nnghan23@gmail.com",
+        "full_name": "Nguyễn Ngô Gia Hân",
+        "user_type": "System User",
+        "email": "nnghan23@gmail.com",
+        "roles": [
+          "Accounts User",
+          "Sales Manager",
+          "Sales Master Manager",
+          "Sales User"
+        ]
+      },
+      {
+        "name": "quynhthu3677@gmail.com",
+        "full_name": "Đinh Thị Quỳnh Thư",
+        "user_type": "System User",
+        "email": "quynhthu3677@gmail.com",
+        "roles": [
+          "Academics User",
+          "Accounts Manager",
+          "Accounts User",
+          "Agriculture Manager",
+          "Agriculture User",
+          "Analytics",
+          "Auditor",
+          "Blogger",
+          "Dashboard Manager",
+          "Delivery Manager",
+          "Delivery User",
+          "Fleet Manager",
+          "Fulfillment User",
+          "HR Manager",
+          "HR User",
+          "Inbox User",
+          "Item Manager",
+          "Knowledge Base Contributor",
+          "Knowledge Base Editor",
+          "Maintenance Manager",
+          "Maintenance User",
+          "Manufacturing Manager",
+          "Manufacturing User",
+          "Newsletter Manager",
+          "Prepared Report User",
+          "Projects Manager",
+          "Projects User",
+          "Purchase Manager",
+          "Purchase Master Manager",
+          "Purchase User",
+          "Quality Manager",
+          "Report Manager",
+          "Sales Manager",
+          "Sales Master Manager",
+          "Sales User",
+          "Script Manager",
+          "Stock Manager",
+          "Stock User",
+          "Support Team",
+          "System Manager",
+          "Translator",
+          "Website Manager",
+          "Workspace Manager"
+        ]
+      },
+      {
         "name": "sales01@dmx.vn",
         "full_name": "Nguyễn Minh Khôi",
         "user_type": "System User",
@@ -908,6 +981,16 @@
         "email": "sales04@dmx.vn",
         "roles": [
           "Employee",
+          "Sales User"
+        ]
+      },
+      {
+        "name": "thachthanhthuy287@gmail.com",
+        "full_name": "Thạch Thanh Thủy",
+        "user_type": "System User",
+        "email": "thachthanhthuy287@gmail.com",
+        "roles": [
+          "Marketing User",
           "Sales User"
         ]
       }
@@ -1431,7 +1514,7 @@
       "doctype": "CRM Lead",
       "is_submittable": 0,
       "autoname": "naming_series:",
-      "field_count": 58,
+      "field_count": 59,
       "fields": [
         {
           "fieldname": "salutation",
@@ -1443,7 +1526,7 @@
         },
         {
           "fieldname": "first_name",
-          "label": "First Name",
+          "label": "Họ và tên",
           "fieldtype": "Data",
           "options": "",
           "reqd": 1,
@@ -1606,6 +1689,14 @@
           "label": "Hạng khách hàng / Phân khúc",
           "fieldtype": "Select",
           "options": "Khách mới\nThành viên Bạc\nThành viên Vàng\nKhách VIP (Quà Tặng VIP)\nKhách hàng Doanh nghiệp (B2B)",
+          "reqd": 0,
+          "is_custom": 1
+        },
+        {
+          "fieldname": "custom_customer_note",
+          "label": "Ghi chú của khách",
+          "fieldtype": "Small Text",
+          "options": "",
           "reqd": 0,
           "is_custom": 1
         },
@@ -7325,7 +7416,7 @@
           "fieldname": "reminder_status",
           "label": "Trạng thái nhắc",
           "fieldtype": "Select",
-          "options": "Chờ đến hạn\nĐã tạo Deal & Gửi mail\nĐã hoàn tất",
+          "options": "Chờ đến hạn\nĐã tạo Deal & Gửi mail\nĐã hoàn tất\nĐã thu hồi / Đổi trả",
           "reqd": 1,
           "is_custom": 0
         },
@@ -7518,8 +7609,8 @@
   },
   "email_safety": {
     "mute_emails": 1,
-    "pause_scheduler": 1,
-    "scheduler_inactive": true,
+    "pause_scheduler": 0,
+    "scheduler_inactive": false,
     "email_accounts": [
       {
         "name": "Điện Máy Xanh CSKH",
@@ -7530,7 +7621,7 @@
         "default_incoming": 0
       }
     ],
-    "email_queue_total": 229,
+    "email_queue_total": 233,
     "email_queue_by_status": [
       {
         "status": "Expired",
@@ -7538,7 +7629,7 @@
       },
       {
         "status": "Not Sent",
-        "cnt": 47
+        "cnt": 51
       },
       {
         "status": "Sent",

@@ -21,6 +21,40 @@ def check(name, ok, detail=""):
     print(f"[{tag}] {name}: {detail}", flush=True)
 
 
+def cleanup_verify_data():
+    """Xóa toàn bộ bản ghi test do webhook giả lập (đơn WOO-99002) tạo ra để không làm bẩn dữ liệu thật."""
+    db = frappe.db
+    db.commit()  # bỏ snapshot cũ (REPEATABLE READ) để thấy bản ghi webhook vừa commit ở tiến trình khác
+    tag, phone, cust = "WOO-99002", "0908777666", "Lê Thị Verify"
+
+    def kill(doctype, name):
+        try:
+            db.sql("delete from `tabCRM Notification` where reference_name=%s", (name,))
+            doc = frappe.get_doc(doctype, name)
+            if getattr(doc, "docstatus", 0) == 1:
+                doc.cancel()
+            frappe.delete_doc(doctype, name, force=1, ignore_permissions=True)
+        except Exception as e:  # dọn dẹp không được làm hỏng kết quả kiểm thử
+            print(f"[cleanup] bỏ qua {doctype} {name}: {e}", flush=True)
+
+    for n in db.get_all("Sales Order", filters={"po_no": tag}, pluck="name"):
+        kill("Sales Order", n)
+    deals = db.get_all("CRM Deal", filters={"next_step": ["like", f"%{tag}%"]}, pluck="name")
+    for n in db.get_all("FCRM Note", filters={"title": ["like", f"%#99002%"]}, pluck="name"):
+        kill("FCRM Note", n)
+    for n in deals:
+        kill("CRM Deal", n)
+    for n in db.get_all("CRM Lead", filters={"mobile_no": phone}, pluck="name"):
+        kill("CRM Lead", n)
+    for n in db.get_all("CRM Organization", filters={"organization_name": cust}, pluck="name"):
+        kill("CRM Organization", n)
+    for n in db.get_all("Customer", filters={"customer_name": cust}, pluck="name"):
+        kill("Customer", n)
+    for n in db.get_all("Integration Request", filters={"data": ["like", "%99002%"]}, pluck="name"):
+        kill("Integration Request", n)
+    db.commit()
+
+
 def main():
     os.chdir("/home/frappe/frappe-bench/sites")
     frappe.init(site=SITE)
@@ -36,6 +70,8 @@ def main():
         check("P0. Tắt gửi mail thật (mute_emails & outgoing=0)", mute == 1 and out_accts == 0,
               f"mute_emails={mute}, outgoing_accounts={out_accts}")
         check("P0. Đã disable 4 user Gmail cũ", gmail_enabled == 0, f"enabled_gmail_users={gmail_enabled}")
+        pause = frappe.get_site_config().get("pause_scheduler")
+        check("P0. Scheduler không bị tạm dừng (pause_scheduler=0)", not pause, f"pause_scheduler={pause}")
 
         # 2. Cấu hình A4.2.1
         ar_cnt = db.count("Assignment Rule", {"disabled": 0})
@@ -105,9 +141,10 @@ def main():
         with urllib.request.urlopen(req, timeout=15) as resp:
             http_st = resp.status
             body = json.loads(resp.read().decode("utf-8")).get("message") or {}
-        check("P3. Webhook WooCommerce HTTP 200 & tạo CRM Lead/Deal",
-              http_st == 200 and body.get("status") == "ok" and bool(body.get("deal")),
-              f"HTTP={http_st}, deal={body.get('deal')}, owner={body.get('owner')}, ir={body.get('integration_request')}")
+        check("P3. Webhook WooCommerce HTTP 200 & tạo CRM Lead/Deal/Sales Order",
+              http_st == 200 and body.get("status") == "ok" and bool(body.get("deal")) and bool(body.get("sales_order")),
+              f"HTTP={http_st}, deal={body.get('deal')}, so={body.get('sales_order')}, owner={body.get('owner')}, ir={body.get('integration_request')}")
+        cleanup_verify_data()
 
         # 5. Script Reports & Dashboard Charts & KPI Number Cards (A4.6 & A4.9.2)
         for rep in ("DMX CRM Profitability Report", "DMX CLV and ABC Costing Report", "DMX CRM Conversion Funnel Report"):

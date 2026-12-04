@@ -170,10 +170,13 @@ class DMXShopeeOrderImporter(Document):
 			deal.deal_owner = deal_owner
 			deal.status = "Chốt đơn & Giao lắp" if frappe.db.exists("CRM Deal Status", "Chốt đơn & Giao lắp") else "Qualification"
 			deal.currency = "VND"
-			if frappe.db.exists("CRM Territory", default_ter):
-				deal.territory = default_ter
+			deal.source = "Website WooCommerce"
+			deal.territory = "Miền Nam" if frappe.db.exists("CRM Territory", "Miền Nam") else (default_ter if frappe.db.exists("CRM Territory", default_ter) else None)
 			deal.annual_revenue = total_val
+			deal.deal_value = total_val
 			deal.expected_deal_value = total_val
+			if deal.meta.has_field("custom_sales_team"):
+				deal.custom_sales_team = "Đội Kinh doanh Online"
 			deal.expected_closure_date = add_days(nowdate(), 3)
 			deal.append("contacts", {
 				"contact": contact_name,
@@ -187,7 +190,8 @@ class DMXShopeeOrderImporter(Document):
 			if deal.meta.has_field("custom_product_interest"):
 				deal.custom_product_interest = ", ".join(r["item_code"] for r in so_items)
 			if deal.meta.has_field("custom_payment_method"):
-				deal.custom_payment_method = order.get("payment_method") or "Chuyển khoản / QR"
+				from dmx_crm_custom.api_webhook import _normalize_payment
+				deal.custom_payment_method = _normalize_payment(order.get("payment_method")) or "Chuyển khoản / QR"
 			if deal.meta.has_field("custom_installation_survey"):
 				has_install = any(r["item_code"].startswith(("ML-", "MLN-")) for r in so_items)
 				deal.custom_installation_survey = (

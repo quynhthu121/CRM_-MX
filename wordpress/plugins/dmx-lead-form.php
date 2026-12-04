@@ -275,15 +275,15 @@ add_shortcode('dmx_lead_form', function () {
                 <label>Hình thức thanh toán dự kiến</label>
                 <div class="dmx-lead-radios">
                     <label class="dmx-lead-radio">
-                        <input type="radio" name="dmx_payment" value="Thanh toán khi nhận hàng (COD)" checked />
+                        <input type="radio" name="dmx_payment" value="Tiền mặt (COD)" checked />
                         <span>COD (Khi nhận)</span>
                     </label>
                     <label class="dmx-lead-radio">
-                        <input type="radio" name="dmx_payment" value="Trả góp 0% qua công ty tài chính" />
+                        <input type="radio" name="dmx_payment" value="Trả góp 0% (Đối tác tài chính)" />
                         <span>Trả góp 0%</span>
                     </label>
                     <label class="dmx-lead-radio">
-                        <input type="radio" name="dmx_payment" value="Chuyển khoản / Thẻ tín dụng" />
+                        <input type="radio" name="dmx_payment" value="Chuyển khoản / QR" />
                         <span>Chuyển khoản / Thẻ</span>
                     </label>
                 </div>

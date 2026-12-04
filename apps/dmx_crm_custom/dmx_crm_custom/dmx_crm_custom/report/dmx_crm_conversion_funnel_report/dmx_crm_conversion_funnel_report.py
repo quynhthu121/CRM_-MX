@@ -51,27 +51,46 @@ def execute(filters=None):
 	dmap = {r.status: (int(r.cnt or 0), flt(r.val)) for r in deal_rows}
 
 	total_leads = sum(v[0] for v in lmap.values())
-	total_lead_val = sum(v[1] for v in lmap.values())
-	contacted_cnt = sum(lmap.get(s, (0, 0))[0] for s in ("Đã liên hệ", "Đang chăm sóc", "Qualified"))
-	contacted_val = sum(lmap.get(s, (0, 0))[1] for s in ("Đã liên hệ", "Đang chăm sóc", "Qualified"))
-	nurturing_cnt = sum(lmap.get(s, (0, 0))[0] for s in ("Đang chăm sóc", "Qualified"))
-	nurturing_val = sum(lmap.get(s, (0, 0))[1] for s in ("Đang chăm sóc", "Qualified"))
-	qualified_cnt, qualified_val = lmap.get("Qualified", (0, 0))
 	total_deals = sum(v[0] for v in dmap.values())
 	total_deal_val = sum(v[1] for v in dmap.values())
-	won_cnt = sum(dmap.get(s, (0, 0))[0] for s in ("Hoàn tất", "Chốt đơn & Giao lắp"))
-	won_val = sum(dmap.get(s, (0, 0))[1] for s in ("Hoàn tất", "Chốt đơn & Giao lắp"))
+
+	# Deal không sinh từ Lead (bảo dưỡng, Shopee, WooCommerce...) vẫn là đầu phễu của chính nó
+	unl = frappe.db.sql(f"""
+		SELECT COUNT(*) AS cnt, SUM(COALESCE(NULLIF(deal_value,0), annual_revenue, 0)) AS val
+		FROM `tabCRM Deal`
+		WHERE {dw} AND (IFNULL(`lead`, '') = ''
+			OR `lead` NOT IN (SELECT name FROM `tabCRM Lead` WHERE {lw}))
+	""", {**lp, **dp}, as_dict=True)[0]
+	unl_cnt, unl_val = int(unl.cnt or 0), flt(unl.val)
+
+	linked_leads = frappe.db.sql(f"""
+		SELECT COUNT(DISTINCT `lead`) FROM `tabCRM Deal`
+		WHERE {dw} AND IFNULL(`lead`, '') != '' AND `lead` IN (SELECT name FROM `tabCRM Lead` WHERE {lw})
+	""", {**lp, **dp})[0][0] or 0
+
+	advanced = ("Đã liên hệ", "Đang chăm sóc", "Qualified")
+	contacted_leads = sum(lmap.get(s, (0, 0))[0] for s in advanced)
+	contacted_val = sum(lmap.get(s, (0, 0))[1] for s in advanced)
+	# Lead đã sinh Deal chắc chắn đã được liên hệ (tránh phễu phình ngược)
+	contacted_cnt = max(contacted_leads, int(linked_leads)) + unl_cnt
+
+	def dsum(*sts):
+		return (sum(dmap.get(s, (0, 0))[0] for s in sts), sum(dmap.get(s, (0, 0))[1] for s in sts))
+
+	quoted_cnt, quoted_val = dsum("Gửi báo giá", "Chốt đơn & Giao lắp", "Hoàn tất")
+	closing_cnt, closing_val = dsum("Chốt đơn & Giao lắp", "Hoàn tất")
+	won_cnt, won_val = dsum("Hoàn tất")
 
 	stages = [
-		("1. Lead mới tiếp nhận (Tổng)", total_leads, total_lead_val),
-		("2. Đã liên hệ", contacted_cnt, contacted_val),
-		("3. Đang chăm sóc", nurturing_cnt, nurturing_val),
-		("4. Đủ điều kiện (Qualified)", qualified_cnt, qualified_val),
-		("5. Cơ hội (CRM Deal)", total_deals, total_deal_val),
-		("6. Deal thành công (Chốt & Hoàn tất)", won_cnt, won_val),
+		("1. Tiếp nhận đầu phễu (Lead & Cơ hội)", max(total_leads + unl_cnt, total_deals), sum(v[1] for v in lmap.values()) + unl_val),
+		("2. Đã liên hệ & Tư vấn nhu cầu", max(contacted_cnt, total_deals), contacted_val + unl_val),
+		("3. Đủ điều kiện chuyển đổi (CRM Deal)", total_deals, total_deal_val),
+		("4. Đã gửi Báo giá & Thương thảo", quoted_cnt, quoted_val),
+		("5. Chốt đơn & Điều phối giao lắp", closing_cnt, closing_val),
+		("6. Hoàn tất thắng đơn (Won)", won_cnt, won_val),
 	]
 
-	base = total_leads or 1
+	base = stages[0][1] or 1
 	data = [
 		{
 			"stage": st,
@@ -81,7 +100,6 @@ def execute(filters=None):
 		}
 		for st, cnt, val in stages
 	]
-
 	chart = {
 		"data": {
 			"labels": [d["stage"] for d in data],

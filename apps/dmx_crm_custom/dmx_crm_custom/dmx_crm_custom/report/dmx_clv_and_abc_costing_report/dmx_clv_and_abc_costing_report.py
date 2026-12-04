@@ -54,15 +54,18 @@ def execute(filters=None):
 		SELECT
 			COALESCE(NULLIF(`{col_field}`, ''), 'Chưa phân loại') AS group_name,
 			COUNT(*) AS deal_count,
-			SUM(CASE WHEN status IN ('Hoàn tất', 'Chốt đơn & Giao lắp') THEN 1 ELSE 0 END) AS won_count,
-			SUM(CASE WHEN status IN ('Hoàn tất', 'Chốt đơn & Giao lắp')
-				THEN COALESCE(NULLIF(deal_value, 0), annual_revenue, 0) ELSE 0 END) AS revenue,
+			SUM(CASE WHEN status = 'Hoàn tất' THEN 1 ELSE 0 END) AS won_count,
+			SUM(CASE WHEN status = 'Hoàn tất'
+				THEN COALESCE(NULLIF(deal_value, 0), NULLIF(expected_deal_value, 0), annual_revenue, 0) ELSE 0 END) AS revenue,
 			SUM(COALESCE(custom_marketing_cost, 0)) AS mkt_cost,
 			SUM(COALESCE(custom_sales_consult_cost, 0)) AS consult_cost,
 			SUM(COALESCE(custom_install_warranty_cost, 0)) AS install_cost,
 			SUM(COALESCE(custom_total_abc_cost, 0)) AS total_abc,
-			SUM(COALESCE(custom_estimated_clv, 0)) AS est_clv,
-			SUM(COALESCE(custom_net_profit, 0)) AS net_profit
+			SUM(CASE WHEN status != 'Thất bại' THEN COALESCE(custom_estimated_clv, 0) ELSE 0 END) AS est_clv,
+			SUM(CASE WHEN status = 'Hoàn tất'
+				THEN ROUND(COALESCE(NULLIF(deal_value, 0), NULLIF(expected_deal_value, 0), annual_revenue, 0) * 0.27)
+					- COALESCE(custom_total_abc_cost, 0)
+				ELSE -COALESCE(custom_total_abc_cost, 0) END) AS net_profit
 		FROM `tabCRM Deal`
 		WHERE {' AND '.join(conds)}
 		GROUP BY 1

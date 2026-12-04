@@ -95,6 +95,14 @@ Mở trình duyệt:
 2. Vào `/app/email-account/Điện Máy Xanh CSKH`, sửa *Địa chỉ email* thành Gmail của bạn và dán App Password vào ô *Mật khẩu* → **Lưu**.
 3. Bỏ chế độ tắt mail: `docker compose exec frappe bash -c "cd frappe-bench && bench --site dmx.localhost set-config mute_emails 0"`.
 
+### Chạy thêm WordPress + WooCommerce (tiêu chí A4.8)
+```powershell
+docker compose -p crm-dmx -f docker-compose.wordpress.yml up -d
+```
+- Cửa hàng WordPress: <http://localhost:8085> (cùng mạng Docker `crm-dmx-net` với Frappe nên gọi được `http://frappe:8000`).
+- Cổng Frappe lấy từ biến `HTTP_PORT` trong `.env` (mặc định 8000, repo này đặt `8088` → <http://dmx.localhost:8088>).
+- Bật xác thực webhook (tuỳ chọn): đặt `dmx_webhook_secret` trong `site_config.json`; khi đã đặt, webhook phải gửi header `X-DMX-Webhook-Token` hoặc chữ ký `X-WC-Webhook-Signature`.
+
 ## 5. Tự động hoá (thư mục `scripts/`)
 
 | File | Chức năng |

@@ -12,6 +12,7 @@ SITE="${SITE_NAME:-dmx.localhost}"
 BENCH=/home/frappe/frappe-bench
 SEED_DIR=/workspace/scripts/seed_ext
 DRY_RUN="${1:-}"
+START_TS="$(date '+%Y-%m-%d %H:%M:%S')"
 
 log() { echo -e "\n========== [dataset_ext] $* =========="; }
 
@@ -20,6 +21,8 @@ cd "$BENCH"
 if [ "$DRY_RUN" != "--dry-run" ]; then
   log "0/6 Đảm bảo chế độ an toàn email & migrate 7 DocType mới"
   bench --site "$SITE" set-config mute_emails 1
+  # Luôn bật lại scheduler khi thoát (kể cả lỗi) để SLA & job nhắc bảo dưỡng không bị đóng băng
+  trap 'bench --site "$SITE" set-config pause_scheduler 0 >/dev/null 2>&1 || true' EXIT
   bench --site "$SITE" set-config pause_scheduler 1
   bench --site "$SITE" migrate
   bench --site "$SITE" clear-cache
@@ -39,6 +42,14 @@ run_py "50_crosssell.py"
 run_py "60_journeys.py"
 
 if [ "$DRY_RUN" != "--dry-run" ]; then
+  bench --site "$SITE" set-config pause_scheduler 0
+  # Thông báo hệ thống phát sinh khi seed (assignment/notification) chỉ là thư chờ gửi vô nghĩa: xóa để Email Queue không tăng
+  (cd "$BENCH/sites" && "$BENCH/env/bin/python" -c "
+import frappe
+frappe.init(site=\"$SITE\", sites_path=\".\"); frappe.connect()
+names = frappe.db.get_all(\"Email Queue\", filters={\"status\": \"Not Sent\", \"creation\": [\">=\", \"$START_TS\"]}, pluck=\"name\")
+for n in names: frappe.delete_doc(\"Email Queue\", n, force=1, ignore_permissions=True)
+frappe.db.commit(); print(\"[dataset_ext] Đã xóa\", len(names), \"thư chờ gửi do seed sinh ra\")") || true
   log "6/6 Kiểm chứng toàn diện (90_verify.py)"
   (cd "$BENCH/sites" && "$BENCH/env/bin/python" "$SEED_DIR/90_verify.py" "$SITE")
 fi

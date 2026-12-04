@@ -240,9 +240,9 @@ def create_lead(
 
     owner = pick_user(owner)
     cname = cust_info["customer_name"]
-    parts = cname.strip().split()
-    first_name = parts[-1] if parts else cname
-    last_name = " ".join(parts[:-1]) if len(parts) > 1 else ""
+    # Họ tên Việt lưu trọn trong 1 ô "Họ và tên" (xem setup_lead_form.py), không tách Họ/Tên
+    first_name = cname.strip()
+    last_name = "" 
     org_name = cust_info.get("org_name") or f"Gia đình {cname}"
     territory = cust_info.get("territory") or "TP. Hồ Chí Minh"
     if not frappe.db.exists("CRM Territory", territory):

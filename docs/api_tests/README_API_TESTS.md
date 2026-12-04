@@ -6,8 +6,8 @@
 |---|---|---|---|
 | 1 | Lấy danh sách CRM Lead | `GET` | `/api/resource/CRM Lead` |
 | 2 | Hứng Lead từ WordPress Lead Form | `POST` | `/api/method/dmx_crm_custom.api_webhook.wp_lead_webhook` |
-| 3 | Hứng đơn hàng WooCommerce Webhook | `POST` | `/api/method/dmx_crm_custom.api_webhook.woo_order_webhook` |
-| 4 | Cập nhật trạng thái CRM Deal | `PUT` | `/api/resource/CRM Deal/<deal_name>` |
+| 3 | Hứng đơn hàng WooCommerce Webhook (tạo Lead + Deal + Sales Order) | `POST` | `/api/method/dmx_crm_custom.api_webhook.woo_order_webhook` |
+| 4 | Cập nhật trạng thái CRM Deal (dùng ``deal_name`` từ bước 3) | `PUT` | `/api/resource/CRM Deal/<deal_name>` |
 | 5 | Tra cứu lịch sử thiết bị & bảo hành theo SĐT | `GET` | `/api/method/dmx_crm_custom.api_a49.dmx_check_warranty?phone=...` |
 | 6 | Truy vấn báo cáo CLV / ABC Costing | `POST` | `/api/method/frappe.desk.query_report.run` |
 
@@ -18,7 +18,7 @@
 python docs/api_tests/test_apis.py --base http://localhost:8088 --host dmx.localhost
 ```
 
-2. **Bằng Postman:** Import file `DMX_CRM_API_Tests.postman_collection.json`, chạy request `0. Đăng nhập` trước, sau đó chạy lần lượt các request `1` → `6`.
+2. **Bằng Postman:** Import file `DMX_CRM_API_Tests.postman_collection.json`, chạy request `0. Đăng nhập` trước, sau đó chạy lần lượt các request `1` → `6` (request `3` tự lưu biến `deal_name` cho request `4`). Script Python mặc định tự dọn bản ghi test, thêm `--keep-data` để giữ lại.
 
 3. **Ví dụ `curl` gọi Webhook WooCommerce giả lập:**
 ```bash

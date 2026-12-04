@@ -117,7 +117,7 @@
    "in_list_view": 1,
    "in_standard_filter": 1,
    "label": "Trạng thái nhắc",
-   "options": "Chờ đến hạn\nĐã tạo Deal & Gửi mail\nĐã hoàn tất",
+   "options": "Chờ đến hạn\nĐã tạo Deal & Gửi mail\nĐã hoàn tất\nĐã thu hồi / Đổi trả",
    "reqd": 1
   },
   {

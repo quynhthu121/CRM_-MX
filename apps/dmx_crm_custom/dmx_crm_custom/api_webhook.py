@@ -10,6 +10,8 @@ Tự động:
   3. Ánh xạ sản phẩm theo SKU (tabItem) & tổng tiền VNĐ, gán cứng nguồn kênh chuẩn.
   4. Tạo CRM Lead + CRM Deal + FCRM Note chi tiết đơn hàng + kích hoạt Assignment Rule (Round Robin).
 """
+import hashlib
+import hmac
 import json
 import re
 
@@ -48,6 +50,51 @@ def _normalize_phone(phone):
     if digits.startswith("84") and len(digits) == 11:
         digits = "0" + digits[2:]
     return digits
+
+
+def _normalize_payment(raw):
+    """Quy mọi cách ghi phương thức thanh toán về đúng 5 lựa chọn của Select custom_payment_method (hoặc rỗng)."""
+    t = str(raw or "").strip().lower()
+    if not t:
+        return ""
+    if "trả góp" in t or "installment" in t:
+        return "Trả góp 0% (Đối tác tài chính)"
+    if "công nợ" in t or "b2b" in t:
+        return "Công nợ B2B"
+    if "thẻ tín dụng" in t and "chuyển khoản" not in t:
+        return "Thẻ tín dụng"
+    if "chuyển khoản" in t or "qr" in t or "bacs" in t or "thẻ" in t:
+        return "Chuyển khoản / QR"
+    if "cod" in t or "tiền mặt" in t or "nhận hàng" in t:
+        return "Tiền mặt (COD)"
+    return ""
+
+
+def _verify_webhook_secret():
+    """Chỉ kiểm tra khi site_config có dmx_webhook_secret (chưa cấu hình thì bỏ qua để demo cục bộ chạy được).
+    Hợp lệ nếu header X-DMX-Webhook-Token khớp, hoặc X-WC-Webhook-Signature là HMAC-SHA256 base64 của body."""
+    secret = frappe.conf.get("dmx_webhook_secret")
+    if not secret:
+        return True
+    req = getattr(frappe, "request", None)
+    if not req:
+        return True
+    token = req.headers.get("X-DMX-Webhook-Token") or ""
+    if token and hmac.compare_digest(token, str(secret)):
+        return True
+    sig = req.headers.get("X-WC-Webhook-Signature") or ""
+    if sig:
+        import base64
+        digest = base64.b64encode(hmac.new(str(secret).encode(), req.data or b"", hashlib.sha256).digest()).decode()
+        return hmac.compare_digest(sig, digest)
+    return False
+
+
+def _reject_if_unsigned():
+    if _verify_webhook_secret():
+        return None
+    frappe.local.response["http_status_code"] = 401
+    return {"status": "error", "message": "Chữ ký webhook không hợp lệ"}
 
 
 def _split_name(full_name):
@@ -96,7 +143,7 @@ def _assign_lead_owner(lead_doc):
     return owner
 
 
-def _find_or_create_lead(full_name, phone, email, source, product_interest="", payment_method="", revenue=0, territory="Miền Nam"):
+def _find_or_create_lead(full_name, phone, email, source, product_interest="", payment_method="", revenue=0, territory="Miền Nam", note_text=""):
     first_name, last_name = _split_name(full_name)
     existing = None
     if phone:
@@ -104,6 +151,7 @@ def _find_or_create_lead(full_name, phone, email, source, product_interest="", p
     if not existing and email:
         existing = frappe.db.get_value("CRM Lead", {"email": email}, "name")
 
+    norm_pay = _normalize_payment(payment_method)
     cac = SOURCE_CAC.get(source, 180_000)
     consult = 80_000
     total_abc = cac + consult
@@ -115,6 +163,10 @@ def _find_or_create_lead(full_name, phone, email, source, product_interest="", p
             doc.custom_product_interest = product_interest[:140]
         if revenue and flt(revenue) > flt(doc.annual_revenue):
             doc.annual_revenue = flt(revenue)
+        if norm_pay:
+            doc.custom_payment_method = norm_pay
+        if note_text and doc.meta.has_field("custom_customer_note"):
+            doc.custom_customer_note = note_text[:500]
         doc.save(ignore_permissions=True)
         owner = doc.lead_owner or _assign_lead_owner(doc)
         return doc, owner, False
@@ -131,7 +183,7 @@ def _find_or_create_lead(full_name, phone, email, source, product_interest="", p
         "industry": "Bán lẻ điện máy",
         "annual_revenue": rev,
         "custom_product_interest": product_interest[:140],
-        "custom_payment_method": payment_method if payment_method in ("Tiền mặt", "Chuyển khoản", "Trả góp 0%", "Thẻ tín dụng") else "",
+        "custom_payment_method": norm_pay,
         "custom_marketing_cost": cac,
         "custom_sales_consult_cost": consult,
         "custom_total_abc_cost": total_abc,
@@ -140,6 +192,8 @@ def _find_or_create_lead(full_name, phone, email, source, product_interest="", p
         "sla": "SLA Phản hồi Lead đầu tiên - DMX (30 phút)",
         "sla_status": "First Response Due",
     })
+    if note_text and doc.meta.has_field("custom_customer_note"):
+        doc.custom_customer_note = note_text[:500]
     doc.insert(ignore_permissions=True)
     owner = _assign_lead_owner(doc)
     return doc, owner, True
@@ -178,9 +232,49 @@ def _find_or_create_org_and_customer(full_name, phone, email, territory="Miền 
     return org_name, cust_name
 
 
+def _find_or_create_woo_sales_order(order_id, cust_name, mapped_lines, woo_status, grand_total):
+    """Tạo Sales Order thật trong ERPNext cho đơn WooCommerce (chống trùng theo po_no = WOO-<id>)."""
+    po_no = f"WOO-{order_id}"
+    existing = frappe.db.get_value("Sales Order", {"po_no": po_no}, "name")
+    if existing:
+        return existing
+    company = frappe.defaults.get_global_default("company") or frappe.db.get_value("Company", {}, "name")
+    warehouse = frappe.db.get_value("Warehouse", {"company": company, "is_group": 0}, "name")
+    rows = []
+    for ln in mapped_lines:
+        if frappe.db.exists("Item", ln["sku"]):
+            qty = flt(ln["qty"]) or 1
+            rows.append({"item_code": ln["sku"], "qty": qty, "rate": flt(ln["total"]) / qty,
+                         "delivery_date": add_days(nowdate(), 2), **({"warehouse": warehouse} if warehouse else {})})
+    if not rows:  # SKU lạ: vẫn ghi nhận đơn bằng 1 dòng tổng giá trị để không mất doanh thu
+        rows = [{"item_code": "ML-DK-1HP", "qty": 1, "rate": flt(grand_total),
+                 "delivery_date": add_days(nowdate(), 2), **({"warehouse": warehouse} if warehouse else {})}]
+    # Webhook chạy với user Guest: ERPNext cần quyền đọc Item/Customer khi dựng Sales Order nên tạm chạy bằng Administrator
+    prev_user = frappe.session.user
+    frappe.set_user("Administrator")
+    try:
+        so = frappe.get_doc({
+            "doctype": "Sales Order", "customer": cust_name, "company": company, "po_no": po_no,
+            "transaction_date": nowdate(), "delivery_date": add_days(nowdate(), 2),
+            "currency": "VND", "items": rows,
+        })
+        so.insert(ignore_permissions=True)
+        if woo_status in ("processing", "completed"):
+            try:
+                so.submit()
+            except Exception:
+                frappe.log_error(frappe.get_traceback(), "DMX Woo Sales Order submit")  # giữ bản Draft hợp lệ
+        return so.name
+    finally:
+        frappe.set_user(prev_user)
+
+
 @frappe.whitelist(allow_guest=True)
 def wp_lead_webhook():
     """Nhận dữ liệu Lead từ Form WordPress ([dmx_lead_form]) -> CRM Lead + FCRM Note + Assignment Rule."""
+    rejected = _reject_if_unsigned()
+    if rejected:
+        return rejected
     payload = _parse_payload()
     try:
         full_name = (payload.get("full_name") or payload.get("name") or "").strip()
@@ -201,6 +295,7 @@ def wp_lead_webhook():
             source="Lead Form WordPress",
             product_interest=product,
             payment_method=payment,
+            note_text=note_text,
         )
 
         if note_text or product:
@@ -236,7 +331,10 @@ def wp_lead_webhook():
 
 @frappe.whitelist(allow_guest=True)
 def woo_order_webhook():
-    """Nhận Webhook Order Created / Order Updated từ WooCommerce -> CRM Lead + CRM Deal + FCRM Note."""
+    """Nhận Webhook Order Created / Order Updated từ WooCommerce -> CRM Lead + CRM Deal + Sales Order + FCRM Note."""
+    rejected = _reject_if_unsigned()
+    if rejected:
+        return rejected
     payload = _parse_payload()
     # WooCommerce ping khi bấm Save Webhook
     if payload.get("webhook_id") and not payload.get("line_items"):
@@ -285,7 +383,7 @@ def woo_order_webhook():
             territory=territory,
         )
         org_name, cust_name = _find_or_create_org_and_customer(full_name, phone, email, territory)
-
+        so_name = _find_or_create_woo_sales_order(order_id, cust_name, mapped_lines, (payload.get("status") or "processing").lower(), grand_total)
         # Chống trùng Deal theo mã đơn WooCommerce (#WOO-{order_id})
         tag = f"WOO-{order_id}"
         deal_name = frappe.db.get_value("CRM Deal", {"next_step": ["like", f"%{tag}%"]}, "name")
@@ -327,12 +425,13 @@ def woo_order_webhook():
                 "email": email or lead_doc.email,
                 "next_step": f"Xử lý đơn {tag} ({product_summary})"[:140],
                 "custom_product_interest": product_summary,
+                "custom_payment_method": _normalize_payment(payload.get("payment_method_title") or payload.get("payment_method") or "Tiền mặt (COD)"),
                 "custom_marketing_cost": cac,
                 "custom_sales_consult_cost": consult,
                 "custom_install_warranty_cost": install,
                 "custom_total_abc_cost": total_abc,
-                "custom_estimated_clv": round(grand_total * 1.5),
-                "custom_net_profit": net_profit,
+                "custom_estimated_clv": 0 if deal_status == "Thất bại" else round(grand_total * 1.5),
+                "custom_net_profit": -total_abc if deal_status == "Thất bại" else net_profit,
                 "sla": "SLA Phản hồi Deal đầu tiên - DMX (2 giờ)",
                 "sla_status": "Fulfilled",
             })
@@ -349,7 +448,7 @@ def woo_order_webhook():
                 "content": f"<p><b>Đơn hàng WooCommerce #{order_id}</b> (Trạng thái: {woo_status})<br>"
                            f"<b>Khách hàng:</b> {full_name} — SĐT: {phone}<br>"
                            f"<b>Địa chỉ:</b> {billing.get('address_1', '')} {billing.get('city', '')}<br>"
-                           f"<b>Tổng tiền:</b> {int(grand_total):,} VNĐ</p><ul>{lines_html}</ul>",
+                           f"<b>Tổng tiền:</b> {int(grand_total):,} VNĐ<br><b>Sales Order:</b> {so_name}</p><ul>{lines_html}</ul>",
                 "reference_doctype": "CRM Deal",
                 "reference_docname": deal_doc.name,
             }).insert(ignore_permissions=True)
@@ -362,6 +461,7 @@ def woo_order_webhook():
             "deal": deal_doc.name,
             "deal_created": deal_created,
             "customer": cust_name,
+            "sales_order": so_name,
             "owner": owner,
             "grand_total_vnd": grand_total,
             "mapped_items": mapped_lines,

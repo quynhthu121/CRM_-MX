@@ -198,9 +198,8 @@ function dmx_product_illustration_url($product) {
     if (!$product || !is_a($product, 'WC_Product')) {
         return '';
     }
-    $skus = array('TV-SS-55QLED', 'ML-DK-1HP', 'ML-PN-15HP', 'TL-PN-322L', 'MG-LG-10KG', 'MLN-KR-10LOI', 'NCKD-PL-6L2', 'NCD-SH-1L8', 'LVS-SS-23L', 'DV-LAPDAT');
     $sku = strtoupper(trim($product->get_sku()));
-    if (!in_array($sku, $skus, true)) {
+    if ($sku === '' || !preg_match('/^[A-Z0-9-]+$/', $sku)) {
         return '';
     }
         foreach (array('jpg', 'jpeg', 'png', 'webp', 'avif', 'svg') as $extension) {

@@ -20,6 +20,19 @@ REPO = os.environ.get("REPO_DIR", os.path.dirname(os.path.dirname(os.path.abspat
 
 RNG = random.Random(20261130)
 
+# Bản ghi của dataset mở rộng / B2B / cá nhân không bị làm sạch ghi đè (chỉ chuẩn hóa dữ liệu gốc)
+PROTECTED_NAMES = {"CRM-DEAL-2026-00028"}
+PHOTO_SKUS = ["TV-SS-55QLED", "ML-DK-1HP", "ML-PN-15HP", "TL-PN-322L", "MG-LG-10KG",
+              "MLN-KR-10LOI", "NCKD-PL-6L2", "NCD-SH-1L8", "LVS-SS-23L"]  # SKU đã có ảnh thật trong theme WooCommerce
+
+
+def is_protected(doctype, row):
+    if row.get("name") in PROTECTED_NAMES:
+        return True
+    if frappe.get_meta(doctype).has_field("dmx_seed_batch") and frappe.db.get_value(doctype, row.get("name"), "dmx_seed_batch"):
+        return True
+    return str(row.get("custom_product_interest") or "").startswith("Dự án nâng cấp")
+
 # Phân bổ nhân viên -> Sales Team
 OWNER_TEAM = {
     "sales01@dmx.vn": "Đội Kinh doanh Online",
@@ -181,13 +194,18 @@ def standardize_items_and_export_woo():
             updated += 1
 
     # Xuất 20 sản phẩm tiêu biểu (không tính dịch vụ) sang CSV chuẩn WooCommerce Product Importer
-    core_items = frappe.get_all(
+    item_fields = ["item_code", "item_name", "item_group", "standard_rate", "valuation_rate", "description"]
+    photo_items = frappe.get_all("Item", filters={"disabled": 0, "item_code": ["in", PHOTO_SKUS]}, fields=item_fields)
+    photo_items.sort(key=lambda r: PHOTO_SKUS.index(r.item_code))
+    others = frappe.get_all(
         "Item",
-        filters={"disabled": 0, "item_code": ["not like", "DV-%"]},
-        fields=["item_code", "item_name", "item_group", "standard_rate", "valuation_rate", "description"],
+        filters={"disabled": 0, "item_code": ["not in", PHOTO_SKUS + ["DV-LAPDAT"]]},
+        fields=item_fields,
         order_by="standard_rate desc",
         limit=20,
     )
+    others = [r for r in others if not str(r.item_code).startswith("DV-")]
+    core_items = (photo_items + others)[:20]
     out_csv = os.path.join(REPO, "wordpress", "woocommerce_dmx_products.csv")
     with open(out_csv, "w", encoding="utf-8-sig", newline="") as f:
         w = csv.writer(f)
@@ -217,6 +235,8 @@ def clean_leads_and_deals(price_pool):
         order_by="name asc",
     )
     for idx, ld in enumerate(leads):
+        if is_protected("CRM Lead", {"name": ld.name}):
+            continue
         src = SOURCE_MAP.get(ld.source, ld.source)
         if src not in STD_SOURCES:
             src = STD_SOURCES[idx % len(STD_SOURCES)]
@@ -226,7 +246,7 @@ def clean_leads_and_deals(price_pool):
         owner = ONLINE_OWNERS[idx % len(ONLINE_OWNERS)] if src in ONLINE_SOURCES else STORE_OWNERS[idx % len(STORE_OWNERS)]
         team = OWNER_TEAM[owner]
         mobile = ld.mobile_no if (ld.mobile_no and len(str(ld.mobile_no).strip()) >= 10) else make_vn_phone(idx + 10)
-        email = ld.email if (ld.email and "@" in ld.email and "gmail.com" not in ld.email) else f"khachhang.l{idx+1:03d}@example.com"
+        email = ld.email if (ld.email and "@" in ld.email) else f"khachhang.l{idx+1:03d}@example.com"
         rev = float(ld.annual_revenue or 0)
         if rev <= 0:
             rev = float(price_pool[idx % len(price_pool)])
@@ -269,6 +289,8 @@ def clean_leads_and_deals(price_pool):
         order_by="name asc",
     )
     for idx, dl in enumerate(deals):
+        if is_protected("CRM Deal", {"name": dl.name, "custom_product_interest": frappe.db.get_value("CRM Deal", dl.name, "custom_product_interest")}):
+            continue
         src = SOURCE_MAP.get(dl.source, dl.source)
         if src not in STD_SOURCES:
             src = STD_SOURCES[idx % len(STD_SOURCES)]
@@ -279,7 +301,7 @@ def clean_leads_and_deals(price_pool):
         team = OWNER_TEAM[owner]
         org = dl.organization or (orgs[idx % len(orgs)] if orgs else None)
         mobile = dl.mobile_no if (dl.mobile_no and len(str(dl.mobile_no).strip()) >= 10) else make_vn_phone(idx + 500)
-        email = dl.email if (dl.email and "@" in dl.email and "gmail.com" not in dl.email) else f"khachhang.d{idx+1:03d}@example.com"
+        email = dl.email if (dl.email and "@" in dl.email) else f"khachhang.d{idx+1:03d}@example.com"
         val = float(dl.deal_value or dl.annual_revenue or 0)
         if val <= 0:
             val = float(price_pool[idx % len(price_pool)])

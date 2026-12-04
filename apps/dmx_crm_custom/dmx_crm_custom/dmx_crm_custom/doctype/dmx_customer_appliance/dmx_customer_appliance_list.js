@@ -1,4 +1,11 @@
 frappe.listview_settings["DMX Customer Appliance"] = {
+	get_indicator(doc) {
+		const m = {
+			"Chờ đến hạn": "orange", "Đã tạo Deal & Gửi mail": "blue",
+			"Đã hoàn tất": "green", "Đã thu hồi / Đổi trả": "gray",
+		};
+		return [__(doc.reminder_status), m[doc.reminder_status] || "gray", "reminder_status,=," + doc.reminder_status];
+	},
 	onload(listview) {
 		listview.page.add_inner_button(__("Đồng bộ từ Hóa đơn"), () => {
 			frappe.call({

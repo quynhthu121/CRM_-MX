@@ -99,7 +99,7 @@ fi
 # Giai đoạn 2: developer_mode, dmx_crm_custom, Product Sync, Cost Center & Activity Type (idempotent)
 bash /workspace/scripts/setup_phase2.sh
 
-if [ -n "${GMAIL_APP_PASSWORD:-}" ]; then
+if [ "${MUTE_EMAILS:-1}" = "0" ] && [ -n "${GMAIL_APP_PASSWORD:-}" ]; then
   bench --site "$SITE" set-config mute_emails 0
 else
   bench --site "$SITE" set-config mute_emails 1

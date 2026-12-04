@@ -55,6 +55,12 @@ def get_columns():
 			"width": 150,
 		},
 		{
+			"label": "Giá vốn COGS (VNĐ)",
+			"fieldname": "cogs",
+			"fieldtype": "Currency",
+			"width": 145,
+		},
+		{
 			"label": "Tổng giờ công (h)",
 			"fieldname": "total_hours",
 			"fieldtype": "Float",
@@ -101,6 +107,26 @@ def get_data(filters):
 	)
 	rev_by_cust = {_normalize_customer_key(r.customer): (r.customer, flt(r.revenue)) for r in si_rows}
 
+	# 1b. Giá vốn COGS theo khách hàng (qty âm ở hóa đơn trả hàng tự trừ ngược giá vốn)
+	cogs_rows = frappe.db.sql(
+		"""
+		SELECT si.customer,
+		       SUM(sii.qty * COALESCE(NULLIF(sii.incoming_rate, 0), NULLIF(it.valuation_rate, 0), sii.rate * 0.73)) AS cogs
+		FROM `tabSales Invoice Item` sii
+		INNER JOIN `tabSales Invoice` si ON si.name = sii.parent
+		LEFT JOIN `tabItem` it ON it.name = sii.item_code
+		WHERE si.docstatus = 1
+		  AND si.posting_date BETWEEN %(from_date)s AND %(to_date)s
+		GROUP BY si.customer
+		""",
+		{"from_date": from_date, "to_date": to_date},
+		as_dict=True,
+	)
+	cogs_by_cust = {}
+	for r in cogs_rows:
+		k = _normalize_customer_key(r.customer)
+		cogs_by_cust[k] = cogs_by_cust.get(k, 0.0) + flt(r.cogs)
+
 	# 2. Tổng hợp giờ công & Chi phí ABC từ Timesheet + Timesheet Detail (docstatus=1) theo khách hàng
 	ts_rows = frappe.db.sql(
 		"""
@@ -144,7 +170,8 @@ def get_data(filters):
 	deals = frappe.db.sql(
 		f"""
 		SELECT name, organization_name, erpnext_customer, status, deal_owner,
-		       COALESCE(NULLIF(expected_deal_value, 0), annual_revenue, 0) AS deal_value
+		       COALESCE(NULLIF(deal_value, 0), NULLIF(expected_deal_value, 0), annual_revenue, 0) AS deal_value,
+		       COALESCE(custom_total_abc_cost, 0) AS deal_abc_cost
 		FROM `tabCRM Deal`
 		WHERE {' AND '.join(deal_conds)}
 		ORDER BY modified DESC
@@ -169,10 +196,12 @@ def get_data(filters):
 
 		# Doanh thu thực từ Sales Invoice (ưu tiên nếu khách chưa được cộng), fallback sang giá trị Deal nếu Hoàn tất
 		revenue = 0.0
+		cogs = 0.0
 		hours = 0.0
 		abc_cost = 0.0
 		if ckey in rev_by_cust and ckey not in matched_cust_keys:
 			revenue = rev_by_cust[ckey][1]
+			cogs = cogs_by_cust.get(ckey, 0.0)
 		if ckey in abc_by_cust and ckey not in matched_cust_keys:
 			hours = abc_by_cust[ckey]["hours"]
 			abc_cost = abc_by_cust[ckey]["cost"]
@@ -185,15 +214,21 @@ def get_data(filters):
 			continue
 		if revenue <= 0 and d.status == "Hoàn tất":
 			revenue = flt(d.deal_value)
+			cogs = round(revenue * 0.73)
+			if abc_cost <= 0:
+				abc_cost = flt(d.deal_abc_cost)
+		if cogs <= 0 and revenue > 0:
+			cogs = round(revenue * 0.73)
 
-		net_profit = revenue - abc_cost
-		margin = (net_profit / revenue * 100.0) if revenue > 0 else (-100.0 if abc_cost > 0 else 0.0)
+		net_profit = revenue - cogs - abc_cost
+		margin = (net_profit / revenue * 100.0) if revenue > 0 else (-100.0 if (cogs + abc_cost) > 0 else 0.0)
 
 		rows.append({
 			"deal_or_customer": f"{d.name} – {d.organization_name or raw_cust}",
 			"deal_status": d.status or "",
 			"deal_owner": user_names.get(d.deal_owner, d.deal_owner or "Chưa phân công"),
 			"revenue": revenue,
+			"cogs": cogs,
 			"total_hours": round(hours, 2),
 			"abc_cost": abc_cost,
 			"net_profit": net_profit,
@@ -208,15 +243,19 @@ def get_data(filters):
 				continue
 			cust_label = rev_by_cust[ckey][0] if ckey in rev_by_cust else abc_by_cust[ckey]["customer"]
 			revenue = rev_by_cust[ckey][1] if ckey in rev_by_cust else 0.0
+			cogs = cogs_by_cust.get(ckey, 0.0) if ckey in rev_by_cust else 0.0
+			if cogs <= 0 and revenue > 0:
+				cogs = round(revenue * 0.73)
 			hours = abc_by_cust[ckey]["hours"] if ckey in abc_by_cust else 0.0
 			abc_cost = abc_by_cust[ckey]["cost"] if ckey in abc_by_cust else 0.0
-			net_profit = revenue - abc_cost
-			margin = (net_profit / revenue * 100.0) if revenue > 0 else (-100.0 if abc_cost > 0 else 0.0)
+			net_profit = revenue - cogs - abc_cost
+			margin = (net_profit / revenue * 100.0) if revenue > 0 else (-100.0 if (cogs + abc_cost) > 0 else 0.0)
 			rows.append({
 				"deal_or_customer": f"[Hóa đơn / KH] {cust_label}",
 				"deal_status": "Hoàn tất" if revenue > 0 else "Chăm sóc / ABC",
 				"deal_owner": "Đội Bán Hàng ĐMX",
 				"revenue": revenue,
+				"cogs": cogs,
 				"total_hours": round(hours, 2),
 				"abc_cost": abc_cost,
 				"net_profit": net_profit,
@@ -256,12 +295,14 @@ def get_chart(data):
 
 def get_summary(data):
 	total_rev = sum(flt(r["revenue"]) for r in data)
+	total_cogs = sum(flt(r["cogs"]) for r in data)
 	total_abc = sum(flt(r["abc_cost"]) for r in data)
-	total_net = total_rev - total_abc
+	total_net = total_rev - total_cogs - total_abc
 	avg_margin = (total_net / total_rev * 100.0) if total_rev > 0 else 0.0
 	return [
 		{"label": "Tổng Doanh thu", "value": total_rev, "datatype": "Currency", "indicator": "Blue"},
+		{"label": "Tổng Giá vốn COGS", "value": total_cogs, "datatype": "Currency", "indicator": "Red"},
 		{"label": "Tổng Chi phí ABC", "value": total_abc, "datatype": "Currency", "indicator": "Orange"},
-		{"label": "Lợi nhuận thực sau ABC", "value": total_net, "datatype": "Currency", "indicator": "Green"},
+		{"label": "Lợi nhuận thực sau COGS & ABC", "value": total_net, "datatype": "Currency", "indicator": "Green"},
 		{"label": "Biên lợi nhuận ròng (%)", "value": round(avg_margin, 2), "datatype": "Percent", "indicator": "Green"},
 	]

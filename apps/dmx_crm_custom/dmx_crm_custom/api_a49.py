@@ -10,7 +10,7 @@ Backend API & Automation cho Tiêu chí A4.9.1 và A4.10 (Nhóm 12 – Điện M
 import re
 
 import frappe
-from frappe.utils import add_days, add_months, date_diff, getdate, now_datetime, nowdate
+from frappe.utils import add_days, add_months, date_diff, flt, getdate, now_datetime, nowdate
 
 
 SALES_TEAM_OWNERS = [
@@ -23,7 +23,10 @@ SALES_TEAM_OWNERS = [
 
 
 def _normalize_phone(phone):
-	return re.sub(r"\D+", "", (phone or "").strip())
+	digits = re.sub(r"\D+", "", (phone or "").strip())
+	if digits.startswith("84") and len(digits) == 11:
+		digits = "0" + digits[2:]
+	return digits
 
 
 def pick_deal_owner(index=0):
@@ -179,11 +182,25 @@ def get_urgent_social_interactions(deal_name="", customer="", organization_name=
 # A4.10: doc_events Sales Invoice on_submit -> tạo DMX Customer Appliance
 # ------------------------------------------------------------------
 def on_sales_invoice_submit(doc, method=None):
+	# Hóa đơn trả hàng: thu hồi thiết bị của hóa đơn gốc, KHÔNG sinh bảo hành mới
+	if int(doc.get("is_return") or 0) == 1:
+		if doc.get("return_against"):
+			returned = [i.item_code for i in doc.items or []]
+			for name in frappe.get_all("DMX Customer Appliance",
+					filters={"sales_invoice": doc.return_against, "item_code": ["in", returned]}, pluck="name"):
+				frappe.db.set_value("DMX Customer Appliance", name, {
+					"reminder_status": "Đã thu hồi / Đổi trả",
+					"notes": f"Thu hồi theo hóa đơn trả hàng {doc.name}.",
+				})
+		return []
+
 	created = []
 	cust_phone = frappe.db.get_value("Customer", doc.customer, "mobile_no") or ""
 	cust_email = frappe.db.get_value("Customer", doc.customer, "email_id") or ""
 
 	for item in doc.items or []:
+		if flt(item.qty) <= 0:
+			continue
 		cycle_days, cycle_label = _detect_maintenance_cycle(item.item_code, item.item_name)
 		if not cycle_days:
 			continue
@@ -226,7 +243,7 @@ def sync_existing_invoices_to_appliances():
 	"""Quét toàn bộ Sales Invoice đã submit (gồm 10 hóa đơn mốc 90/180 ngày) để tạo DMX Customer Appliance."""
 	invoices = frappe.get_all(
 		"Sales Invoice",
-		filters={"docstatus": 1},
+		filters={"docstatus": 1, "is_return": 0},
 		pluck="name",
 		order_by="posting_date asc",
 	)
@@ -293,10 +310,20 @@ def run_maintenance_reminder_job(reference_date=None, send_real_email=False):
 		deal.deal_owner = deal_owner
 		deal.status = "Tiếp nhận nhu cầu" if frappe.db.exists("CRM Deal Status", "Tiếp nhận nhu cầu") else "Qualification"
 		deal.currency = "VND"
-		if frappe.db.exists("CRM Territory", "TP. Hồ Chí Minh"):
-			deal.territory = "TP. Hồ Chí Minh"
+		deal.source = "Hotline DMX" if frappe.db.exists("CRM Lead Source", "Hotline DMX") else "Tổng đài 1800.1061"
+		if frappe.db.exists("CRM Territory", "Miền Nam"):
+			deal.territory = "Miền Nam"
 		deal.annual_revenue = expected_val
+		deal.deal_value = expected_val
 		deal.expected_deal_value = expected_val
+		for fn, val in (
+			("custom_sales_team", "Đội CSKH & Bảo hành"), ("custom_marketing_cost", 0),
+			("custom_sales_consult_cost", 80000), ("custom_install_warranty_cost", 160000),
+			("custom_total_abc_cost", 240000), ("custom_estimated_clv", expected_val * 4),
+			("custom_net_profit", round(expected_val * 0.5 - 240000)),
+		):
+			if deal.meta.has_field(fn):
+				deal.set(fn, val)
 		deal.expected_closure_date = add_days(ref_date, 7)
 		deal.append("contacts", {
 			"contact": contact_name,
@@ -394,22 +421,25 @@ def dmx_check_warranty(phone=None):
 	"""
 	phone = phone or frappe.form_dict.get("phone") or ""
 	norm = _normalize_phone(phone)
-	if not norm:
-		return {"status": "error", "message": "Vui lòng cung cấp tham số số điện thoại (phone)."}
+	if len(norm) != 10 or not norm.startswith("0"):
+		return {"status": "error", "message": "Vui lòng nhập số điện thoại hợp lệ gồm 10 chữ số (bắt đầu bằng 0)."}
 
-	all_apps = frappe.get_all(
-		"DMX Customer Appliance",
-		fields=[
-			"name", "customer", "customer_phone", "item_code", "item_name",
-			"sales_invoice", "purchase_date", "maintenance_cycle",
-			"next_due_date", "warranty_expiry_date", "reminder_status", "coupon_code",
-		],
-		order_by="next_due_date asc",
+	# So khớp chính xác theo 10 số (bỏ ký tự phân cách, chấp nhận dạng +84) ngay trong SQL, không tải cả bảng
+	all_apps = frappe.db.sql(
+		"""
+		SELECT name, customer, customer_phone, item_code, item_name, sales_invoice, purchase_date,
+		       maintenance_cycle, next_due_date, warranty_expiry_date, reminder_status, coupon_code
+		FROM `tabDMX Customer Appliance`
+		WHERE REGEXP_REPLACE(IFNULL(customer_phone, ''), '[^0-9]', '') IN (%(n0)s, %(n84)s)
+		ORDER BY next_due_date ASC
+		""",
+		{"n0": norm, "n84": "84" + norm[1:]},
+		as_dict=True,
 	)
 	matched = []
 	today = getdate(nowdate())
 	for a in all_apps:
-		if _normalize_phone(a.customer_phone) == norm or norm in _normalize_phone(a.customer_phone):
+		if _normalize_phone(a.customer_phone) == norm:
 			days_left = date_diff(getdate(a.next_due_date), today) if a.next_due_date else None
 			warranty_ok = bool(a.warranty_expiry_date and getdate(a.warranty_expiry_date) >= today)
 			matched.append({
@@ -538,50 +568,8 @@ def seed_a49_a410_demo_data():
 
 	# Tạo Server Script API `/api/method/dmx_check_warranty` (gọi cùng logic tra cứu thiết bị)
 	ss_name = "DMX Check Warranty API"
-	ss_code = """# Server Script API: dmx_check_warranty (A4.10)
-phone = (frappe.form_dict.get("phone") or "").strip()
-digits = "".join(ch for ch in phone if ch.isdigit())
-if not digits:
-    frappe.response["message"] = {"status": "error", "message": "Vui lòng truyền tham số phone."}
-else:
-    rows = frappe.get_all(
-        "DMX Customer Appliance",
-        fields=[
-            "name", "customer", "customer_phone", "item_code", "item_name",
-            "sales_invoice", "purchase_date", "maintenance_cycle",
-            "next_due_date", "warranty_expiry_date", "reminder_status", "coupon_code"
-        ],
-        order_by="next_due_date asc",
-    )
-    today = frappe.utils.getdate(frappe.utils.nowdate())
-    matched = []
-    for a in rows:
-        p = "".join(ch for ch in (a.customer_phone or "") if ch.isdigit())
-        if p and (p == digits or digits in p):
-            days_left = frappe.utils.date_diff(frappe.utils.getdate(a.next_due_date), today) if a.next_due_date else None
-            w_ok = bool(a.warranty_expiry_date and frappe.utils.getdate(a.warranty_expiry_date) >= today)
-            matched.append({
-                "appliance_id": a.name,
-                "customer": a.customer,
-                "phone": a.customer_phone,
-                "item_code": a.item_code,
-                "item_name": a.item_name,
-                "sales_invoice": a.sales_invoice,
-                "purchase_date": str(a.purchase_date),
-                "maintenance_cycle": a.maintenance_cycle,
-                "next_due_date": str(a.next_due_date),
-                "days_until_maintenance": days_left,
-                "warranty_expiry_date": str(a.warranty_expiry_date),
-                "warranty_status": "Còn bảo hành" if w_ok else "Hết bảo hành",
-                "reminder_status": a.reminder_status,
-                "coupon_code": a.coupon_code or "",
-            })
-    frappe.response["message"] = {
-        "status": "success",
-        "phone": phone,
-        "total_appliances": len(matched),
-        "appliances": matched,
-    }
+	ss_code = """# Server Script API: dmx_check_warranty (A4.10) - dùng chung logic đã siết bảo mật với api_a49.dmx_check_warranty
+frappe.response["message"] = frappe.call("dmx_crm_custom.api_a49.dmx_check_warranty", phone=frappe.form_dict.get("phone"))
 """
 	if frappe.db.exists("Server Script", ss_name):
 		ss = frappe.get_doc("Server Script", ss_name)

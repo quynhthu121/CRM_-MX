@@ -224,34 +224,31 @@ def get_filter_options():
 @frappe.whitelist()
 def get_orders(search=None, store=None, date_range=None, service_type=None, batch_status=None,
 			   page_length=20, start=0):
-	"""Danh sách đơn điều phối kèm các đợt phục vụ, có lọc & phân trang."""
+	"""Danh sách đơn điều phối kèm các đợt phục vụ, có lọc & phân trang (lọc bằng SQL, chỉ nạp doc của trang hiện tại)."""
 	_check()
-	filters, or_filters = {}, None
+	conds, params = ["1=1"], {}
 	if store:
-		filters["store"] = store
+		conds.append("o.store = %(store)s")
+		params["store"] = store
 	if search:
-		like = f"%{search.strip()}%"
-		or_filters = [["order_code", "like", like], ["customer_name", "like", like], ["phone", "like", like]]
-	names = frappe.get_all(ORDER, filters=filters, or_filters=or_filters, pluck="name", order_by="order_code desc")
+		conds.append("(o.order_code LIKE %(q)s OR o.customer_name LIKE %(q)s OR o.phone LIKE %(q)s)")
+		params["q"] = f"%{search.strip()}%"
+	if service_type:
+		conds.append("EXISTS (SELECT 1 FROM `tabDMX Service Batch` b WHERE b.parent = o.name AND b.batch_type = %(st)s)")
+		params["st"] = service_type
+	if batch_status:
+		conds.append("EXISTS (SELECT 1 FROM `tabDMX Service Batch` b WHERE b.parent = o.name AND b.batch_status = %(bs)s)")
+		params["bs"] = batch_status
+	if date_range == "7 ngày tới":
+		conds.append("o.nearest_at IS NOT NULL AND DATE(o.nearest_at) BETWEEN %(d0)s AND %(d1)s")
+		params["d0"], params["d1"] = getdate(nowdate()), getdate(add_days(nowdate(), 7))
+	names = frappe.db.sql_list(
+		f"SELECT o.name FROM `tab{ORDER}` o WHERE {' AND '.join(conds)} ORDER BY o.order_code DESC", params
+	)
 
-	today = getdate(nowdate())
-	result = []
-	for n in names:
-		doc = frappe.get_doc(ORDER, n)
-		if service_type and not any(b.batch_type == service_type for b in doc.batches):
-			continue
-		if batch_status and not any(b.batch_status == batch_status for b in doc.batches):
-			continue
-		if date_range == "7 ngày tới":
-			t = _dt(doc.nearest_at)
-			if not t or not (today <= t.date() <= getdate(add_days(today, 7))):
-				continue
-		result.append(doc)
-
-	total = len(result)
+	total = len(names)
 	start, page_length = cint(start), cint(page_length) or 20
-	return {"total": total, "rows": [_serialize(d) for d in result[start:start + page_length]]}
-
+	return {"total": total, "rows": [_serialize(frappe.get_doc(ORDER, n)) for n in names[start:start + page_length]]}
 
 @frappe.whitelist()
 def get_order(name):
