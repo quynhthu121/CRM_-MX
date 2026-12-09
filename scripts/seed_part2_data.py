@@ -39,15 +39,19 @@ OWNER_TEAM = {
     "sales02@dmx.vn": "Đội Kinh doanh Online",
     "sales03@dmx.vn": "Đội Kinh doanh Cửa hàng",
     "sales04@dmx.vn": "Đội Kinh doanh Cửa hàng",
-    "manager.sales@dmx.vn": "Đội Kinh doanh Cửa hàng",
-    "cskh01@dmx.vn": "Đội CSKH & Bảo hành",
+    "24521756@gm.uit.edu.vn": "Đội Kinh doanh Online",
+    "24521415@gm.uit.edu.vn": "Đội Kinh doanh Online",
+    "24521724@gm.uit.edu.vn": "Đội Kinh doanh Cửa hàng",
+    "24520449@gm.uit.edu.vn": "Đội Kinh doanh Cửa hàng",
     "cskh02@dmx.vn": "Đội CSKH & Bảo hành",
-    "marketing01@dmx.vn": "Đội Marketing",
 }
-ONLINE_OWNERS = ["sales01@dmx.vn", "sales02@dmx.vn"]
-STORE_OWNERS = ["sales03@dmx.vn", "sales04@dmx.vn", "manager.sales@dmx.vn"]
-ALL_SALES_OWNERS = ["sales01@dmx.vn", "sales02@dmx.vn", "sales03@dmx.vn", "sales04@dmx.vn",
-                    "manager.sales@dmx.vn", "cskh01@dmx.vn", "cskh02@dmx.vn"]
+ONLINE_OWNERS = ["sales01@dmx.vn", "sales02@dmx.vn", "24521756@gm.uit.edu.vn", "24521415@gm.uit.edu.vn"]
+STORE_OWNERS = ["sales03@dmx.vn", "sales04@dmx.vn", "24521724@gm.uit.edu.vn", "24520449@gm.uit.edu.vn"]
+ALL_SALES_OWNERS = [
+    "sales01@dmx.vn", "sales02@dmx.vn", "sales03@dmx.vn", "sales04@dmx.vn",
+    "24521756@gm.uit.edu.vn", "24521415@gm.uit.edu.vn",
+    "24521724@gm.uit.edu.vn", "24520449@gm.uit.edu.vn", "cskh02@dmx.vn",
+]
 
 # Chuẩn hóa nguồn kênh về 6 nguồn chính (A4.2.1 & A4.8)
 SOURCE_MAP = {

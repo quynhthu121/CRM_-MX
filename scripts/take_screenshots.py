@@ -193,7 +193,7 @@ def main():
             page.click("button:has-text('Mở rộng tất cả'), button:has-text('Expand All')")
             time.sleep(3)
             e1 = s.shot(clip_h=620)
-            s.go("/app/sales-person/" + quote("Nguyễn Ngô Gia Hân"))
+            s.go("/app/sales-person/" + quote("Ngô Gia Hân"))
             page.evaluate("document.querySelector(\"[data-fieldname='targets']\").scrollIntoView({block: 'center'})")
             time.sleep(1.5)
             e2 = s.shot(clip_h=760)

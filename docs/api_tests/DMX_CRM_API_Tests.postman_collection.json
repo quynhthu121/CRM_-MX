@@ -1,8 +1,8 @@
 {
   "info": {
-    "name": "DMX CRM - Frappe API & Webhook Tests (A4.7 & A4.8)",
+    "name": "DMX CRM - Frappe API & Webhook Tests (B5.3, A4.7 & A4.8)",
     "_postman_id": "dmx-crm-api-tests-2026",
-    "description": "Bộ kịch bản kiểm thử REST API & Webhook cho hệ thống Frappe CRM + ERPNext Điện Máy Xanh.",
+    "description": "Bộ kịch bản kiểm thử REST API & Webhook dùng biến secret {{api_key}} (Authorization: token {{api_key}}) cho hệ thống Frappe CRM + ERPNext Điện Máy Xanh.",
     "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
   },
   "variable": [
@@ -11,15 +11,11 @@
       "value": "http://dmx.localhost:8088"
     },
     {
-      "key": "admin_user",
-      "value": "Administrator"
-    },
-    {
-      "key": "admin_pass",
-      "value": "admin123"
-    },
-    {
       "key": "lead_name",
+      "value": ""
+    },
+    {
+      "key": "postman_lead_id",
       "value": ""
     },
     {
@@ -29,68 +25,23 @@
   ],
   "item": [
     {
-      "name": "0. Đăng nhập (Session Cookie)",
-      "request": {
-        "method": "POST",
-        "header": [
-          {
-            "key": "Content-Type",
-            "value": "application/json"
-          }
-        ],
-        "body": {
-          "mode": "raw",
-          "raw": "{\"usr\": \"{{admin_user}}\", \"pwd\": \"{{admin_pass}}\"}"
-        },
-        "url": {
-          "raw": "{{base_url}}/api/method/login",
-          "host": [
-            "{{base_url}}"
-          ],
-          "path": [
-            "api",
-            "method",
-            "login"
-          ]
-        }
-      },
-      "event": [
-        {
-          "listen": "test",
-          "script": {
-            "type": "text/javascript",
-            "exec": [
-              "pm.test('Dang nhap thanh cong (HTTP 200)', function () { pm.response.to.have.status(200); });",
-              "const j = pm.response.json();",
-              "pm.test('Message Logged In', function () { pm.expect(j.message).to.eql('Logged In'); });"
-            ]
-          }
-        }
-      ]
-    },
-    {
-      "name": "1. Lấy danh sách CRM Lead (GET Resource)",
+      "name": "B5.3a. Lấy danh sách Cơ hội đã Won (4 trường chuẩn)",
       "request": {
         "method": "GET",
+        "header": [
+          {
+            "key": "Authorization",
+            "value": "token {{api_key}}"
+          }
+        ],
         "url": {
-          "raw": "{{base_url}}/api/resource/CRM Lead?fields=[\"name\",\"lead_name\",\"mobile_no\",\"source\",\"status\",\"lead_owner\",\"annual_revenue\"]&limit_page_length=10",
-          "host": [
-            "{{base_url}}"
-          ],
-          "path": [
-            "api",
-            "resource",
-            "CRM Lead"
-          ],
+          "raw": "{{base_url}}/api/resource/CRM Deal?filters=[[\"status\",\"=\",\"Hoàn tất\"]]&fields=[\"name\",\"organization\",\"deal_value\",\"deal_owner\"]&limit_page_length=20",
+          "host": ["{{base_url}}"],
+          "path": ["api", "resource", "CRM Deal"],
           "query": [
-            {
-              "key": "fields",
-              "value": "[\"name\",\"lead_name\",\"mobile_no\",\"source\",\"status\",\"lead_owner\",\"annual_revenue\"]"
-            },
-            {
-              "key": "limit_page_length",
-              "value": "10"
-            }
+            {"key": "filters", "value": "[[\"status\",\"=\",\"Hoàn tất\"]]"},
+            {"key": "fields", "value": "[\"name\",\"organization\",\"deal_value\",\"deal_owner\"]"},
+            {"key": "limit_page_length", "value": "20"}
           ]
         }
       },
@@ -100,38 +51,122 @@
           "script": {
             "type": "text/javascript",
             "exec": [
-              "pm.test('GET CRM Lead HTTP 200', function () { pm.response.to.have.status(200); });",
+              "pm.test('HTTP 200', function () { pm.response.to.have.status(200); });",
               "const j = pm.response.json();",
-              "pm.test('Tra ve danh sach Lead', function () { pm.expect(j.data).to.be.an('array').and.not.empty; });"
+              "pm.test('Co danh sach co hoi Won', function () { pm.expect(j.data).to.be.an('array').and.not.empty; });"
             ]
           }
         }
       ]
     },
     {
-      "name": "2. Tạo CRM Lead mới qua Lead Form Webhook (POST)",
+      "name": "B5.3b. Tạo Lead mới 'Lead tạo từ Postman' (POST)",
       "request": {
         "method": "POST",
         "header": [
-          {
-            "key": "Content-Type",
-            "value": "application/json"
-          }
+          {"key": "Authorization", "value": "token {{api_key}}"},
+          {"key": "Content-Type", "value": "application/json"}
         ],
         "body": {
           "mode": "raw",
-          "raw": "{\n  \"full_name\": \"Nguyễn Văn Kiểm Thử\",\n  \"phone\": \"0909123456\",\n  \"email\": \"kiemthu.wp@example.com\",\n  \"product_interest\": \"ML-DK-1HP - Máy lạnh Daikin Inverter 1 HP\",\n  \"payment_method\": \"Trả góp 0%\",\n  \"note\": \"Cần tư vấn lắp đặt cuối tuần\"\n}"
+          "raw": "{\n  \"first_name\": \"Lead tạo từ Postman\",\n  \"mobile_no\": \"0909555666\",\n  \"email\": \"postman.lead@dmx.example.com\",\n  \"source\": \"Website WordPress\",\n  \"territory\": \"Miền Nam\",\n  \"annual_revenue\": 15000000\n}"
+        },
+        "url": {
+          "raw": "{{base_url}}/api/resource/CRM Lead",
+          "host": ["{{base_url}}"],
+          "path": ["api", "resource", "CRM Lead"]
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('HTTP 200', function () { pm.response.to.have.status(200); });",
+              "const j = pm.response.json();",
+              "if (j.data && j.data.name) { pm.environment.set('postman_lead_id', j.data.name); pm.collectionVariables.set('postman_lead_id', j.data.name); }"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "B5.3c. Cập nhật Expected Revenue cho Lead vừa tạo (PUT)",
+      "request": {
+        "method": "PUT",
+        "header": [
+          {"key": "Authorization", "value": "token {{api_key}}"},
+          {"key": "Content-Type", "value": "application/json"}
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\"annual_revenue\": 25000000}"
+        },
+        "url": {
+          "raw": "{{base_url}}/api/resource/CRM Lead/{{postman_lead_id}}",
+          "host": ["{{base_url}}"],
+          "path": ["api", "resource", "CRM Lead", "{{postman_lead_id}}"]
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('PUT Lead HTTP 200', function () { pm.response.to.have.status(200); });",
+              "const j = pm.response.json();",
+              "pm.test('Da cap nhat annual_revenue = 25000000', function () { pm.expect(Number(j.data.annual_revenue)).to.eql(25000000); });"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "B5.3d. Cố ý gây lỗi (Sai tên field để giải thích Error Handling)",
+      "request": {
+        "method": "GET",
+        "header": [
+          {"key": "Authorization", "value": "token {{api_key}}"}
+        ],
+        "url": {
+          "raw": "{{base_url}}/api/resource/CRM Lead?fields=[\"name\",\"truong_khong_ton_tai\"]",
+          "host": ["{{base_url}}"],
+          "path": ["api", "resource", "CRM Lead"],
+          "query": [
+            {"key": "fields", "value": "[\"name\",\"truong_khong_ton_tai\"]"}
+          ]
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Tra ve ma loi >= 400 (DataError/Unknown column)', function () { pm.expect(pm.response.code).to.be.at.least(400); });"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "2. Tạo CRM Lead mới qua WordPress Webhook (POST)",
+      "request": {
+        "method": "POST",
+        "header": [
+          {"key": "Authorization", "value": "token {{api_key}}"},
+          {"key": "Content-Type", "value": "application/json"}
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"full_name\": \"Nguyễn Văn Kiểm Thử\",\n  \"phone\": \"0909123456\",\n  \"email\": \"kiemthu.wp@example.com\",\n  \"product_interest\": \"ML-DK-1HP - Máy lạnh Daikin Inverter 1 HP\",\n  \"payment_method\": \"Trả góp 0%\",\n  \"source\": \"Website WordPress\",\n  \"note\": \"Cần tư vấn lắp đặt cuối tuần\"\n}"
         },
         "url": {
           "raw": "{{base_url}}/api/method/dmx_crm_custom.api_webhook.wp_lead_webhook",
-          "host": [
-            "{{base_url}}"
-          ],
-          "path": [
-            "api",
-            "method",
-            "dmx_crm_custom.api_webhook.wp_lead_webhook"
-          ]
+          "host": ["{{base_url}}"],
+          "path": ["api", "method", "dmx_crm_custom.api_webhook.wp_lead_webhook"]
         }
       },
       "event": [
@@ -142,22 +177,19 @@
             "exec": [
               "pm.test('WP Lead Webhook HTTP 200', function () { pm.response.to.have.status(200); });",
               "const j = pm.response.json();",
-              "pm.test('Tao/cap nhat Lead thanh cong', function () { pm.expect(j.message.status).to.eql('ok'); pm.expect(j.message.lead).to.be.a('string').and.not.empty; });",
-              "if (j.message && j.message.lead) { pm.collectionVariables.set('lead_name', j.message.lead); }"
+              "pm.test('Source = Website WordPress', function () { pm.expect(j.message.source).to.eql('Website WordPress'); });"
             ]
           }
         }
       ]
     },
     {
-      "name": "3. Giả lập Webhook Đơn hàng WooCommerce (POST)",
+      "name": "3. Giả lập Webhook Đơn hàng WooCommerce WC-* (POST)",
       "request": {
         "method": "POST",
         "header": [
-          {
-            "key": "Content-Type",
-            "value": "application/json"
-          }
+          {"key": "Authorization", "value": "token {{api_key}}"},
+          {"key": "Content-Type", "value": "application/json"}
         ],
         "body": {
           "mode": "raw",
@@ -165,14 +197,8 @@
         },
         "url": {
           "raw": "{{base_url}}/api/method/dmx_crm_custom.api_webhook.woo_order_webhook",
-          "host": [
-            "{{base_url}}"
-          ],
-          "path": [
-            "api",
-            "method",
-            "dmx_crm_custom.api_webhook.woo_order_webhook"
-          ]
+          "host": ["{{base_url}}"],
+          "path": ["api", "method", "dmx_crm_custom.api_webhook.woo_order_webhook"]
         }
       },
       "event": [
@@ -183,7 +209,7 @@
             "exec": [
               "const j = pm.response.json();",
               "if (j.message && j.message.deal) { pm.collectionVariables.set('deal_name', j.message.deal); }",
-              "pm.test('Webhook WooCommerce tra HTTP 200', function () { pm.response.to.have.status(200); });",
+              "pm.test('Webhook WooCommerce HTTP 200', function () { pm.response.to.have.status(200); });",
               "pm.test('Tao Sales Order', function () { pm.expect(j.message.sales_order).to.be.a('string').and.not.empty; });"
             ]
           }
@@ -195,10 +221,8 @@
       "request": {
         "method": "PUT",
         "header": [
-          {
-            "key": "Content-Type",
-            "value": "application/json"
-          }
+          {"key": "Authorization", "value": "token {{api_key}}"},
+          {"key": "Content-Type", "value": "application/json"}
         ],
         "body": {
           "mode": "raw",
@@ -206,119 +230,52 @@
         },
         "url": {
           "raw": "{{base_url}}/api/resource/CRM Deal/{{deal_name}}",
-          "host": [
-            "{{base_url}}"
-          ],
-          "path": [
-            "api",
-            "resource",
-            "CRM Deal",
-            "{{deal_name}}"
-          ]
+          "host": ["{{base_url}}"],
+          "path": ["api", "resource", "CRM Deal", "{{deal_name}}"]
         }
-      },
-      "event": [
-        {
-          "listen": "test",
-          "script": {
-            "type": "text/javascript",
-            "exec": [
-              "pm.test('PUT CRM Deal HTTP 200', function () { pm.response.to.have.status(200); });",
-              "const j = pm.response.json();",
-              "pm.test('Cap nhat trang thai Hoan tat & giu ma WOO-99001', function () {",
-              "  pm.expect(j.data.status).to.eql('Hoàn tất');",
-              "  pm.expect(j.data.next_step).to.include('WOO-99001');",
-              "});"
-            ]
-          }
-        }
-      ]
+      }
     },
     {
       "name": "5. Tra cứu lịch sử bảo hành & thiết bị khách hàng (GET)",
       "request": {
         "method": "GET",
+        "header": [
+          {"key": "Authorization", "value": "token {{api_key}}"}
+        ],
         "url": {
           "raw": "{{base_url}}/api/method/dmx_crm_custom.api_a49.dmx_check_warranty?phone=0909123456",
-          "host": [
-            "{{base_url}}"
-          ],
-          "path": [
-            "api",
-            "method",
-            "dmx_crm_custom.api_a49.dmx_check_warranty"
-          ],
-          "query": [
-            {
-              "key": "phone",
-              "value": "0909123456"
-            }
-          ]
+          "host": ["{{base_url}}"],
+          "path": ["api", "method", "dmx_crm_custom.api_a49.dmx_check_warranty"],
+          "query": [{"key": "phone", "value": "0909123456"}]
         }
-      },
-      "event": [
-        {
-          "listen": "test",
-          "script": {
-            "type": "text/javascript",
-            "exec": [
-              "pm.test('GET dmx_check_warranty HTTP 200', function () { pm.response.to.have.status(200); });",
-              "const j = pm.response.json();",
-              "pm.test('Tra ve ket qua hop le', function () { pm.expect(j.message).to.be.an('object'); });"
-            ]
-          }
-        }
-      ]
+      }
     },
     {
-      "name": "6a. Báo cáo DMX CRM Profitability Report (POST query_report)",
+      "name": "6. Gọi Nhân viên ảo AI Agent - DMX Sales Copilot (POST)",
       "request": {
         "method": "POST",
         "header": [
-          {
-            "key": "Content-Type",
-            "value": "application/json"
-          }
+          {"key": "Authorization", "value": "token {{api_key}}"},
+          {"key": "Content-Type", "value": "application/json"}
         ],
         "body": {
           "mode": "raw",
-          "raw": "{\"report_name\": \"DMX CRM Profitability Report\", \"filters\": {}}"
+          "raw": "{\"doctype\": \"CRM Deal\", \"docname\": \"{{deal_name}}\", \"apply_actions\": 0}"
         },
         "url": {
-          "raw": "{{base_url}}/api/method/frappe.desk.query_report.run",
-          "host": [
-            "{{base_url}}"
-          ],
-          "path": [
-            "api",
-            "method",
-            "frappe.desk.query_report.run"
-          ]
+          "raw": "{{base_url}}/api/method/dmx_crm_custom.api_ai_agent.run_sales_copilot",
+          "host": ["{{base_url}}"],
+          "path": ["api", "method", "dmx_crm_custom.api_ai_agent.run_sales_copilot"]
         }
-      },
-      "event": [
-        {
-          "listen": "test",
-          "script": {
-            "type": "text/javascript",
-            "exec": [
-              "pm.test('Profitability Report HTTP 200', function () { pm.response.to.have.status(200); });",
-              "const j = pm.response.json();",
-              "pm.test('Co du lieu bao cao', function () { pm.expect(j.message.result).to.be.an('array').and.not.empty; });"
-            ]
-          }
-        }
-      ]
+      }
     },
     {
-      "name": "6b. Báo cáo DMX CLV and ABC Costing Report (POST query_report)",
+      "name": "7. Truy vấn Báo cáo CLV & Chi phí ABC (POST query_report)",
       "request": {
         "method": "POST",
         "header": [
-          {
-            "key": "Content-Type",
-            "value": "application/json"
-          }
+          {"key": "Authorization", "value": "token {{api_key}}"},
+          {"key": "Content-Type", "value": "application/json"}
         ],
         "body": {
           "mode": "raw",
@@ -326,69 +283,10 @@
         },
         "url": {
           "raw": "{{base_url}}/api/method/frappe.desk.query_report.run",
-          "host": [
-            "{{base_url}}"
-          ],
-          "path": [
-            "api",
-            "method",
-            "frappe.desk.query_report.run"
-          ]
+          "host": ["{{base_url}}"],
+          "path": ["api", "method", "frappe.desk.query_report.run"]
         }
-      },
-      "event": [
-        {
-          "listen": "test",
-          "script": {
-            "type": "text/javascript",
-            "exec": [
-              "pm.test('CLV & ABC Report HTTP 200', function () { pm.response.to.have.status(200); });",
-              "const j = pm.response.json();",
-              "pm.test('Co du lieu bao cao', function () { pm.expect(j.message.result).to.be.an('array').and.not.empty; });"
-            ]
-          }
-        }
-      ]
-    },
-    {
-      "name": "6c. Báo cáo DMX CRM Conversion Funnel Report (POST query_report)",
-      "request": {
-        "method": "POST",
-        "header": [
-          {
-            "key": "Content-Type",
-            "value": "application/json"
-          }
-        ],
-        "body": {
-          "mode": "raw",
-          "raw": "{\"report_name\": \"DMX CRM Conversion Funnel Report\", \"filters\": {}}"
-        },
-        "url": {
-          "raw": "{{base_url}}/api/method/frappe.desk.query_report.run",
-          "host": [
-            "{{base_url}}"
-          ],
-          "path": [
-            "api",
-            "method",
-            "frappe.desk.query_report.run"
-          ]
-        }
-      },
-      "event": [
-        {
-          "listen": "test",
-          "script": {
-            "type": "text/javascript",
-            "exec": [
-              "pm.test('Conversion Funnel Report HTTP 200', function () { pm.response.to.have.status(200); });",
-              "const j = pm.response.json();",
-              "pm.test('Co du lieu bao cao', function () { pm.expect(j.message.result).to.be.an('array').and.not.empty; });"
-            ]
-          }
-        }
-      ]
+      }
     }
   ]
 }

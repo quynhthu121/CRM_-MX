@@ -1,0 +1,211 @@
+{
+ "actions": [],
+ "autoname": "field:rule_name",
+ "creation": "2026-12-09 10:00:00.000000",
+ "doctype": "DocType",
+ "engine": "InnoDB",
+ "field_order": [
+  "rule_name",
+  "target_doctype",
+  "trigger_type",
+  "target_stage",
+  "date_field",
+  "delay_hours",
+  "col_break_rule_1",
+  "enabled",
+  "filter_field",
+  "filter_operator",
+  "filter_value",
+  "last_triggered_at",
+  "trigger_count",
+  "section_pain_point",
+  "pain_point",
+  "section_actions",
+  "actions"
+ ],
+ "fields": [
+  {
+   "fieldname": "rule_name",
+   "fieldtype": "Data",
+   "in_list_view": 1,
+   "label": "Tên quy tắc (Automation Rule)",
+   "reqd": 1,
+   "unique": 1
+  },
+  {
+   "default": "CRM Deal",
+   "fieldname": "target_doctype",
+   "fieldtype": "Select",
+   "in_list_view": 1,
+   "in_standard_filter": 1,
+   "label": "Model áp dụng",
+   "options": "CRM Lead\nCRM Deal",
+   "reqd": 1
+  },
+  {
+   "default": "On create",
+   "fieldname": "trigger_type",
+   "fieldtype": "Select",
+   "in_list_view": 1,
+   "in_standard_filter": 1,
+   "label": "Loại Trigger",
+   "options": "On create\nOn create and edit\nStage is set to\nAfter creation\nAfter last update\nBased on date field\nOn webhook",
+   "reqd": 1
+  },
+  {
+   "depends_on": "eval:doc.trigger_type=='Stage is set to'",
+   "fieldname": "target_stage",
+   "fieldtype": "Data",
+   "label": "Giai đoạn kích hoạt"
+  },
+  {
+   "default": "expected_closure_date",
+   "depends_on": "eval:doc.trigger_type=='Based on date field'",
+   "fieldname": "date_field",
+   "fieldtype": "Data",
+   "label": "Trường ngày theo dõi"
+  },
+  {
+   "default": "24",
+   "depends_on": "eval:['After creation','After last update','Based on date field'].includes(doc.trigger_type)",
+   "fieldname": "delay_hours",
+   "fieldtype": "Int",
+   "label": "Độ trễ (giờ; số âm = trước hạn)"
+  },
+  {
+   "fieldname": "col_break_rule_1",
+   "fieldtype": "Column Break"
+  },
+  {
+   "default": "1",
+   "fieldname": "enabled",
+   "fieldtype": "Check",
+   "in_list_view": 1,
+   "in_standard_filter": 1,
+   "label": "Đang bật"
+  },
+  {
+   "fieldname": "filter_field",
+   "fieldtype": "Data",
+   "label": "Trường điều kiện lọc (Domain Field)"
+  },
+  {
+   "default": "contains",
+   "fieldname": "filter_operator",
+   "fieldtype": "Select",
+   "label": "Toán tử lọc",
+   "options": "contains\nequals\nnot equals\n>=\n<=\nin\nis set"
+  },
+  {
+   "fieldname": "filter_value",
+   "fieldtype": "Data",
+   "label": "Giá trị điều kiện (Domain Value)"
+  },
+  {
+   "fieldname": "last_triggered_at",
+   "fieldtype": "Datetime",
+   "label": "Lần chạy gần nhất",
+   "read_only": 1
+  },
+  {
+   "default": "0",
+   "fieldname": "trigger_count",
+   "fieldtype": "Int",
+   "in_list_view": 1,
+   "label": "Số lần đã kích hoạt",
+   "read_only": 1
+  },
+  {
+   "fieldname": "section_pain_point",
+   "fieldtype": "Section Break",
+   "label": "Nghiệp vụ & Mô tả"
+  },
+  {
+   "fieldname": "pain_point",
+   "fieldtype": "Small Text",
+   "label": "Pain Point giải quyết (B1 / B9)"
+  },
+  {
+   "fieldname": "section_actions",
+   "fieldtype": "Section Break",
+   "label": "Danh sách Hành động (Không dùng Execute Code)"
+  },
+  {
+   "fieldname": "actions",
+   "fieldtype": "Table",
+   "label": "Hành động tự động",
+   "options": "DMX Automation Action",
+   "reqd": 1
+  }
+ ],
+ "index_web_pages_for_search": 1,
+ "links": [],
+ "modified": "2026-12-09 10:00:00.000000",
+ "modified_by": "Administrator",
+ "module": "DMX CRM Custom",
+ "name": "DMX Automation Rule",
+ "owner": "Administrator",
+ "permissions": [
+  {
+   "create": 1,
+   "delete": 1,
+   "export": 1,
+   "read": 1,
+   "report": 1,
+   "role": "System Manager",
+   "share": 1,
+   "write": 1
+  },
+  {
+   "create": 1,
+   "delete": 1,
+   "export": 1,
+   "read": 1,
+   "report": 1,
+   "role": "Sales Manager",
+   "share": 1,
+   "write": 1
+  },
+  {
+   "create": 1,
+   "export": 1,
+   "read": 1,
+   "report": 1,
+   "role": "Sales Master Manager",
+   "write": 1
+  },
+  {
+   "create": 1,
+   "export": 1,
+   "read": 1,
+   "report": 1,
+   "role": "Sales User",
+   "write": 1
+  },
+  {
+   "create": 1,
+   "read": 1,
+   "report": 1,
+   "role": "Support Team",
+   "write": 1
+  },
+  {
+   "create": 1,
+   "read": 1,
+   "report": 1,
+   "role": "Marketing User",
+   "write": 1
+  }
+ ],
+ "search_fields": "target_doctype,trigger_type,filter_field,filter_value",
+ "sort_field": "modified",
+ "sort_order": "DESC",
+ "states": [
+  {
+   "color": "Green",
+   "title": "Đang bật"
+  }
+ ],
+ "title_field": "rule_name",
+ "track_changes": 1
+}

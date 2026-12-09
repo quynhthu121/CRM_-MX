@@ -23,10 +23,10 @@ COMPANY = "Công ty CP Thế Giới Di Động - Điện Máy Xanh"
 ABBR = "DMX"
 
 MEMBERS = [
-    ("admin.dmx@dmx.vn", "Đinh Thị Quỳnh Thư"),
-    ("manager.sales@dmx.vn", "Nguyễn Ngô Gia Hân"),
-    ("cskh01@dmx.vn", "Nguyễn Châu Hoàng Phương"),
-    ("marketing01@dmx.vn", "Thạch Thanh Thủy"),
+    ("24521756@gm.uit.edu.vn", "Thạch Thanh Thủy"),
+    ("24521724@gm.uit.edu.vn", "Đinh Thị Quỳnh Thư"),
+    ("24520449@gm.uit.edu.vn", "Ngô Gia Hân"),
+    ("24521415@gm.uit.edu.vn", "Nguyễn Châu Hoàng Phương"),
 ]
 OWNER_EMAILS = [m[0] for m in MEMBERS]
 

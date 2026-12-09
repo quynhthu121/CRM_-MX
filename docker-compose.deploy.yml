@@ -1,0 +1,44 @@
+# Mở rộng triển khai VPS có HTTPS (Caddy) & n8n dùng chung mạng crm-dmx-net
+# Chạy trên VPS:
+#   docker compose -f docker-compose.yml -f docker-compose.wordpress.yml -f docker-compose.deploy.yml up -d
+services:
+  n8n:
+    image: n8nio/n8n:latest
+    restart: unless-stopped
+    environment:
+      - N8N_HOST=${N8N_DOMAIN:-localhost}
+      - N8N_PORT=5678
+      - N8N_PROTOCOL=https
+      - WEBHOOK_URL=https://${N8N_DOMAIN:-localhost:5678}/
+      - GENERIC_TIMEZONE=Asia/Ho_Chi_Minh
+      - TZ=Asia/Ho_Chi_Minh
+      - CRM_DOMAIN=${CRM_DOMAIN:-dmx.localhost}
+      - FRAPPE_INTERNAL_URL=http://frappe:8000
+    ports:
+      - "5678:5678"
+    volumes:
+      - n8n-data:/home/node/.n8n
+    networks:
+      - crm-dmx-net
+
+  caddy:
+    image: caddy:2-alpine
+    restart: unless-stopped
+    ports:
+      - "80:80"
+      - "443:443"
+    environment:
+      - CRM_DOMAIN=${CRM_DOMAIN:-localhost}
+      - SHOP_DOMAIN=${SHOP_DOMAIN:-shop.localhost}
+      - N8N_DOMAIN=${N8N_DOMAIN:-n8n.localhost}
+    volumes:
+      - ./docker/Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy-data:/data
+      - caddy-config:/config
+    networks:
+      - crm-dmx-net
+
+volumes:
+  n8n-data:
+  caddy-data:
+  caddy-config:

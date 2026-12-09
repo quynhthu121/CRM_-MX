@@ -29,10 +29,10 @@ WH_RECYCLE = f"Kho thu hồi - tái chế - {ABBR}"
 WH_WARRANTY = f"Kho bảo hành - chờ hãng - {ABBR}"
 
 SALES_USERS = ["sales01@dmx.vn", "sales02@dmx.vn", "sales03@dmx.vn", "sales04@dmx.vn"]
-CSKH_USERS = ["cskh01@dmx.vn", "cskh02@dmx.vn"]
-MANAGER_USER = "manager.sales@dmx.vn"
-ADMIN_USER = "admin.dmx@dmx.vn"
-MARKETING_USER = "marketing01@dmx.vn"
+CSKH_USERS = ["24521415@gm.uit.edu.vn", "cskh02@dmx.vn"]
+MANAGER_USER = "24520449@gm.uit.edu.vn"
+ADMIN_USER = "24521724@gm.uit.edu.vn"
+MARKETING_USER = "24521756@gm.uit.edu.vn"
 UIT_USER = "24521756@gm.uit.edu.vn"
 
 OWNER_TEAM = {
@@ -40,12 +40,11 @@ OWNER_TEAM = {
     "sales02@dmx.vn": "Đội Kinh doanh Online",
     "sales03@dmx.vn": "Đội Kinh doanh Cửa hàng",
     "sales04@dmx.vn": "Đội Kinh doanh Cửa hàng",
-    "manager.sales@dmx.vn": "Đội Kinh doanh Cửa hàng",
-    "cskh01@dmx.vn": "Đội CSKH & Bảo hành",
+    "24520449@gm.uit.edu.vn": "Đội Kinh doanh Cửa hàng",
+    "24521415@gm.uit.edu.vn": "Đội Kinh doanh Online",
     "cskh02@dmx.vn": "Đội CSKH & Bảo hành",
-    "marketing01@dmx.vn": "Đội Marketing",
-    "admin.dmx@dmx.vn": "Đội Kinh doanh Cửa hàng",
-    "24521756@gm.uit.edu.vn": "Đội CSKH & Bảo hành",
+    "24521756@gm.uit.edu.vn": "Đội Kinh doanh Online",
+    "24521724@gm.uit.edu.vn": "Đội Kinh doanh Cửa hàng",
 }
 
 MARKER_DOCTYPES = [

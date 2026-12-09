@@ -37,11 +37,12 @@ NEW_STAFF = [
     ("cskh02@dmx.vn", "Võ Thị Mỹ Linh", "Phòng Chăm sóc Khách hàng & Bảo hành", "Nhân viên CSKH & Bảo hành",
      ["Sales User", "Support Team"]),
 ]
-# Nhân viên đã có (Phần 0) -> phòng + đội
+# Nhân viên nhóm (4 thành viên @gm.uit.edu.vn) -> phòng + đội
 EXISTING_PLACEMENT = {
-    "manager.sales@dmx.vn": ("Phòng Kinh doanh Cửa hàng", "Đội Kinh doanh Cửa hàng"),
-    "cskh01@dmx.vn": ("Phòng Chăm sóc Khách hàng & Bảo hành", "Đội CSKH & Bảo hành"),
-    "marketing01@dmx.vn": ("Phòng Marketing", "Đội Marketing"),
+    "24521756@gm.uit.edu.vn": ("Phòng Kinh doanh Online", "Đội Kinh doanh Online"),
+    "24521415@gm.uit.edu.vn": ("Phòng Kinh doanh Online", "Đội Kinh doanh Online"),
+    "24521724@gm.uit.edu.vn": ("Phòng Kinh doanh Cửa hàng", "Đội Kinh doanh Cửa hàng"),
+    "24520449@gm.uit.edu.vn": ("Phòng Kinh doanh Cửa hàng", "Đội Kinh doanh Cửa hàng"),
 }
 LEAD_SOURCES = ["Website WooCommerce", "Lead Form WordPress", "Facebook", "Hotline DMX",
                 "Cửa hàng trực tiếp", "Zalo OA"]

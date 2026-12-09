@@ -13,7 +13,7 @@ from frappe.utils import add_days, nowdate
 SITE = sys.argv[1] if len(sys.argv) > 1 else "dmx.localhost"
 
 ISSUES = [
-    ("[DMX-KN01] Máy lạnh Daikin kêu to sau lắp đặt", "Lỗi lắp đặt", "High", "Open", "cskh01@dmx.vn",
+    ("[DMX-KN01] Máy lạnh Daikin kêu to sau lắp đặt", "Lỗi lắp đặt", "High", "Open", "24521415@gm.uit.edu.vn",
      "Khách phản ánh dàn nóng rung mạnh khi chạy ban đêm, cần kỹ thuật Tận Tâm kiểm tra lại chân đế."),
     ("[DMX-KN02] Giao nhầm model tủ lạnh Panasonic 322L sang 255L", "Giao sai mẫu", "High", "Replied", "24521756@gm.uit.edu.vn",
      "Khách đặt TL-PN-322L nhưng kho giao nhầm mẫu dung tích nhỏ hơn, yêu cầu đổi trả ngay trong ngày."),
@@ -23,7 +23,7 @@ ISSUES = [
      "Kỹ thuật đã kiểm tra ống thoát nước bị gập, xử lý xong và khách xác nhận hoạt động bình thường."),
     ("[DMX-KN05] Yêu cầu đổi trả Tivi QLED 55 inch bị hở sáng góc màn hình", "Lỗi sản phẩm", "High", "Open", "24521756@gm.uit.edu.vn",
      "Đã tiếp nhận ảnh chụp hiện trạng, chuyển đội bảo hành thẩm định đổi mới trong 48h theo SLA."),
-    ("[DMX-KN06] Giao thiếu bộ phụ kiện ống đồng đi kèm máy lạnh", "Giao sai mẫu", "Medium", "Closed", "cskh01@dmx.vn",
+    ("[DMX-KN06] Giao thiếu bộ phụ kiện ống đồng đi kèm máy lạnh", "Giao sai mẫu", "Medium", "Closed", "24521415@gm.uit.edu.vn",
      "Đã giao bổ sung đầy đủ vật tư tiêu chuẩn trong ngày, khách hài lòng."),
 ]
 
@@ -63,7 +63,7 @@ def main():
                 "opening_date": add_days(nowdate(), -(idx + 1)),
             })
             doc.insert(ignore_permissions=True)
-            frappe.db.set_value("Issue", doc.name, "owner", owner)
+            # Giữ owner (Created by) = Administrator để không làm lẫn dữ liệu cá nhân C6 của sinh viên
             added_issues += 1
 
         added_wc = 0

@@ -3,12 +3,12 @@
 Hệ thống **Frappe CRM + ERPNext v15** đã được cấu hình sẵn cho doanh nghiệp **Điện Máy Xanh** theo tiêu chí **A4.2.1** (tiền tệ VND, múi giờ, ngôn ngữ, người dùng & phân quyền, avatar, email, sales team, pipeline/lead, nguyên nhân thất bại, mẫu báo giá/hóa đơn).
 Toàn bộ dữ liệu nằm trong thư mục `backup/`. Khi bạn chạy Docker lần đầu, script sẽ **tự cài đặt và khôi phục**, không phải cấu hình lại từ đầu.
 
-| Thành viên | Email | Phòng ban | Vai trò |
-|---|---|---|---|
-| Đinh Thị Quỳnh Thư | admin.dmx@dmx.vn | Ban Quản trị CRM | System Manager, Sales Manager, Accounts Manager, HR Manager |
-| Nguyễn Ngô Gia Hân | manager.sales@dmx.vn | Phòng Kinh doanh Cửa hàng | Sales Manager, Sales Master Manager, Sales User, Accounts User |
-| Nguyễn Châu Hoàng Phương | cskh01@dmx.vn | Phòng Chăm sóc Khách hàng & Bảo hành | Sales User, Support Team |
-| Thạch Thanh Thủy | marketing01@dmx.vn | Phòng Marketing | Marketing User, Sales User, Report Manager, Dashboard Manager |
+| Thành viên | MSSV | Email UIT | Phòng ban & Đội | Vai trò |
+|---|---|---|---|---|
+| Thạch Thanh Thủy | 24521756 | `24521756@gm.uit.edu.vn` | Phòng Marketing · Đội Kinh doanh Online | Quản trị CRM (All Documents), Trưởng nhóm KD Online |
+| Đinh Thị Quỳnh Thư | 24521724 | `24521724@gm.uit.edu.vn` | Phòng Kinh doanh Cửa hàng · Đội Kinh doanh Cửa hàng | Quản trị CRM (All Documents), Trưởng nhóm KD Cửa hàng |
+| Ngô Gia Hân | 24520449 | `24520449@gm.uit.edu.vn` | Phòng Kinh doanh Cửa hàng · Đội Kinh doanh Cửa hàng | Chuyên viên KD Cửa hàng (Own Documents Only) |
+| Nguyễn Châu Hoàng Phương | 24521415 | `24521415@gm.uit.edu.vn` | Phòng CSKH & Bảo hành · Đội Kinh doanh Online | Chuyên viên Tư vấn Online & CSKH (Own Documents Only) |
 
 Nhân sự vận hành bổ sung trong DB: `sales01@dmx.vn`, `sales02@dmx.vn` (`Phòng Kinh doanh Online` — `Sales User`), `sales03@dmx.vn`, `sales04@dmx.vn` (`Phòng Kinh doanh Cửa hàng` — `Sales User`), `cskh02@dmx.vn` (`Phòng Chăm sóc Khách hàng & Bảo hành` — `Sales User, Support Team`).
 Mật khẩu mặc định của tất cả tài khoản (kể cả `Administrator`) là **`admin123`**.

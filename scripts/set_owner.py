@@ -71,13 +71,34 @@ def main():
                 emp_doc["department"] = dept
             frappe.get_doc(emp_doc).insert(ignore_permissions=True)
 
-    # Bảo mật: tuyệt đối KHÔNG gắn email cá nhân hay GMAIL_APP_PASSWORD vào Email Account
-    # và luôn đảm bảo tắt enable_incoming để không kéo hộp thư cá nhân về CRM Lead.
-    for acc_name in frappe.get_all("Email Account", pluck="name"):
-        frappe.db.set_value("Email Account", acc_name, {
-            "enable_incoming": 0,
-            "default_incoming": 0,
-        })
+    # Tạo tài khoản Giảng viên chấm bài (System Manager) nếu có LECTURER_EMAIL
+    lec_email = (os.environ.get("LECTURER_EMAIL") or "").strip().lower()
+    lec_name = (os.environ.get("LECTURER_FULL_NAME") or "Văn Đức Sơn Hà").strip()
+    if lec_email:
+        if frappe.db.exists("User", lec_email):
+            lec = frappe.get_doc("User", lec_email)
+        else:
+            lec = frappe.new_doc("User")
+            lec.email = lec_email
+            lec.send_welcome_email = 0
+        lec.first_name = lec_name
+        lec.middle_name = ""
+        lec.last_name = ""
+        lec.language = "vi"
+        lec.time_zone = "Asia/Ho_Chi_Minh"
+        lec.user_type = "System User"
+        lec.enabled = 1
+        lec.save(ignore_permissions=True)
+        lec.add_roles("System Manager", "Sales Manager", "Sales Master Manager", "Accounts Manager", "Report Manager", "Dashboard Manager")
+
+    # Bảo mật: trừ khi chủ động bật SMTP 2 chiều (MUTE_EMAILS=0 & SMTP_EMAIL & GMAIL_APP_PASSWORD),
+    # giữ tắt incoming để không kéo hộp thư cá nhân về CRM Lead.
+    if os.environ.get("MUTE_EMAILS", "1") != "0":
+        for acc_name in frappe.get_all("Email Account", pluck="name"):
+            frappe.db.set_value("Email Account", acc_name, {
+                "enable_incoming": 0,
+                "default_incoming": 0,
+            })
 
     frappe.db.commit()
     print(f"[owner] Tài khoản quản trị: {email} ({user.full_name}) – mật khẩu: {password}")

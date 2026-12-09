@@ -1,6 +1,9 @@
 // Client Script A4.9.1: Cảnh báo đỏ trên CRM Deal khi có tương tác mạng xã hội khẩn cấp chưa giải quyết
 frappe.ui.form.on("CRM Deal", {
 	refresh(frm) {
+		if (!frm.is_new() && window.dmx_crm && window.dmx_crm.open_sales_copilot) {
+			frm.add_custom_button(__("Trợ lý AI Tư vấn & Chấm điểm"), () => window.dmx_crm.open_sales_copilot(frm));
+		}
 		if (frm.is_new()) {
 			frm.set_intro(null);
 			return;

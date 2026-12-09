@@ -1,0 +1,149 @@
+{
+ "actions": [],
+ "autoname": "format:DMX-AI-{YYYY}-{#####}",
+ "creation": "2026-12-09 10:00:00.000000",
+ "doctype": "DocType",
+ "engine": "InnoDB",
+ "field_order": [
+  "agent_role",
+  "skill_executed",
+  "reference_doctype",
+  "reference_docname",
+  "col_break_ai_1",
+  "ai_score",
+  "llm_provider",
+  "executed_by",
+  "section_analysis",
+  "analysis_summary",
+  "suggested_script"
+ ],
+ "fields": [
+  {
+   "default": "DMX Sales Copilot (Tư vấn & Chấm điểm)",
+   "fieldname": "agent_role",
+   "fieldtype": "Select",
+   "in_list_view": 1,
+   "in_standard_filter": 1,
+   "label": "Nhân viên ảo AI Agent",
+   "options": "DMX Sales Copilot (Tư vấn & Chấm điểm)\nDMX Pipeline Auditor (Kiểm toán Pipeline & SLA)",
+   "reqd": 1
+  },
+  {
+   "fieldname": "skill_executed",
+   "fieldtype": "Data",
+   "in_list_view": 1,
+   "label": "Kỹ năng (Skill) đã thực thi",
+   "reqd": 1
+  },
+  {
+   "fieldname": "reference_doctype",
+   "fieldtype": "Select",
+   "label": "Loại hồ sơ liên kết",
+   "options": "\nCRM Lead\nCRM Deal"
+  },
+  {
+   "depends_on": "eval:Boolean(doc.reference_doctype)",
+   "fieldname": "reference_docname",
+   "fieldtype": "Dynamic Link",
+   "in_list_view": 1,
+   "label": "Mã hồ sơ liên kết",
+   "options": "reference_doctype"
+  },
+  {
+   "fieldname": "col_break_ai_1",
+   "fieldtype": "Column Break"
+  },
+  {
+   "default": "0",
+   "fieldname": "ai_score",
+   "fieldtype": "Int",
+   "in_list_view": 1,
+   "label": "Điểm AI / Sức khỏe (%)"
+  },
+  {
+   "fieldname": "llm_provider",
+   "fieldtype": "Data",
+   "in_list_view": 1,
+   "label": "Động cơ AI (LLM Engine)",
+   "read_only": 1
+  },
+  {
+   "fieldname": "executed_by",
+   "fieldtype": "Link",
+   "label": "Người kích hoạt",
+   "options": "User",
+   "read_only": 1
+  },
+  {
+   "fieldname": "section_analysis",
+   "fieldtype": "Section Break",
+   "label": "Báo cáo Phân tích & Kịch bản Đề xuất"
+  },
+  {
+   "fieldname": "analysis_summary",
+   "fieldtype": "Text Editor",
+   "label": "Kết quả Phân tích & Đề xuất của AI Agent"
+  },
+  {
+   "fieldname": "suggested_script",
+   "fieldtype": "Text",
+   "label": "Kịch bản Tư vấn / Hành động Khắc phục"
+  }
+ ],
+ "index_web_pages_for_search": 1,
+ "links": [],
+ "modified": "2026-12-09 10:00:00.000000",
+ "modified_by": "Administrator",
+ "module": "DMX CRM Custom",
+ "name": "DMX AI Agent Log",
+ "owner": "Administrator",
+ "permissions": [
+  {
+   "create": 1,
+   "delete": 1,
+   "export": 1,
+   "read": 1,
+   "report": 1,
+   "role": "System Manager",
+   "share": 1,
+   "write": 1
+  },
+  {
+   "create": 1,
+   "delete": 1,
+   "export": 1,
+   "read": 1,
+   "report": 1,
+   "role": "Sales Manager",
+   "share": 1,
+   "write": 1
+  },
+  {
+   "create": 1,
+   "export": 1,
+   "read": 1,
+   "report": 1,
+   "role": "Sales User",
+   "write": 1
+  },
+  {
+   "create": 1,
+   "read": 1,
+   "report": 1,
+   "role": "Support Team",
+   "write": 1
+  },
+  {
+   "create": 1,
+   "read": 1,
+   "report": 1,
+   "role": "Marketing User",
+   "write": 1
+  }
+ ],
+ "search_fields": "agent_role,skill_executed,reference_docname,llm_provider",
+ "sort_field": "modified",
+ "sort_order": "DESC",
+ "states": [],
+ "title_field": "skill_executed"
+}

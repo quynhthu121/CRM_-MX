@@ -26,14 +26,21 @@ OWNER_TEAM = {
     "sales02@dmx.vn": "Đội Kinh doanh Online",
     "sales03@dmx.vn": "Đội Kinh doanh Cửa hàng",
     "sales04@dmx.vn": "Đội Kinh doanh Cửa hàng",
-    "manager.sales@dmx.vn": "Đội Kinh doanh Cửa hàng",
-    "cskh01@dmx.vn": "Đội CSKH & Bảo hành",
+    "24521756@gm.uit.edu.vn": "Đội Kinh doanh Online",
+    "24521415@gm.uit.edu.vn": "Đội Kinh doanh Online",
+    "24521724@gm.uit.edu.vn": "Đội Kinh doanh Cửa hàng",
+    "24520449@gm.uit.edu.vn": "Đội Kinh doanh Cửa hàng",
     "cskh02@dmx.vn": "Đội CSKH & Bảo hành",
 }
 ONLINE_SALES = ["sales01@dmx.vn", "sales02@dmx.vn"]
-SOURCE_CAC = {"Website WooCommerce": 220_000, "Website Điện Máy Xanh": 180_000, "Lead Form WordPress": 180_000}
+SOURCE_CAC = {
+    "Website WooCommerce": 220_000,
+    "Website WordPress": 180_000,
+    "Website Điện Máy Xanh": 180_000,
+    "Lead Form WordPress": 180_000,
+}
 SOURCE_ALIAS = {
-    "Lead Form WordPress": "Website Điện Máy Xanh",
+    "Lead Form WordPress": "Website WordPress",
     "WooCommerce": "Website WooCommerce",
     "Hotline DMX": "Tổng đài 1800.1061",
     "Facebook": "Facebook Fanpage",
@@ -41,10 +48,17 @@ SOURCE_ALIAS = {
 
 
 def _normalize_source(raw):
-    s = str(raw or "").strip() or "Website Điện Máy Xanh"
+    s = str(raw or "").strip() or "Website WordPress"
     s = SOURCE_ALIAS.get(s, s)
     if not frappe.db.exists("CRM Lead Source", s):
-        s = "Website Điện Máy Xanh" if frappe.db.exists("CRM Lead Source", "Website Điện Máy Xanh") else None
+        if s == "Website WordPress":
+            frappe.get_doc({"doctype": "CRM Lead Source", "source_name": s}).insert(ignore_permissions=True)
+            if not frappe.db.exists("Lead Source", s):
+                frappe.get_doc({"doctype": "Lead Source", "source_name": s}).insert(ignore_permissions=True)
+        elif frappe.db.exists("CRM Lead Source", "Website Điện Máy Xanh"):
+            s = "Website Điện Máy Xanh"
+        else:
+            s = None
     return s
 
 
@@ -166,10 +180,10 @@ def _find_or_create_lead(full_name, phone, email, source, product_interest="", p
     source = _normalize_source(source)
     first_name, last_name = _split_name(full_name)
     existing = None
-    if phone:
-        existing = frappe.db.get_value("CRM Lead", {"mobile_no": phone}, "name")
-    if not existing and email:
+    if email:
         existing = frappe.db.get_value("CRM Lead", {"email": email}, "name")
+    if not existing and phone:
+        existing = frappe.db.get_value("CRM Lead", {"mobile_no": phone}, "name")
 
     norm_pay = _normalize_payment(payment_method)
     cac = SOURCE_CAC.get(source, 180_000)
@@ -232,7 +246,17 @@ def _find_or_create_org_and_customer(full_name, phone, email, territory="Miền 
         org_name = org.name
 
     cust_name = None
-    if phone:
+    if email:
+        cust_name = frappe.db.get_value("Customer", {"email_id": email}, "name")
+        if not cust_name:
+            contact_parent = frappe.db.get_value("Contact Email", {"email_id": email, "parenttype": "Contact"}, "parent")
+            if contact_parent:
+                cust_name = frappe.db.get_value(
+                    "Dynamic Link",
+                    {"parent": contact_parent, "parenttype": "Contact", "link_doctype": "Customer"},
+                    "link_name",
+                )
+    if not cust_name and phone:
         cust_name = frappe.db.get_value("Customer", {"mobile_no": phone}, "name")
     if not cust_name:
         cust_name = frappe.db.get_value("Customer", {"customer_name": full_name}, "name")
@@ -252,10 +276,10 @@ def _find_or_create_org_and_customer(full_name, phone, email, territory="Miền 
     return org_name, cust_name
 
 
-def _find_or_create_woo_sales_order(order_id, cust_name, mapped_lines, woo_status, grand_total, owner=None):
-    """Tạo Sales Order thật trong ERPNext cho đơn WooCommerce (chống trùng theo po_no = WOO-<id>)."""
-    po_no = f"WOO-{order_id}"
-    existing = frappe.db.get_value("Sales Order", {"po_no": po_no}, "name")
+def _find_or_create_woo_sales_order(order_id, cust_name, mapped_lines, woo_status, grand_total, owner=None, deal_name=None):
+    """Tạo Sales Order thật trong ERPNext cho đơn WooCommerce (chuẩn WC-<số đơn>, chống trùng theo WC-/WOO-)."""
+    po_no = f"WC-{order_id}"
+    existing = frappe.db.get_value("Sales Order", {"po_no": ["in", [po_no, f"WOO-{order_id}"]]}, "name")
     if existing:
         return existing
     company = frappe.defaults.get_global_default("company") or frappe.db.get_value("Company", {}, "name")
@@ -313,11 +337,12 @@ def wp_lead_webhook():
             frappe.local.response["http_status_code"] = 400
             return {"status": "error", "message": "Thiếu họ tên hoặc số điện thoại"}
 
+        raw_source = (payload.get("source") or "").strip() or "Website WordPress"
         lead_doc, owner, created = _find_or_create_lead(
             full_name=full_name,
             phone=phone,
             email=email,
-            source="Lead Form WordPress",
+            source=raw_source,
             product_interest=product,
             payment_method=payment,
             note_text=note_text,
@@ -327,7 +352,7 @@ def wp_lead_webhook():
             frappe.get_doc({
                 "doctype": "FCRM Note",
                 "title": f"[WP Lead Form] Yêu cầu tư vấn - {product or full_name}"[:140],
-                "content": f"<p><b>Nguồn:</b> Lead Form WordPress<br><b>Sản phẩm quan tâm:</b> {escape_html(product)}<br>"
+                "content": f"<p><b>Nguồn:</b> {escape_html(lead_doc.source or raw_source)}<br><b>Sản phẩm quan tâm:</b> {escape_html(product)}<br>"
                            f"<b>Thanh toán:</b> {escape_html(payment)}<br><b>Ghi chú:</b> {escape_html(note_text)}</p>",
                 "reference_doctype": "CRM Lead",
                 "reference_docname": lead_doc.name,
@@ -339,7 +364,7 @@ def wp_lead_webhook():
             "lead": lead_doc.name,
             "lead_name": lead_doc.name,
             "lead_owner": owner,
-            "source": "Lead Form WordPress",
+            "source": lead_doc.source,
             "phone": phone,
         }
         res["integration_request"] = _log_integration_request(
@@ -441,9 +466,12 @@ def woo_order_webhook():
 
         woo_status = (payload.get("status") or "processing").lower()
         so_name = _find_or_create_woo_sales_order(order_id, cust_name, mapped_lines, woo_status, grand_total, owner=owner)
-        # Chống trùng Deal theo mã đơn WooCommerce ([WOO-{order_id}])
-        tag = f"[WOO-{order_id}]"
-        deal_name = frappe.db.get_value("CRM Deal", {"next_step": ["like", f"%{tag}%"]}, "name")
+        # Chống trùng Deal theo mã đơn WooCommerce (WC-{id} hoặc WOO-{id})
+        tag = f"WC-{order_id}"
+        deal_name = (
+            frappe.db.get_value("CRM Deal", {"next_step": ["like", f"%{tag}%"]}, "name")
+            or frappe.db.get_value("CRM Deal", {"next_step": ["like", f"%WOO-{order_id}%"]}, "name")
+        )
         deal_status = "Hoàn tất" if woo_status == "completed" else ("Thất bại" if woo_status in ("cancelled", "refunded", "failed") else "Chốt đơn & Giao lắp")
         lost_reason = None
         if deal_status == "Thất bại":
@@ -497,7 +525,7 @@ def woo_order_webhook():
                 "expected_closure_date": add_days(nowdate(), 3),
                 "mobile_no": c_phone or phone,
                 "email": c_email or email or lead_doc.email,
-                "next_step": f"Xử lý đơn {tag} ({product_summary})"[:140],
+                "next_step": f"Xử lý đơn [WC-{order_id} / WOO-{order_id}] ({product_summary})"[:140],
                 "custom_product_interest": product_summary,
                 "custom_payment_method": _normalize_payment(payload.get("payment_method_title") or payload.get("payment_method") or "Tiền mặt (COD)"),
                 "custom_marketing_cost": cac,
@@ -555,6 +583,11 @@ def woo_order_webhook():
             "grand_total_vnd": grand_total,
             "mapped_items": mapped_lines,
         }
+        if so_name and frappe.db.exists("Sales Order", so_name):
+            if frappe.get_meta("Sales Order").has_field("custom_crm_deal"):
+                frappe.db.set_value("Sales Order", so_name, "custom_crm_deal", deal_doc.name)
+            if frappe.get_meta("CRM Deal").has_field("custom_sales_order"):
+                frappe.db.set_value("CRM Deal", deal_doc.name, "custom_sales_order", so_name)
         res["integration_request"] = _log_integration_request(
             "WooCommerce DMX", payload, "Completed", res, ref_dt="CRM Deal", ref_name=deal_doc.name
         )
@@ -566,3 +599,35 @@ def woo_order_webhook():
         frappe.db.commit()
         frappe.local.response["http_status_code"] = 500
         return {"status": "error", "message": str(e)}
+
+
+@frappe.whitelist()
+def post_deal_log_note(deal_name, body=""):
+    """Callback từ n8n ghi log note xác nhận Telegram lên CRM Deal (A7f & B5.4)."""
+    if not deal_name or not frappe.db.exists("CRM Deal", deal_name):
+        frappe.throw(f"Không tìm thấy cơ hội {deal_name}", frappe.DoesNotExistError)
+
+    msg = str(body or "").strip()
+    prefix = "Đã gửi chúc mừng Telegram"
+    if not msg.startswith(prefix):
+        msg = f"{prefix}: {msg}" if msg else f"{prefix} cho cơ hội {deal_name}"
+
+    comment = frappe.get_doc({
+        "doctype": "Comment",
+        "comment_type": "Comment",
+        "reference_doctype": "CRM Deal",
+        "reference_name": deal_name,
+        "comment_email": frappe.session.user,
+        "content": f"<p>{escape_html(msg)}</p>",
+    }).insert(ignore_permissions=True)
+
+    frappe.get_doc({
+        "doctype": "FCRM Note",
+        "title": msg[:140],
+        "content": f"<p>{escape_html(msg)}</p>",
+        "reference_doctype": "CRM Deal",
+        "reference_docname": deal_name,
+    }).insert(ignore_permissions=True)
+
+    frappe.db.commit()
+    return {"status": "ok", "deal": deal_name, "comment": comment.name, "body": msg}

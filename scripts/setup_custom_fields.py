@@ -179,6 +179,8 @@ VI_TRANSLATIONS = {
     "DMX CRM Profitability Report": "Báo cáo Lợi nhuận Deal & ABC",
     "DMX CLV and ABC Costing Report": "Báo cáo CLV & Chi phí ABC",
     "DMX CRM Conversion Funnel Report": "Báo cáo Phễu Chuyển đổi CRM",
+    "DMX Automation Rule": "Quy tắc Tự động hóa",
+    "DMX AI Agent Log": "Nhật ký AI Agent",
 }
 
 
@@ -359,6 +361,72 @@ def setup_bilingual_support():
     log(f"Đã bật song ngữ Việt/Anh (vi + en) và cập nhật từ điển Translation (thêm mới {added} mục).")
 
 
+def build_extra_rubric_fields():
+    """Tạo trường bổ sung cho Sales Person (Team Leader/Alias/Target) và liên kết Deal <-> Sales Order (A2a, A9d)."""
+    fields = {}
+    if frappe.db.exists("DocType", "Sales Person"):
+        sp_meta = frappe.get_meta("Sales Person")
+        sp_after = "employee" if sp_meta.has_field("employee") else (sp_meta.fields[-1].fieldname if sp_meta.fields else None)
+        fields["Sales Person"] = [
+            {
+                "fieldname": "custom_team_section",
+                "label": "Thông tin Đội bán hàng (A2a)",
+                "fieldtype": "Section Break",
+                "insert_after": sp_after,
+                "depends_on": "eval:doc.is_group==1",
+            },
+            {
+                "fieldname": "custom_team_leader",
+                "label": "Trưởng nhóm (Team Leader)",
+                "fieldtype": "Link",
+                "options": "User",
+                "insert_after": "custom_team_section",
+                "depends_on": "eval:doc.is_group==1",
+            },
+            {
+                "fieldname": "custom_email_alias",
+                "label": "Email Alias đội bán hàng",
+                "fieldtype": "Data",
+                "insert_after": "custom_team_leader",
+                "depends_on": "eval:doc.is_group==1",
+            },
+            {
+                "fieldname": "custom_invoicing_target",
+                "label": "Chỉ tiêu doanh thu (Invoicing Target)",
+                "fieldtype": "Currency",
+                "insert_after": "custom_email_alias",
+                "depends_on": "eval:doc.is_group==1",
+            },
+        ]
+    if frappe.db.exists("DocType", "Sales Order"):
+        so_meta = frappe.get_meta("Sales Order")
+        so_after = "po_no" if so_meta.has_field("po_no") else (so_meta.fields[-1].fieldname if so_meta.fields else None)
+        fields["Sales Order"] = [
+            {
+                "fieldname": "custom_crm_deal",
+                "label": "Cơ hội CRM gốc",
+                "fieldtype": "Link",
+                "options": "CRM Deal",
+                "insert_after": so_after,
+                "in_standard_filter": 1,
+            }
+        ]
+    if frappe.db.exists("DocType", "CRM Deal"):
+        dl_meta = frappe.get_meta("CRM Deal")
+        dl_after = "erpnext_customer" if dl_meta.has_field("erpnext_customer") else "organization"
+        fields["CRM Deal"] = [
+            {
+                "fieldname": "custom_sales_order",
+                "label": "Đơn bán hàng xác nhận",
+                "fieldtype": "Link",
+                "options": "Sales Order",
+                "insert_after": dl_after,
+                "read_only": 0,
+            }
+        ]
+    return fields
+
+
 def main():
     frappe.init(site=SITE, sites_path=".")
     frappe.connect()
@@ -370,8 +438,12 @@ def main():
                 raise SystemExit(f"[custom-fields] LỖI: Không tồn tại DocType '{dt}'")
             custom_fields[dt] = build_fields_for(dt)
 
+        extra = build_extra_rubric_fields()
+        for dt, flist in extra.items():
+            custom_fields.setdefault(dt, []).extend(flist)
+
         create_custom_fields(custom_fields, update=True)
-        log("Đã tạo/cập nhật Custom Fields cho CRM Lead và CRM Deal.")
+        log("Đã tạo/cập nhật Custom Fields cho CRM Lead, CRM Deal, Sales Person và Sales Order.")
 
         for dt in ("CRM Lead", "CRM Deal"):
             ensure_crm_fields_layout(dt)

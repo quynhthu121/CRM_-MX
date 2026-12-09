@@ -64,7 +64,7 @@ def execute():
 						   assignee="Đội Vận tải Kho Tổng", store_check="Có hàng")], log="Tạo đơn giao tận nơi 5 tủ lạnh mini"),
 		dict(order_code="ORD-2026-8803", customer_name="Chị Đỗ Ngọc Ánh", phone="0977111222", store="ĐMX Xô Viết Nghệ Tĩnh",
 			 store_code="KHO-HCM-XVNT", address="Bình Thạnh, TP.HCM", creator_name="Trần Văn Cường (Kinh doanh)", status="Hoàn thành",
-			 aftersales_status="CSKH đã tiếp nhận", aftersales_owner="Nguyễn Ngô Gia Hân", reconcile_note="Khách hài lòng, máy lạnh sạch, chạy êm.",
+			 aftersales_status="CSKH đã tiếp nhận", aftersales_owner="Ngô Gia Hân", reconcile_note="Khách hài lòng, máy lạnh sạch, chạy êm.",
 			 batches=[dict(batch_type="Chỉ dịch vụ tại nhà", items_desc="Vệ sinh 3 máy lạnh Inverter Daikin", batch_status="Hoàn tất",
 						   requested_at=d(-2, "16:00"), confirmed_at=d(-2, "16:30"), confirmed_end=d(-2, "18:30"), handover_at=d(-2, "18:10"),
 						   department=KT, assignee="KTV Nguyễn Văn Thắng (Khu vực Bình Thạnh)", result_note="Biên bản nghiệm thu đã ký")],

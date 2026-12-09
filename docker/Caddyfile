@@ -1,0 +1,13 @@
+{$CRM_DOMAIN:crm.localhost} {
+	reverse_proxy frappe:8000 {
+		header_up Host dmx.localhost
+	}
+}
+
+{$SHOP_DOMAIN:shop.localhost} {
+	reverse_proxy wordpress:80
+}
+
+{$N8N_DOMAIN:n8n.localhost} {
+	reverse_proxy n8n:5678
+}

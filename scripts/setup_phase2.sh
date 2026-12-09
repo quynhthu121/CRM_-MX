@@ -39,6 +39,10 @@ log "5.5/6 Custom Fields + Dữ liệu mẫu A4.2.2 + Webhook A4.8 (idempotent)"
 # Đảm bảo 2 Server Script cũ đã tắt để không xung đột với dmx_crm_custom.api_webhook
 (cd sites && "$BENCH/env/bin/python" -c 'import frappe; frappe.init(site="'"$SITE"'", sites_path="."); frappe.connect(); frappe.set_user("Administrator"); [frappe.db.set_value("Server Script", n, "disabled", 1) for n in ("DMX WordPress Lead Webhook", "DMX WooCommerce Order Webhook") if frappe.db.exists("Server Script", n)]; frappe.db.commit(); frappe.destroy()') || true
 
+log "5.8/6 Chuẩn hóa Rubric 2026 (4 thành viên @gm.uit.edu.vn, Automation Rules, AI Agent, Pipeline sạch)"
+(cd sites && "$BENCH/env/bin/python" "$SCRIPTS/standardize_rubric_2026.py" "$SITE") || true
+(cd sites && "$BENCH/env/bin/python" "$SCRIPTS/setup_rbac_permissions.py" "$SITE") || true
+
 log "6/6 Xoá cache"
 bench --site "$SITE" clear-cache
 echo "[phase2] HOÀN TẤT. Nếu app mới chưa hiện trên web: docker compose restart frappe"

@@ -37,7 +37,7 @@ def cleanup_verify_data():
         except Exception as e:  # dọn dẹp không được làm hỏng kết quả kiểm thử
             print(f"[cleanup] bỏ qua {doctype} {name}: {e}", flush=True)
 
-    for n in db.get_all("Sales Order", filters={"po_no": tag}, pluck="name"):
+    for n in db.get_all("Sales Order", filters={"po_no": ["in", [tag, "WC-99002"]]}, pluck="name"):
         kill("Sales Order", n)
     deals = db.get_all("CRM Deal", filters={"next_step": ["like", f"%{tag}%"]}, pluck="name")
     for n in db.get_all("FCRM Note", filters={"title": ["like", f"%#99002%"]}, pluck="name"):

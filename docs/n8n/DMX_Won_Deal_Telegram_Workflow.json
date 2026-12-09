@@ -1,0 +1,80 @@
+{
+  "name": "DMX CRM - Chúc mừng Chốt đơn Telegram & Ghi Log CRM (B5.4)",
+  "nodes": [
+    {
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "dmx-deal-won",
+        "responseMode": "onReceived",
+        "options": {}
+      },
+      "id": "node-webhook-won",
+      "name": "1. Webhook Won Deal (POST)",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2,
+      "position": [240, 300]
+    },
+    {
+      "parameters": {
+        "chatId": "={{ $env.TELEGRAM_CHAT_ID || 'REPLACE_WITH_CHAT_ID' }}",
+        "text": "=Chúc mừng {{ $json.body.salesperson_name || $json.salesperson_name || 'Nhân viên Kinh doanh' }} đã chốt thành công cơ hội {{ $json.body.name || $json.name }}, khách hàng {{ $json.body.partner_name || $json.partner_name }}, doanh thu {{ $json.body.expected_revenue || $json.expected_revenue }} VND!",
+        "additionalFields": {}
+      },
+      "id": "node-telegram-send",
+      "name": "2. Telegram Chúc mừng chốt đơn",
+      "type": "n8n-nodes-base.telegram",
+      "typeVersion": 1.2,
+      "position": [500, 300],
+      "credentials": {
+        "telegramApi": {
+          "id": "telegram-cred-id",
+          "name": "DMX Telegram Bot Credential"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "={{ ($env.FRAPPE_INTERNAL_URL || 'http://frappe:8000') + '/api/method/dmx_crm_custom.api_webhook.post_deal_log_note' }}",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Host",
+              "value": "={{ $env.CRM_DOMAIN || 'dmx.localhost' }}"
+            }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({ deal_name: $('1. Webhook Won Deal (POST)').item.json.body.name || $('1. Webhook Won Deal (POST)').item.json.name, body: 'Đã gửi chúc mừng Telegram: Chúc mừng ' + ($('1. Webhook Won Deal (POST)').item.json.body.salesperson_name || 'NVKD') + ' chốt thành công cơ hội ' + ($('1. Webhook Won Deal (POST)').item.json.body.name || '') + '!' }) }}",
+        "options": {}
+      },
+      "id": "node-frappe-log-note",
+      "name": "3. Ghi Log Note về Frappe CRM",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [760, 300],
+      "credentials": {
+        "httpHeaderAuth": {
+          "id": "frappe-api-cred-id",
+          "name": "Frappe CRM API Token (Authorization)"
+        }
+      }
+    }
+  ],
+  "connections": {
+    "1. Webhook Won Deal (POST)": {
+      "main": [[{"node": "2. Telegram Chúc mừng chốt đơn", "type": "main", "index": 0}]]
+    },
+    "2. Telegram Chúc mừng chốt đơn": {
+      "main": [[{"node": "3. Ghi Log Note về Frappe CRM", "type": "main", "index": 0}]]
+    }
+  },
+  "active": true,
+  "settings": {
+    "executionOrder": "v1"
+  }
+}

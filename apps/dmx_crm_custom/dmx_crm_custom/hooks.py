@@ -2,7 +2,7 @@ app_name = "dmx_crm_custom"
 app_title = "DMX CRM Custom"
 app_publisher = "Nhom CRM DMX UIT"
 app_description = "Custom module va bao cao CRM cho Dien May Xanh"
-app_email = "admin.dmx@dmx.vn"
+app_email = "24521756@gm.uit.edu.vn"
 app_license = "mit"
 
 # Apps
@@ -31,6 +31,7 @@ app_include_css = [
 	"/assets/dmx_crm_custom/css/dmx_dispatch.css",
 ]
 # app_include_js = "/assets/dmx_crm_custom/js/dmx_crm_custom.js"
+app_include_js = "/assets/dmx_crm_custom/js/dmx_ai_copilot.js"
 
 # include js, css files in header of web template
 # Trang đăng nhập / website: màu thương hiệu Điện Máy Xanh
@@ -49,6 +50,7 @@ web_include_css = "/assets/dmx_crm_custom/css/dmx_brand.css"
 
 # include js in doctype views
 doctype_js = {
+	"CRM Lead": "public/js/crm_lead_dmx.js",
 	"CRM Deal": "public/js/crm_deal_dmx.js",
 }
 # doctype_list_js = {"doctype" : "public/js/doctype_list.js"}
@@ -174,7 +176,15 @@ doc_events = {
 	"Sales Invoice": {
 		"on_submit": "dmx_crm_custom.api_a49.on_sales_invoice_submit",
 		"on_cancel": "dmx_crm_custom.api_a49.on_sales_invoice_cancel",
-	}
+	},
+	"CRM Lead": {
+		"after_insert": "dmx_crm_custom.automation_engine.on_doc_create",
+		"on_update": "dmx_crm_custom.automation_engine.on_doc_update",
+	},
+	"CRM Deal": {
+		"after_insert": "dmx_crm_custom.automation_engine.on_doc_create",
+		"on_update": "dmx_crm_custom.automation_engine.on_doc_update",
+	},
 }
 
 # Scheduled Tasks
@@ -183,6 +193,9 @@ doc_events = {
 scheduler_events = {
 	"daily": [
 		"dmx_crm_custom.api_a49.run_maintenance_reminder_job",
+	],
+	"hourly": [
+		"dmx_crm_custom.automation_engine.run_timed_automation_rules",
 	],
 }
 

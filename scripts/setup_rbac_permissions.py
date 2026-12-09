@@ -27,11 +27,11 @@ else:
     _owner_first = " ".join(_parts[:-1]) if len(_parts) > 1 else OWNER_FULL_NAME
     _owner_last = _parts[-1] if len(_parts) > 1 else ""
 
-# Ma trận phân quyền chuẩn cho toàn bộ tài khoản active
+# Ma trận phân quyền chuẩn cho toàn bộ tài khoản active (4 thành viên @gm.uit.edu.vn + nhân sự vận hành)
 USER_RBAC = {
-    OWNER_EMAIL: {
-        "first_name": _owner_first, "last_name": _owner_last,
-        "dept": "Ban Quản trị CRM", "desig": "Quản trị hệ thống CRM",
+    "24521756@gm.uit.edu.vn": {
+        "first_name": "Thạch Thanh", "last_name": "Thủy",
+        "dept": "Phòng Marketing", "desig": "Quản trị CRM & Trưởng nhóm Kinh doanh Online",
         "roles": [
             "System Manager", "Sales Manager", "Sales Master Manager", "Sales User",
             "Accounts Manager", "Accounts User", "HR Manager", "Support Team",
@@ -39,32 +39,24 @@ USER_RBAC = {
             "Dashboard Manager", "Workspace Manager", "Script Manager", "Employee",
         ],
     },
-    "admin.dmx@dmx.vn": {
+    "24521724@gm.uit.edu.vn": {
         "first_name": "Đinh Thị Quỳnh", "last_name": "Thư",
-        "dept": "Ban Quản trị CRM", "desig": "Quản trị hệ thống CRM",
+        "dept": "Phòng Kinh doanh Cửa hàng", "desig": "Quản trị CRM & Trưởng nhóm Kinh doanh Cửa hàng",
         "roles": [
             "System Manager", "Sales Manager", "Sales Master Manager", "Sales User",
-            "Accounts Manager", "Accounts User", "HR Manager",
+            "Accounts Manager", "Accounts User", "HR Manager", "Support Team",
             "Report Manager", "Dashboard Manager", "Employee",
         ],
     },
-    "manager.sales@dmx.vn": {
-        "first_name": "Nguyễn Ngô Gia", "last_name": "Hân",
-        "dept": "Phòng Kinh doanh Cửa hàng", "desig": "Trưởng nhóm Kinh doanh",
-        "roles": [
-            "Sales Manager", "Sales Master Manager", "Sales User",
-            "Accounts User", "Report Manager", "Dashboard Manager", "Employee",
-        ],
+    "24520449@gm.uit.edu.vn": {
+        "first_name": "Ngô Gia", "last_name": "Hân",
+        "dept": "Phòng Kinh doanh Cửa hàng", "desig": "Chuyên viên Kinh doanh Cửa hàng",
+        "roles": ["Sales User", "Accounts User", "Support Team", "Report Manager", "Employee"],
     },
-    "cskh01@dmx.vn": {
+    "24521415@gm.uit.edu.vn": {
         "first_name": "Nguyễn Châu Hoàng", "last_name": "Phương",
-        "dept": "Phòng Chăm sóc Khách hàng & Bảo hành", "desig": "Nhân viên Tư vấn & CSKH",
-        "roles": ["Sales User", "Support Team", "Employee"],
-    },
-    "marketing01@dmx.vn": {
-        "first_name": "Thạch Thanh", "last_name": "Thủy",
-        "dept": "Phòng Marketing", "desig": "Nhân viên Marketing",
-        "roles": ["Marketing User", "Sales User", "Report Manager", "Dashboard Manager", "Employee"],
+        "dept": "Phòng Chăm sóc Khách hàng & Bảo hành", "desig": "Chuyên viên Tư vấn Online & CSKH",
+        "roles": ["Sales User", "Support Team", "Accounts User", "Maintenance User", "Report Manager", "Employee"],
     },
     "sales01@dmx.vn": {
         "first_name": "Nguyễn Minh", "last_name": "Khôi",
@@ -93,6 +85,18 @@ USER_RBAC = {
     },
 }
 
+if OWNER_EMAIL and OWNER_EMAIL not in USER_RBAC:
+    USER_RBAC[OWNER_EMAIL] = {
+        "first_name": _owner_first, "last_name": _owner_last,
+        "dept": "Ban Quản trị CRM", "desig": "Quản trị hệ thống CRM",
+        "roles": [
+            "System Manager", "Sales Manager", "Sales Master Manager", "Sales User",
+            "Accounts Manager", "Accounts User", "HR Manager", "Support Team",
+            "Maintenance Manager", "Marketing User", "Report Manager",
+            "Dashboard Manager", "Workspace Manager", "Script Manager", "Employee",
+        ],
+    }
+
 STAFF_ROLES = ("Sales User", "Support Team", "Marketing User")
 CORE_NO_DELETE = [
     "CRM Lead", "CRM Deal", "CRM Organization", "Contact", "Address",
@@ -102,6 +106,9 @@ CORE_NO_DELETE = [
 DMX_CUSTOM_DTS = [
     "DMX Social Interaction", "DMX Service Order", "DMX Service Batch",
     "DMX Customer Appliance", "DMX Shopee Order Importer",
+    "DMX Automation Rule", "DMX AI Agent Log",
+    "DMX Installment Application", "DMX Trade-in Appraisal",
+    "DMX Return Request", "DMX B2B Credit Approval", "DMX Cross-sell Offer",
 ]
 
 
@@ -166,6 +173,27 @@ def apply_user_roles():
                 "create_user_permission": 0,
             }).insert(ignore_permissions=True)
         log(f"{email} -> {cfg['first_name']} {cfg['last_name']} | {cfg['dept']} | {len(cfg['roles'])} roles")
+
+    # Đảm bảo tài khoản Giảng viên (LECTURER_EMAIL) có đầy đủ quyền quản trị nếu được khai báo
+    lecturer_email = (os.environ.get("LECTURER_EMAIL") or "").strip().lower()
+    lecturer_name = (os.environ.get("LECTURER_FULL_NAME") or "Văn Đức Sơn Hà").strip()
+    if lecturer_email:
+        if frappe.db.exists("User", lecturer_email):
+            lec = frappe.get_doc("User", lecturer_email)
+        else:
+            lec = frappe.new_doc("User")
+            lec.email = lecturer_email
+            lec.send_welcome_email = 0
+        lec.first_name = lecturer_name
+        lec.middle_name = ""
+        lec.last_name = ""
+        lec.enabled = 1
+        lec.user_type = "System User"
+        lec.language = "vi"
+        lec.time_zone = "Asia/Ho_Chi_Minh"
+        lec.save(ignore_permissions=True)
+        lec.add_roles("System Manager", "Sales Manager", "Sales Master Manager", "Accounts Manager", "Report Manager", "Dashboard Manager")
+        log(f"Giảng viên chấm bài: {lecturer_email} ({lecturer_name})")
 
     # Gỡ role 'Customer' khỏi mọi nhân viên (System User) nếu bị gắn nhầm
     frappe.db.sql(
@@ -233,15 +261,39 @@ def apply_doctype_permissions():
             for p in ("read", "write", "create", "report", "export"):
                 update_permission_property(dt, role, 0, p, 1)
 
+    # Đảm bảo 2 thành viên Own Documents Only có đủ quyền thao tác bài cá nhân C1–C8
+    for dt in ("CRM Organization", "Contact", "Address", "Customer", "Event", "ToDo", "CRM Task", "Issue"):
+        if not frappe.db.exists("DocType", dt):
+            continue
+        for role in ("Sales User", "Support Team"):
+            add_permission(dt, role, 0)
+            for p in ("read", "write", "create", "report"):
+                update_permission_property(dt, role, 0, p, 1)
+
+    for dt in ("Quotation", "Sales Order", "Sales Invoice", "Payment Entry"):
+        if not frappe.db.exists("DocType", dt):
+            continue
+        for role in ("Accounts User", "Sales User"):
+            add_permission(dt, role, 0)
+            for p in ("read", "write", "create", "submit", "report", "export"):
+                update_permission_property(dt, role, 0, p, 1)
+
+    # Cho phép mọi nhân viên xem & lưu List Filter (Favorite)
+    if frappe.db.exists("DocType", "List Filter"):
+        for role in ("Sales User", "Support Team", "Marketing User"):
+            add_permission("List Filter", role, 0)
+            for p in ("read", "write", "create", "delete"):
+                update_permission_property("List Filter", role, 0, p, 1)
+
 
 def verify_rbac():
     print("\n--- KIỂM TRA PHÂN QUYỀN THỰC TẾ ---", flush=True)
     tests = [
-        (OWNER_EMAIL, True, True, True),
-        ("manager.sales@dmx.vn", False, True, False),
+        ("24521756@gm.uit.edu.vn", True, True, True),
+        ("24521724@gm.uit.edu.vn", True, True, True),
+        ("24520449@gm.uit.edu.vn", False, False, False),
+        ("24521415@gm.uit.edu.vn", False, False, False),
         ("sales01@dmx.vn", False, False, False),
-        ("cskh01@dmx.vn", False, False, False),
-        ("marketing01@dmx.vn", False, False, False),
     ]
     for u, exp_sys, exp_del_lead, _ in tests:
         frappe.set_user(u)

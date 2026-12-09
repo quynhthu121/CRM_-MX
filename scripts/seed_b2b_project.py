@@ -53,7 +53,7 @@ def ensure_b2b_customer():
             "territory": "TP. Hồ Chí Minh" if frappe.db.exists("Territory", "TP. Hồ Chí Minh") else "All Territories",
             "default_currency": "VND",
             "mobile_no": "0903222333",
-            "email_id": "hoasen.hotel@b2b.vn",
+            "email_id": "hoasen.hotel@b2b.example.com",
         })
         cust.insert(ignore_permissions=True)
 

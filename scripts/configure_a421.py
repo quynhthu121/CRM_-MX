@@ -18,18 +18,18 @@ PASSWORD = os.environ.get("ADMIN_PASSWORD", "admin123")
 
 COMPANY = "Công ty CP Thế Giới Di Động - Điện Máy Xanh"
 ABBR = "DMX"
-OWNER = {"email": "admin.dmx@dmx.vn", "full_name": "Đinh Thị Quỳnh Thư"}
+OWNER = {"email": "24521756@gm.uit.edu.vn", "full_name": "Thạch Thanh Thủy"}
 
 MEMBERS = [
     # email, first_name (họ tên đầy đủ kiểu Việt Nam), last_name, department, designation, roles
-    ("admin.dmx@dmx.vn", "Đinh Thị Quỳnh Thư", "", "Ban Quản trị CRM", "Quản trị hệ thống CRM",
+    ("24521756@gm.uit.edu.vn", "Thạch Thanh Thủy", "", "Phòng Marketing", "Quản trị CRM & Trưởng nhóm Kinh doanh Online",
+     ["System Manager", "Sales Manager", "Sales Master Manager", "Sales User", "Marketing User", "Accounts Manager", "Accounts User", "HR Manager"]),
+    ("24521724@gm.uit.edu.vn", "Đinh Thị Quỳnh Thư", "", "Phòng Kinh doanh Cửa hàng", "Quản trị CRM & Trưởng nhóm Kinh doanh Cửa hàng",
      ["System Manager", "Sales Manager", "Sales Master Manager", "Sales User", "Accounts Manager", "Accounts User", "HR Manager"]),
-    ("manager.sales@dmx.vn", "Nguyễn Ngô Gia Hân", "", "Phòng Kinh doanh", "Trưởng nhóm Kinh doanh",
-     ["Sales Manager", "Sales Master Manager", "Sales User", "Accounts User"]),
-    ("cskh01@dmx.vn", "Nguyễn Châu Hoàng Phương", "", "Phòng Chăm sóc Khách hàng", "Nhân viên Tư vấn & CSKH",
-     ["Sales User", "Support Team"]),
-    ("marketing01@dmx.vn", "Thạch Thanh Thủy", "", "Phòng Marketing", "Nhân viên Marketing",
-     ["Sales User", "Marketing User"]),
+    ("24520449@gm.uit.edu.vn", "Ngô Gia Hân", "", "Phòng Kinh doanh Cửa hàng", "Chuyên viên Kinh doanh Cửa hàng",
+     ["Sales User", "Accounts User", "Support Team"]),
+    ("24521415@gm.uit.edu.vn", "Nguyễn Châu Hoàng Phương", "", "Phòng Chăm sóc Khách hàng & Bảo hành", "Chuyên viên Tư vấn Online & CSKH",
+     ["Sales User", "Support Team", "Accounts User"]),
 ]
 
 
@@ -312,10 +312,10 @@ def setup_sales_team():
     # (email, tên, tỷ lệ đóng góp %, hoa hồng %)
     TOTAL_TARGET = 8_000_000_000  # 8 tỷ VNĐ / năm cho cả đội
     alloc = [
-        ("manager.sales@dmx.vn", "Nguyễn Ngô Gia Hân", 35, 1.5),
-        ("cskh01@dmx.vn", "Nguyễn Châu Hoàng Phương", 25, 1.2),
-        ("marketing01@dmx.vn", "Thạch Thanh Thủy", 20, 1.0),
-        ("admin.dmx@dmx.vn", "Đinh Thị Quỳnh Thư", 20, 1.0),
+        ("24521724@gm.uit.edu.vn", "Đinh Thị Quỳnh Thư", 30, 1.5),
+        ("24520449@gm.uit.edu.vn", "Ngô Gia Hân", 25, 1.2),
+        ("24521415@gm.uit.edu.vn", "Nguyễn Châu Hoàng Phương", 25, 1.2),
+        ("24521756@gm.uit.edu.vn", "Thạch Thanh Thủy", 20, 1.0),
     ]
     for email, name, share, comm in alloc:
         emp = frappe.db.get_value("Employee", {"user_id": email})
@@ -334,12 +334,12 @@ def setup_sales_team():
 
     # Cấu trúc đội trong Frappe CRM (CRM Sales Hierarchy)
     if frappe.db.exists("DocType", "CRM Sales Hierarchy"):
-        # Quỳnh Thư (quản trị) -> Gia Hân (trưởng nhóm KD) -> Hoàng Phương, Thanh Thủy
+        # Quỳnh Thư / Thanh Thủy (quản trị) -> Gia Hân, Hoàng Phương
         tree = [
-            ("admin.dmx@dmx.vn", "Đinh Thị Quỳnh Thư", None, 1),
-            ("manager.sales@dmx.vn", "Nguyễn Ngô Gia Hân", "admin.dmx@dmx.vn", 1),
-            ("cskh01@dmx.vn", "Nguyễn Châu Hoàng Phương", "manager.sales@dmx.vn", 0),
-            ("marketing01@dmx.vn", "Thạch Thanh Thủy", "manager.sales@dmx.vn", 0),
+            ("24521756@gm.uit.edu.vn", "Thạch Thanh Thủy", None, 1),
+            ("24521724@gm.uit.edu.vn", "Đinh Thị Quỳnh Thư", "24521756@gm.uit.edu.vn", 1),
+            ("24520449@gm.uit.edu.vn", "Ngô Gia Hân", "24521724@gm.uit.edu.vn", 0),
+            ("24521415@gm.uit.edu.vn", "Nguyễn Châu Hoàng Phương", "24521756@gm.uit.edu.vn", 0),
         ]
         for email, name, parent, is_group in tree:
             if frappe.db.exists("CRM Sales Hierarchy", {"user": email}):
@@ -613,7 +613,7 @@ def setup_print_format():
                      "Bảo hành chính hãng; 1 đổi 1 trong 30 ngày nếu lỗi do nhà sản xuất.",
         })
         q.insert(ignore_permissions=True)
-        q.db_set("owner", "manager.sales@dmx.vn")
+        q.db_set("owner", "24520449@gm.uit.edu.vn")
 
 
 def main():

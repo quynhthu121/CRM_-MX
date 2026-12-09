@@ -1,4 +1,4 @@
-﻿customer_name,customer_type,customer_group,territory,default_currency,mobile_no,email_id,segment_note
+customer_name,customer_type,customer_group,territory,default_currency,mobile_no,email_id,segment_note
 Nguyễn Minh Khang,Individual,Khách VIP,TP. Hồ Chí Minh,VND,0909123456,khang.nguyen@example.com,Khách VIP (Quà Tặng VIP)
 Trần Thị Bảo Ngọc,Individual,Khách VIP,TP. Hồ Chí Minh,VND,0938456789,ngoc.tran@example.com,Khách VIP (Quà Tặng VIP)
 Lê Hoàng Nam,Individual,Khách VIP,TP. Hồ Chí Minh,VND,0912345678,nam.le@example.com,Khách VIP (Quà Tặng VIP)
@@ -9,14 +9,18 @@ Trần Minh Nhật,Individual,Khách VIP,Đà Nẵng,VND,0905222333,nhat.tran@ex
 Đặng Thị Kim Chi,Individual,Khách VIP,TP. Hồ Chí Minh,VND,0939777888,chi.dang@example.com,Khách VIP (Quà Tặng VIP)
 Lý Hoàng Phúc,Individual,Khách VIP,Hà Nội,VND,0988111444,phuc.ly@example.com,Khách VIP (Quà Tặng VIP)
 Vũ Thị Lan Hương,Individual,Khách VIP,TP. Hồ Chí Minh,VND,0908555222,huong.vu@example.com,Khách VIP (Quà Tặng VIP)
-Khách sạn Hoa Sen Quận 1,Company,Doanh nghiệp B2B,TP. Hồ Chí Minh,VND,0903222333,hoasen.hotel@b2b.vn,Khách hàng Doanh nghiệp (B2B)
-Công ty TNHH Nội thất Minh Phát,Company,Doanh nghiệp B2B,TP. Hồ Chí Minh,VND,0944555666,minhphat.interior@b2b.vn,Khách hàng Doanh nghiệp (B2B)
-Công ty CP Xây dựng An Gia,Company,Doanh nghiệp B2B,TP. Hồ Chí Minh,VND,0902999111,angia.build@b2b.vn,Khách hàng Doanh nghiệp (B2B)
-Hệ thống Nhà hàng Phố Biển,Company,Doanh nghiệp B2B,Đà Nẵng,VND,0905888777,phobien.res@b2b.vn,Khách hàng Doanh nghiệp (B2B)
-Công ty TNHH Công nghệ Sao Việt,Company,Doanh nghiệp B2B,Hà Nội,VND,0912999888,saoviet.tech@b2b.vn,Khách hàng Doanh nghiệp (B2B)
-Trường Quốc tế Ánh Dương,Company,Doanh nghiệp B2B,TP. Hồ Chí Minh,VND,0932111999,anhduong.edu@b2b.vn,Khách hàng Doanh nghiệp (B2B)
-Chuỗi Căn hộ Dịch vụ SkyHome,Company,Doanh nghiệp B2B,Hà Nội,VND,0983444555,skyhome.apt@b2b.vn,Khách hàng Doanh nghiệp (B2B)
-Phòng khám Đa khoa Tâm An,Company,Doanh nghiệp B2B,Đà Nẵng,VND,0905666444,taman.clinic@b2b.vn,Khách hàng Doanh nghiệp (B2B)
+Khách sạn Hoa Sen Quận 1,Company,Doanh nghiệp B2B,TP. Hồ Chí Minh,VND,0903222333,hoasen.hotel@b2b.example.com,Khách hàng Doanh nghiệp (B2B)
+Công ty TNHH Nội thất Minh Phát,Company,Doanh nghiệp B2B,TP. Hồ Chí Minh,VND,0944555666,minhphat.interior@b2b.example.com,Khách hàng Doanh nghiệp (B2B)
+Công ty CP Xây dựng An Gia,Company,Doanh nghiệp B2B,TP. Hồ Chí Minh,VND,0902999111,angia.build@b2b.example.com,Khách hàng Doanh nghiệp (B2B)
+Hệ thống Nhà hàng Phố Biển,Company,Doanh nghiệp B2B,Đà Nẵng,VND,0905888777,phobien.res@b2b.example.com,Khách hàng Doanh nghiệp (B2B)
+Công ty TNHH Công nghệ Sao Việt,Company,Doanh nghiệp B2B,Hà Nội,VND,0912999888,saoviet.tech@b2b.example.com,Khách hàng Doanh nghiệp (B2B)
+Trường Quốc tế Ánh Dương,Company,Doanh nghiệp B2B,TP. Hồ Chí Minh,VND,0932111999,anhduong.edu@b2b.example.com,Khách hàng Doanh nghiệp (B2B)
+Chuỗi Căn hộ Dịch vụ SkyHome,Company,Doanh nghiệp B2B,Hà Nội,VND,0983444555,skyhome.apt@b2b.example.com,Khách hàng Doanh nghiệp (B2B)
+Phòng khám Đa khoa Tâm An,Company,Doanh nghiệp B2B,Đà Nẵng,VND,0905666444,taman.clinic@b2b.example.com,Khách hàng Doanh nghiệp (B2B)
+Trung tâm Ngoại ngữ Horizon,Company,Doanh nghiệp B2B,TP. Hồ Chí Minh,VND,0908333444,horizon.edu@b2b.example.com,Khách hàng Doanh nghiệp (B2B)
+Công ty CP Logistics Cảng Sài Gòn,Company,Doanh nghiệp B2B,TP. Hồ Chí Minh,VND,0909444555,saigonport.log@b2b.example.com,Khách hàng Doanh nghiệp (B2B)
+Chuỗi Spa & Wellness Lạc Việt,Company,Doanh nghiệp B2B,Hà Nội,VND,0915666777,lacviet.spa@b2b.example.com,Khách hàng Doanh nghiệp (B2B)
+Nhà máy Thực phẩm Đông Nam Á,Company,Doanh nghiệp B2B,Đà Nẵng,VND,0905111888,dongnama.food@b2b.example.com,Khách hàng Doanh nghiệp (B2B)
 Đỗ Ngọc Anh,Individual,Khách lẻ,TP. Hồ Chí Minh,VND,0977111222,anh.do@example.com,Thành viên Vàng
 Bùi Thị Mai,Individual,Khách lẻ,TP. Hồ Chí Minh,VND,0944555667,mai.bui@example.com,Thành viên Bạc
 Ngô Thanh Tùng,Individual,Khách lẻ,Hà Nội,VND,0914222888,tung.ngo@example.com,Thành viên Vàng

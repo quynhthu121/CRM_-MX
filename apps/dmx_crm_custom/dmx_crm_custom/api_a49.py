@@ -15,15 +15,14 @@ from frappe.utils import add_days, add_months, cint, date_diff, escape_html, flt
 
 
 SALES_TEAM_OWNERS = [
+	"24521756@gm.uit.edu.vn",
+	"24521415@gm.uit.edu.vn",
+	"24520449@gm.uit.edu.vn",
+	"24521724@gm.uit.edu.vn",
 	"sales01@dmx.vn",
 	"sales02@dmx.vn",
 	"sales03@dmx.vn",
 	"sales04@dmx.vn",
-	"admin.dmx@dmx.vn",
-	"manager.sales@dmx.vn",
-	"cskh01@dmx.vn",
-	"marketing01@dmx.vn",
-	"24521756@gm.uit.edu.vn",
 ]
 
 
@@ -104,17 +103,21 @@ def ensure_crm_org_and_contact(customer_name, phone="", email="", territory="TP.
 		org_doc.insert(ignore_permissions=True)
 		resolved_org = org_doc.name
 
-	# 2. Tìm hoặc tạo Contact có đủ phone & email
+	# 2. Tìm hoặc tạo Contact (ưu tiên khớp theo email để tránh trùng email theo tiêu chí A8c)
 	contact_name = None
-	if frappe.db.exists("Customer", cust_name):
+	if email:
+		contact_name = (
+			frappe.db.get_value("Contact", {"email_id": email}, "name")
+			or frappe.db.get_value("Contact Email", {"email_id": email, "parenttype": "Contact"}, "parent")
+		)
+	if not contact_name and frappe.db.exists("Customer", cust_name):
 		primary_c = frappe.db.get_value("Customer", cust_name, "customer_primary_contact")
 		if primary_c and frappe.db.exists("Contact", primary_c):
 			contact_name = primary_c
 	if not contact_name:
 		contact_name = (
-			frappe.db.get_value("Contact", {"first_name": cust_name}, "name")
-			or (email and frappe.db.get_value("Contact", {"email_id": email}, "name"))
-			or (phone and frappe.db.get_value("Contact", {"mobile_no": phone}, "name"))
+			(phone and frappe.db.get_value("Contact", {"mobile_no": phone}, "name"))
+			or frappe.db.get_value("Contact", {"first_name": cust_name}, "name")
 		)
 
 	if contact_name:
@@ -590,7 +593,7 @@ def seed_a49_a410_demo_data():
 			"urgency": "Khẩn cấp",
 			"deal_idx": 0,
 			"cust_idx": 0,
-			"assigned_to": "cskh01@dmx.vn",
+			"assigned_to": "24521415@gm.uit.edu.vn",
 			"message_content": "Khách báo máy lạnh mới lắp hôm qua bị chảy nước dàn lạnh, yêu cầu kỹ thuật Tận Tâm qua kiểm tra gấp trong chiều nay!",
 			"resolution_note": "Đã tiếp nhận ưu tiên mức Khẩn cấp, chờ điều phối kỹ thuật viên Quận 3.",
 		},
@@ -600,7 +603,7 @@ def seed_a49_a410_demo_data():
 			"urgency": "Khẩn cấp",
 			"deal_idx": 1,
 			"cust_idx": 1,
-			"assigned_to": "admin.dmx@dmx.vn",
+			"assigned_to": "24521724@gm.uit.edu.vn",
 			"message_content": "Khách nhắn tin Fanpage phản ánh đơn hàng TV 55 inch trễ hẹn giao 2 tiếng, cần gọi xác nhận ngay trước khi khách hủy đơn.",
 			"resolution_note": "Đang liên hệ kho giao nhận để ưu tiên chuyến xe gần nhất.",
 		},
@@ -610,7 +613,7 @@ def seed_a49_a410_demo_data():
 			"urgency": "Bình thường",
 			"deal_idx": 2,
 			"cust_idx": 2,
-			"assigned_to": "manager.sales@dmx.vn",
+			"assigned_to": "24520449@gm.uit.edu.vn",
 			"message_content": "Khách hỏi thêm về chính sách trả góp 0% qua thẻ tín dụng cho combo tủ lạnh + máy giặt.",
 			"resolution_note": "Đã gửi bảng tính trả góp 6 tháng và 12 tháng qua Zalo OA.",
 		},
@@ -620,7 +623,7 @@ def seed_a49_a410_demo_data():
 			"urgency": "Bình thường",
 			"deal_idx": 3,
 			"cust_idx": 3,
-			"assigned_to": "marketing01@dmx.vn",
+			"assigned_to": "24521756@gm.uit.edu.vn",
 			"message_content": "Bình luận hỏi giá khuyến mãi nồi chiên không dầu Philips 6.2L trong livestream tối qua.",
 			"resolution_note": "",
 		},
@@ -630,7 +633,7 @@ def seed_a49_a410_demo_data():
 			"urgency": "Bình thường",
 			"deal_idx": 4,
 			"cust_idx": 4,
-			"assigned_to": "marketing01@dmx.vn",
+			"assigned_to": "24521756@gm.uit.edu.vn",
 			"message_content": "Khách inbox hỏi thời gian bảo hành chính hãng của máy lọc nước RO Karofi 10 lõi.",
 			"resolution_note": "Đã tư vấn bảo hành 24 tháng + nhắc thay lõi định kỳ 90 ngày.",
 		},
@@ -640,7 +643,7 @@ def seed_a49_a410_demo_data():
 			"urgency": "Bình thường",
 			"deal_idx": 5,
 			"cust_idx": 5,
-			"assigned_to": "cskh01@dmx.vn",
+			"assigned_to": "24521415@gm.uit.edu.vn",
 			"message_content": "Khách xác nhận đã nhận đủ hóa đơn VAT điện tử cho đơn hàng B2B.",
 			"resolution_note": "Đóng ticket thành công.",
 		},
