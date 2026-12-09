@@ -116,6 +116,9 @@ def main():
         check("P2. Dữ liệu rải >= 6 tháng liên tiếp", lead_months >= 6 and deal_months >= 6,
               f"lead_months={lead_months}, deal_months={deal_months}")
 
+        banh_cnt = db.count("Customer", {"customer_name": ["like", "%Bành Thị Bưởi%"]})
+        check("P2. Không còn khách hàng mẫu 'Bành Thị Bưởi'", banh_cnt == 0, f"count={banh_cnt}")
+
         # 4. Webhook WooCommerce giả lập -> HTTP 200 OK
         old_ss_active = db.count("Server Script", {"name": ["in", ["DMX WooCommerce Order Webhook", "DMX WordPress Lead Webhook"]], "disabled": 0})
         check("P3. 2 Server Script cũ đã disable", old_ss_active == 0, f"active_old_scripts={old_ss_active}")
@@ -132,10 +135,14 @@ def main():
             },
             "line_items": [{"sku": "ML-DK-1HP", "name": "Máy lạnh Daikin Inverter 1 HP", "quantity": 1, "price": 10490000, "total": "10490000"}],
         }).encode("utf-8")
+        headers = {"Content-Type": "application/json", "Host": SITE}
+        secret = frappe.conf.get("dmx_webhook_secret")
+        if secret:
+            headers["X-DMX-Webhook-Token"] = str(secret)
         req = urllib.request.Request(
             "http://127.0.0.1:8000/api/method/dmx_crm_custom.api_webhook.woo_order_webhook",
             data=payload,
-            headers={"Content-Type": "application/json", "Host": SITE},
+            headers=headers,
             method="POST",
         )
         with urllib.request.urlopen(req, timeout=15) as resp:
@@ -145,6 +152,9 @@ def main():
               http_st == 200 and body.get("status") == "ok" and bool(body.get("deal")) and bool(body.get("sales_order")),
               f"HTTP={http_st}, deal={body.get('deal')}, so={body.get('sales_order')}, owner={body.get('owner')}, ir={body.get('integration_request')}")
         cleanup_verify_data()
+
+        shopee_cnt = db.count("DMX Shopee Order Importer") if db.exists("DocType", "DMX Shopee Order Importer") else 0
+        check("P3. DMX Shopee Order Importer >= 1", shopee_cnt >= 1, f"count={shopee_cnt}")
 
         # 5. Script Reports & Dashboard Charts & KPI Number Cards (A4.6 & A4.9.2)
         for rep in ("DMX CRM Profitability Report", "DMX CLV and ABC Costing Report", "DMX CRM Conversion Funnel Report"):
@@ -167,6 +177,13 @@ def main():
         check("P4. Dashboard tổng hợp DMX & Charts/Cards",
               dash_exists and chart_cnt >= 7 and card_cnt >= 5,
               f"dashboard={bool(dash_exists)}, charts={chart_cnt}, cards={card_cnt}")
+
+        cfs_cnt = db.count("CRM Form Script") if db.exists("DocType", "CRM Form Script") else 0
+        check("P4. CRM Form Script >= 1", cfs_cnt >= 1, f"count={cfs_cnt}")
+
+        pct_cards = ["DMX - Tỷ lệ chuyển đổi Lead sang Deal (%)", "DMX - Tỷ lệ đạt SLA (%)"]
+        bad_curr = [c for c in pct_cards if db.exists("Number Card", c) and (db.get_value("Number Card", c, "currency") or "") != ""]
+        check("P4. Number Card (%) có currency=''", len(bad_curr) == 0, f"bad_cards={bad_curr}")
 
         passed = sum(1 for _, ok, _ in CHECKS if ok)
         print(f"\n=== TỔNG KẾT KIỂM THỬ: {passed}/{len(CHECKS)} PASS ===", flush=True)

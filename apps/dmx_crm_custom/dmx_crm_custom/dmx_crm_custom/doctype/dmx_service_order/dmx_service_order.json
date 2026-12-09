@@ -41,7 +41,7 @@
    "fieldtype": "Data",
    "read_only": 1,
    "unique": 1,
-   "in_list_view": 1
+   "in_list_view": 0
   },
   {
    "fieldname": "customer_name",
@@ -146,7 +146,8 @@
    "label": "Mức độ",
    "fieldtype": "Select",
    "options": "ok\ninfo\nwarn\ndanger",
-   "read_only": 1
+   "read_only": 1,
+   "hidden": 1
   },
   {
    "fieldname": "crm_deal",
@@ -240,6 +241,16 @@
    "share": 1
   },
   {
+   "role": "Sales Master Manager",
+   "read": 1,
+   "write": 1,
+   "create": 1,
+   "delete": 1,
+   "export": 1,
+   "report": 1,
+   "share": 1
+  },
+  {
    "role": "Sales User",
    "read": 1,
    "write": 1,
@@ -257,7 +268,32 @@
  ],
  "sort_field": "modified",
  "sort_order": "DESC",
- "states": [],
+ "states": [
+  {
+   "title": "Chờ điều phối",
+   "color": "Blue"
+  },
+  {
+   "title": "Đang xử lý",
+   "color": "Orange"
+  },
+  {
+   "title": "Đã chốt lịch",
+   "color": "Blue"
+  },
+  {
+   "title": "Chờ đối soát",
+   "color": "Purple"
+  },
+  {
+   "title": "Hoàn thành",
+   "color": "Green"
+  },
+  {
+   "title": "Đã đóng",
+   "color": "Gray"
+  }
+ ],
  "autoname": "field:order_code",
  "title_field": "customer_name",
  "search_fields": "order_code,customer_name,phone,store",

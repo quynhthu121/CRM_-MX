@@ -1,9 +1,9 @@
 """
 Chuẩn hóa phân quyền RBAC (Role-Based Access Control) cho toàn bộ tài khoản trên hệ thống DMX CRM.
-- Giữ `24521756@gm.uit.edu.vn` (mail sinh viên) làm Admin chính (System Manager + toàn quyền CRM/Report).
-- Gỡ các role thừa mặc định (Agriculture, Manufacturing, Fleet, Academics...).
+- Giữ tài khoản sinh viên (OWNER_EMAIL trong .env, mặc định `24521756@gm.uit.edu.vn`) làm Admin chính.
+- Gỡ các role thừa mặc định (Agriculture, Manufacturing, Fleet, Academics, Customer trên nhân viên...).
 - Phân quyền chặt theo vai trò: Quản trị / Trưởng phòng / Nhân viên Sales / CSKH / Marketing.
-- Sửa lại họ tên hiển thị (first_name/last_name) bị lặp chữ ở 5 nhân viên demo.
+- Sửa lại họ tên hiển thị (first_name/last_name) bị lặp chữ ở các nhân viên demo.
 
 Chạy trong container (idempotent):
     cd ~/frappe-bench/sites && ../env/bin/python /workspace/scripts/setup_rbac_permissions.py dmx.localhost
@@ -17,17 +17,26 @@ from frappe.permissions import add_permission, update_permission_property
 SITE = sys.argv[1] if len(sys.argv) > 1 else "dmx.localhost"
 COMPANY = "Công ty CP Thế Giới Di Động - Điện Máy Xanh"
 ABBR = "DMX"
+OWNER_EMAIL = (os.environ.get("OWNER_EMAIL") or "24521756@gm.uit.edu.vn").strip().lower()
+OWNER_FULL_NAME = (os.environ.get("OWNER_FULL_NAME") or "Thạch Thanh Thủy").strip()
+
+if OWNER_EMAIL == "24521756@gm.uit.edu.vn":
+    _owner_first, _owner_last = "Thạch Thanh", "Thủy"
+else:
+    _parts = OWNER_FULL_NAME.split()
+    _owner_first = " ".join(_parts[:-1]) if len(_parts) > 1 else OWNER_FULL_NAME
+    _owner_last = _parts[-1] if len(_parts) > 1 else ""
 
 # Ma trận phân quyền chuẩn cho toàn bộ tài khoản active
 USER_RBAC = {
-    "24521756@gm.uit.edu.vn": {
-        "first_name": "Thạch Thanh", "last_name": "Thủy",
-        "dept": "Phòng Chăm sóc Khách hàng & Bảo hành", "desig": "Quản lý Khiếu nại, Bảo hành & Đổi trả",
+    OWNER_EMAIL: {
+        "first_name": _owner_first, "last_name": _owner_last,
+        "dept": "Ban Quản trị CRM", "desig": "Quản trị hệ thống CRM",
         "roles": [
             "System Manager", "Sales Manager", "Sales Master Manager", "Sales User",
-            "Accounts Manager", "Accounts User", "Support Team", "Maintenance Manager",
-            "Marketing User", "Report Manager", "Dashboard Manager", "Workspace Manager",
-            "Script Manager", "Employee",
+            "Accounts Manager", "Accounts User", "HR Manager", "Support Team",
+            "Maintenance Manager", "Marketing User", "Report Manager",
+            "Dashboard Manager", "Workspace Manager", "Script Manager", "Employee",
         ],
     },
     "admin.dmx@dmx.vn": {
@@ -54,8 +63,8 @@ USER_RBAC = {
     },
     "marketing01@dmx.vn": {
         "first_name": "Thạch Thanh", "last_name": "Thủy",
-        "dept": "Phòng Chăm sóc Khách hàng & Bảo hành", "desig": "Quản lý Khiếu nại, Bảo hành & Đổi trả",
-        "roles": ["Support Team", "Maintenance Manager", "Sales User", "Report Manager", "Dashboard Manager", "Employee"],
+        "dept": "Phòng Marketing", "desig": "Nhân viên Marketing",
+        "roles": ["Marketing User", "Sales User", "Report Manager", "Dashboard Manager", "Employee"],
     },
     "sales01@dmx.vn": {
         "first_name": "Nguyễn Minh", "last_name": "Khôi",
@@ -116,12 +125,20 @@ def apply_user_roles():
         user.set("roles", [{"role": r} for r in cfg["roles"]])
         user.save(ignore_permissions=True)
 
-        # Đảm bảo Designation tồn tại
+        # Đảm bảo Department & Designation tồn tại
+        dept_full = f"{cfg['dept']} - {ABBR}"
+        if not frappe.db.exists("Department", dept_full):
+            parent_dept = frappe.db.get_value("Department", {"company": COMPANY, "is_group": 1}, "name") or "All Departments"
+            frappe.get_doc({
+                "doctype": "Department",
+                "department_name": cfg["dept"],
+                "company": COMPANY,
+                "parent_department": parent_dept,
+            }).insert(ignore_permissions=True)
         if not frappe.db.exists("Designation", cfg["desig"]):
             frappe.get_doc({"doctype": "Designation", "designation_name": cfg["desig"]}).insert(ignore_permissions=True)
 
         # Đảm bảo mỗi tài khoản (kể cả admin sinh viên) có Employee gắn đúng phòng ban
-        dept_full = f"{cfg['dept']} - {ABBR}"
         emp_name = frappe.db.get_value("Employee", {"user_id": email}, "name")
         if emp_name:
             frappe.db.set_value("Employee", emp_name, {
@@ -150,6 +167,12 @@ def apply_user_roles():
             }).insert(ignore_permissions=True)
         log(f"{email} -> {cfg['first_name']} {cfg['last_name']} | {cfg['dept']} | {len(cfg['roles'])} roles")
 
+    # Gỡ role 'Customer' khỏi mọi nhân viên (System User) nếu bị gắn nhầm
+    frappe.db.sql(
+        "DELETE FROM `tabHas Role` WHERE parenttype='User' AND role='Customer' "
+        "AND parent IN (SELECT name FROM tabUser WHERE user_type='System User')"
+    )
+
 
 def apply_doctype_permissions():
     log("Áp dụng Role Permission Manager cho DocType lõi & DMX Custom")
@@ -172,22 +195,34 @@ def apply_doctype_permissions():
             if has:
                 update_permission_property(dt, role, 0, "delete", 0)
 
-    # Đảm bảo 24521756@gm.uit.edu.vn có mặt ở cấp cao nhất trong CRM Sales Hierarchy
+    # Đảm bảo OWNER_EMAIL có mặt ở cấp cao nhất trong CRM Sales Hierarchy
     if frappe.db.exists("DocType", "CRM Sales Hierarchy"):
-        if not frappe.db.exists("CRM Sales Hierarchy", {"user": "24521756@gm.uit.edu.vn"}):
+        if not frappe.db.exists("CRM Sales Hierarchy", {"user": OWNER_EMAIL}):
             frappe.get_doc({
                 "doctype": "CRM Sales Hierarchy",
-                "user": "24521756@gm.uit.edu.vn",
-                "full_name": "Thạch Thanh Thủy",
+                "user": OWNER_EMAIL,
+                "full_name": f"{_owner_first} {_owner_last}".strip(),
                 "is_group": 1,
             }).insert(ignore_permissions=True)
 
-    # Chuyển Sales Person 'Thạch Thanh Thủy' sang Đội CSKH & Bảo hành
-    if frappe.db.exists("Sales Person", "Thạch Thanh Thủy") and frappe.db.exists("Sales Person", "Đội CSKH & Bảo hành"):
-        sp = frappe.get_doc("Sales Person", "Thạch Thanh Thủy")
-        if sp.parent_sales_person != "Đội CSKH & Bảo hành":
-            sp.parent_sales_person = "Đội CSKH & Bảo hành"
-            sp.save(ignore_permissions=True)
+    # Giữ Sales Person 'Thạch Thanh Thủy' thuộc 'Đội Marketing'
+    if frappe.db.exists("Sales Person", "Thạch Thanh Thủy"):
+        if not frappe.db.exists("Sales Person", "Đội Marketing"):
+            root_sp = frappe.db.get_value(
+                "Sales Person", {"is_group": 1, "parent_sales_person": ["in", ["", None]]}, "name"
+            ) or "Sales Team"
+            if frappe.db.exists("Sales Person", root_sp):
+                frappe.get_doc({
+                    "doctype": "Sales Person",
+                    "sales_person_name": "Đội Marketing",
+                    "parent_sales_person": root_sp,
+                    "is_group": 1,
+                }).insert(ignore_permissions=True)
+        if frappe.db.exists("Sales Person", "Đội Marketing"):
+            sp = frappe.get_doc("Sales Person", "Thạch Thanh Thủy")
+            if sp.parent_sales_person != "Đội Marketing":
+                sp.parent_sales_person = "Đội Marketing"
+                sp.save(ignore_permissions=True)
 
     # Cấp quyền quản lý Khiếu nại, Bảo hành & Đổi trả cho Support Team + Maintenance Manager
     for dt in ("Issue", "Warranty Claim", "Service Level Agreement"):
@@ -202,7 +237,7 @@ def apply_doctype_permissions():
 def verify_rbac():
     print("\n--- KIỂM TRA PHÂN QUYỀN THỰC TẾ ---", flush=True)
     tests = [
-        ("24521756@gm.uit.edu.vn", True, True, True),
+        (OWNER_EMAIL, True, True, True),
         ("manager.sales@dmx.vn", False, True, False),
         ("sales01@dmx.vn", False, False, False),
         ("cskh01@dmx.vn", False, False, False),

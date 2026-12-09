@@ -32,7 +32,7 @@
    "default": "Now",
    "fieldname": "interaction_time",
    "fieldtype": "Datetime",
-   "in_list_view": 1,
+   "in_list_view": 0,
    "label": "Thời gian tương tác",
    "reqd": 1
   },
@@ -63,15 +63,15 @@
   {
    "fieldname": "crm_lead",
    "fieldtype": "Link",
-   "label": "CRM Lead",
+   "label": "Lead liên kết",
    "options": "CRM Lead"
   },
   {
    "fieldname": "crm_deal",
    "fieldtype": "Link",
-   "in_list_view": 1,
+   "in_list_view": 0,
    "in_standard_filter": 1,
-   "label": "CRM Deal",
+   "label": "Cơ hội liên kết",
    "options": "CRM Deal"
   },
   {
@@ -154,5 +154,6 @@
  "sort_field": "interaction_time",
  "sort_order": "DESC",
  "states": [],
- "track_changes": 1
+ "track_changes": 1,
+ "title_field": "customer"
 }

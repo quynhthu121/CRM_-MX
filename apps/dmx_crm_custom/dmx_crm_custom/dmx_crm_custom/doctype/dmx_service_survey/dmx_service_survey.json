@@ -16,18 +16,21 @@
   "survey_reason",
   "sec_pos",
   "indoor_pos",
+  "cb_sv_pos",
   "outdoor_pos",
   "pipe_length",
   "pipe_standard",
   "sec_cond",
   "building_rules",
   "height_method",
+  "cb_sv_cond",
   "drilling_plan",
   "sec_mat",
   "materials",
   "sec_note",
   "tech_note",
   "customer_signed",
+  "cb_sv_note",
   "readiness"
  ],
  "fields": [
@@ -37,7 +40,8 @@
    "fieldtype": "Link",
    "options": "DMX Service Order",
    "reqd": 1,
-   "in_list_view": 1
+   "in_list_view": 1,
+   "in_standard_filter": 1
   },
   {
    "fieldname": "batch_no",
@@ -50,7 +54,7 @@
    "label": "Số biên bản",
    "fieldtype": "Data",
    "read_only": 1,
-   "in_list_view": 1
+   "in_list_view": 0
   },
   {
    "fieldname": "status",
@@ -58,7 +62,8 @@
    "fieldtype": "Select",
    "options": "Đang khảo sát\nĐã khảo sát",
    "default": "Đang khảo sát",
-   "in_list_view": 1
+   "in_list_view": 1,
+   "in_standard_filter": 1
   },
   {
    "fieldname": "survey_at",
@@ -68,7 +73,8 @@
   {
    "fieldname": "technician",
    "label": "KTV khảo sát",
-   "fieldtype": "Data"
+   "fieldtype": "Data",
+   "in_list_view": 1
   },
   {
    "fieldname": "col1",
@@ -78,13 +84,15 @@
   {
    "fieldname": "project",
    "label": "Dự án / Thiết bị",
-   "fieldtype": "Data"
+   "fieldtype": "Data",
+   "in_list_view": 1
   },
   {
    "fieldname": "building_type",
    "label": "Loại công trình",
    "fieldtype": "Select",
-   "options": "\nNhà phố\nChung cư cao tầng\nVăn phòng / Cửa hàng\nKhác"
+   "options": "\nNhà phố\nChung cư cao tầng\nVăn phòng / Cửa hàng\nKhác",
+   "in_standard_filter": 1
   },
   {
    "fieldname": "survey_reason",
@@ -100,6 +108,10 @@
    "fieldname": "indoor_pos",
    "label": "Vị trí dàn lạnh / thiết bị trong nhà",
    "fieldtype": "Small Text"
+  },
+  {
+   "fieldname": "cb_sv_pos",
+   "fieldtype": "Column Break"
   },
   {
    "fieldname": "outdoor_pos",
@@ -133,6 +145,10 @@
    "fieldtype": "Data"
   },
   {
+   "fieldname": "cb_sv_cond",
+   "fieldtype": "Column Break"
+  },
+  {
    "fieldname": "drilling_plan",
    "label": "Khoan đục xuyên tường",
    "fieldtype": "Small Text"
@@ -162,6 +178,10 @@
    "fieldname": "customer_signed",
    "label": "Khách đã ký xác nhận sơ đồ",
    "fieldtype": "Check"
+  },
+  {
+   "fieldname": "cb_sv_note",
+   "fieldtype": "Column Break"
   },
   {
    "fieldname": "readiness",
@@ -199,6 +219,16 @@
    "share": 1
   },
   {
+   "role": "Sales Master Manager",
+   "read": 1,
+   "write": 1,
+   "create": 1,
+   "delete": 1,
+   "export": 1,
+   "report": 1,
+   "share": 1
+  },
+  {
    "role": "Sales User",
    "read": 1,
    "write": 1,
@@ -216,9 +246,18 @@
  ],
  "sort_field": "modified",
  "sort_order": "DESC",
- "states": [],
+ "states": [
+  {
+   "title": "Đang khảo sát",
+   "color": "Orange"
+  },
+  {
+   "title": "Đã khảo sát",
+   "color": "Green"
+  }
+ ],
  "autoname": "format:KS-{YYYY}-{#####}",
- "title_field": "order",
+ "title_field": "project",
  "search_fields": "order,technician",
  "track_changes": 1
 }

@@ -44,6 +44,7 @@ DMX_FIELDNAMES = [
     "custom_payment_method",
     "custom_installation_survey",
     "custom_vip_tier",
+    "custom_customer_note",
 ]
 
 # Từ điển song ngữ đầy đủ để chuyển đổi mượt mà giữa Tiếng Việt (vi) và English (en)
@@ -54,6 +55,8 @@ EN_TRANSLATIONS = {
     "Phương thức thanh toán": "Payment Method",
     "Nhu cầu giao lắp & khảo sát": "Delivery & Installation Survey",
     "Hạng khách hàng / Phân khúc": "Customer Tier / Segment",
+    "Ghi chú của khách": "Customer Note",
+    "Họ và tên": "Full Name",
     # Select Options - Payment
     "Tiền mặt (COD)": "Cash on Delivery (COD)",
     "Chuyển khoản / QR": "Bank Transfer / QR",
@@ -135,6 +138,47 @@ VI_TRANSLATIONS = {
     "Forecasted Sales": "Dự báo doanh số",
     "Organization Details": "Thông tin tổ chức",
     "Products": "Sản phẩm",
+    # Vá lỗi dịch máy của Frappe trên Desk & Báo cáo
+    "Float Precision": "Độ chính xác số thập phân",
+    "Default Currency": "Tiền tệ mặc định",
+    "Disable Rounded Total": "Tắt làm tròn tổng tiền",
+    "Designation": "Chức danh",
+    "Assigned To": "Được giao cho",
+    "No.": "STT",
+    "Sales Person Tree": "Sơ đồ Đội ngũ Bán hàng",
+    "Set target item group-wise for this sales person.": "Thiết lập chỉ tiêu doanh số theo nhóm hàng cho nhân viên này.",
+    "Cost Center Tree": "Sơ đồ Trung tâm Chi phí",
+    "Default Costing Rate": "Đơn giá chi phí mặc định",
+    "Update Hooks Resolution Order": "Cập nhật thứ tự ưu tiên Hooks",
+    "Stock User": "Nhân viên kho",
+    "Projects User": "Nhân viên dự án",
+    "Manufacturing Manager": "Quản lý sản xuất",
+    "Deals": "Cơ hội bán hàng",
+    "Leads": "Khách hàng tiềm năng",
+    "Call Logs": "Nhật ký cuộc gọi",
+    "First Response": "Phản hồi đầu tiên",
+    "Enrich": "Làm giàu dữ liệu",
+    "Enrich from Website": "Làm giàu dữ liệu từ Website",
+    "Load More": "Tải thêm",
+    "Bidirectional Product Sync": "Đồng bộ sản phẩm hai chiều",
+    # Việt hóa tên DocType & Report mở rộng
+    "DMX Service Order": "Đơn điều phối dịch vụ",
+    "DMX Service Resource": "Nguồn lực điều phối",
+    "DMX Service Survey": "Biên bản khảo sát hiện trường",
+    "DMX Social Interaction": "Tương tác Mạng xã hội",
+    "DMX Shopee Order Importer": "Nhập đơn hàng Shopee",
+    "DMX Customer Appliance": "Thiết bị & Bảo dưỡng KH",
+    "DMX B2B Credit Approval": "Phê duyệt Công nợ B2B",
+    "DMX Cross-sell Offer": "Đề xuất Bán chéo",
+    "DMX Cross-sell Rule": "Quy tắc Bán chéo",
+    "DMX Installment Application": "Hồ sơ Trả góp",
+    "DMX Installment Plan": "Gói Trả góp",
+    "DMX Return Request": "Yêu cầu Đổi trả & Bảo hành",
+    "DMX Trade-in Appraisal": "Thẩm định Thu cũ Đổi mới",
+    "DMX Trade-in Price Table": "Bảng giá Thu cũ Đổi mới",
+    "DMX CRM Profitability Report": "Báo cáo Lợi nhuận Deal & ABC",
+    "DMX CLV and ABC Costing Report": "Báo cáo CLV & Chi phí ABC",
+    "DMX CRM Conversion Funnel Report": "Báo cáo Phễu Chuyển đổi CRM",
 }
 
 
@@ -186,6 +230,12 @@ def build_fields_for(doctype):
             "options": VIP_OPTIONS,
             "insert_after": "custom_installation_survey",
         },
+        {
+            "fieldname": "custom_customer_note",
+            "label": "Ghi chú của khách",
+            "fieldtype": "Small Text",
+            "insert_after": "custom_vip_tier",
+        },
     ]
 
 
@@ -200,26 +250,40 @@ def make_dmx_section(layout_type):
                 {"name": "dmx_custom_col_1", "fields": list(DMX_FIELDNAMES)},
             ],
         }
+    if layout_type == "Quick Entry":
+        # Giữ Quick Entry gọn nhẹ để không làm phình hộp thoại tạo nhanh Lead/Deal
+        return {
+            "label": "Thông tin Điện Máy Xanh",
+            "name": "dmx_custom_section",
+            "opened": True,
+            "columns": [
+                {"name": "dmx_custom_col_1", "fields": ["custom_product_interest", "custom_payment_method"]},
+                {"name": "dmx_custom_col_2", "fields": ["custom_customer_note"]},
+            ],
+        }
     return {
         "label": "Thông tin Điện Máy Xanh",
         "name": "dmx_custom_section",
         "opened": True,
         "columns": [
-            {"name": "dmx_custom_col_1", "fields": ["custom_product_interest", "custom_payment_method"]},
+            {"name": "dmx_custom_col_1", "fields": ["custom_product_interest", "custom_payment_method", "custom_customer_note"]},
             {"name": "dmx_custom_col_2", "fields": ["custom_installation_survey", "custom_vip_tier"]},
         ],
     }
 
 
 def clean_and_inject_sections(sections_list, layout_type):
-    """Xóa mọi dmx_custom_section cũ/sai cấu trúc (thiếu `columns`), rồi chèn lại chuẩn xác."""
+    """Xóa mọi dmx_custom_section cũ/sai cấu trúc, rồi chèn lại ở vị trí dễ quan sát nhất."""
     cleaned = [
         s for s in sections_list
         if isinstance(s, dict) and s.get("name") != "dmx_custom_section"
     ]
-    raw_str = json.dumps(cleaned, ensure_ascii=False)
-    if not all(fn in raw_str for fn in DMX_FIELDNAMES):
-        cleaned.append(make_dmx_section(layout_type))
+    section = make_dmx_section(layout_type)
+    if layout_type == "Side Panel" and cleaned:
+        # Đặt ngay sau section đầu tiên để hiển thị ngay trên Side Panel (/crm) mà không bị đẩy xuống đáy
+        cleaned.insert(1, section)
+    else:
+        cleaned.append(section)
     return cleaned
 
 
@@ -250,7 +314,8 @@ def ensure_crm_fields_layout(doctype):
             # Xóa mọi phần tử lạc không có `sections` ở cấp tab (nếu từng bị chèn nhầm)
             data = [item for item in data if isinstance(item, dict) and isinstance(item.get("sections"), list)]
             if data:
-                data[-1]["sections"] = clean_and_inject_sections(data[-1]["sections"], row.type)
+                target_idx = 0 if row.type == "Side Panel" else -1
+                data[target_idx]["sections"] = clean_and_inject_sections(data[target_idx]["sections"], row.type)
         else:
             data = clean_and_inject_sections(data, row.type)
 

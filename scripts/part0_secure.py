@@ -66,6 +66,8 @@ def neutralize_email_account():
     if db.exists("Email Domain", "gmail.com"):
         frappe.delete_doc("Email Domain", "gmail.com", force=1, ignore_permissions=True)
         log("Đã xoá Email Domain gmail.com")
+    db.sql("DELETE FROM `__Auth` WHERE doctype='Email Account' AND fieldname='password'")
+    log("Đã xoá mật khẩu Email Account trong __Auth")
 
 
 def cancel_queue_and_notifications():
@@ -123,8 +125,17 @@ def migrate_references():
 def disable_old_users():
     for old, new in OLD_TO_NEW.items():
         if frappe.db.exists("User", old) and frappe.db.exists("User", new):
-            frappe.db.set_value("User", old, {"enabled": 0, "send_welcome_email": 0, "thread_notify": 0})
-            log(f"Disable user cũ {old}")
+            frappe.db.set_value("User", old, {
+                "enabled": 0,
+                "send_welcome_email": 0,
+                "thread_notify": 0,
+                "birth_date": None,
+                "phone": None,
+                "mobile_no": None,
+                "location": "",
+                "user_image": "",
+            })
+            log(f"Disable & xoá thông tin cá nhân user cũ {old}")
 
 
 def main():

@@ -16,8 +16,9 @@ def _query(doctype, user):
         return ""
     u = frappe.db.escape(user)
     t = f"`tab{doctype}`"
+    quoted_user = frappe.db.escape(f'%"{user}"%')
     return (f"({t}.`{OWNER_FIELD[doctype]}` = {u} or {t}.`owner` = {u} "
-            f"or {t}.`_assign` like {frappe.db.escape('%' + user + '%')})")
+            f"or {t}.`_assign` like {quoted_user})")
 
 
 def lead_query(user=None):
@@ -32,5 +33,7 @@ def has_permission(doc, ptype=None, user=None):
     user = user or frappe.session.user
     if _full_access(user):
         return True
+    if ptype == "create" or (doc and doc.is_new()):
+        return True
     owner = doc.get(OWNER_FIELD.get(doc.doctype, ""))
-    return user in (owner, doc.owner) or user in (doc.get("_assign") or "")
+    return user in (owner, doc.owner) or f'"{user}"' in (doc.get("_assign") or "")

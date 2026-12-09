@@ -1,16 +1,66 @@
 /* Nhận diện Điện Máy Xanh cho Frappe Desk (đồng bộ toàn hệ thống).
-   Màu chủ đạo #0066b3, điểm nhấn #fff200. Chỉ chỉnh các điểm nhận diện chính, không đổi layout của Desk.
+   Màu chủ đạo #0066b3, điểm nhấn #ffd400 (đạt chuẩn tương phản WCAG AA).
    Lưu ý: giao diện Frappe CRM (/crm) là ứng dụng Vue riêng, không nạp file này. */
 :root {
 	--dmx-blue: #0066b3;
 	--dmx-blue-dark: #004f8c;
-	--dmx-yellow: #fff200;
+	--dmx-blue-light: #e6f1fa;
+	--dmx-yellow: #ffd400;
+	--dmx-yellow-dark: #d9b300;
 }
-.navbar.navbar-expand { border-bottom: 3px solid var(--dmx-yellow); }
-.btn.btn-primary, .btn.btn-primary-light:hover { background-color: var(--dmx-blue); border-color: var(--dmx-blue); color: #fff; }
-.btn.btn-primary:hover, .btn.btn-primary:focus, .btn.btn-primary:active { background-color: var(--dmx-blue-dark) !important; border-color: var(--dmx-blue-dark) !important; }
-.page-head .indicator-pill.blue, .standard-sidebar-section .sidebar-item-label.selected { color: var(--dmx-blue); }
-.desk-sidebar .desk-sidebar-item.selected, .sidebar-item-container.selected .item-anchor { box-shadow: inset 3px 0 0 var(--dmx-yellow); }
-.page-card-head .app-logo { max-height: 56px; }
-.web-form .btn-primary, .for-login .btn-primary, .page-card .btn-primary { background: var(--dmx-blue); border-color: var(--dmx-blue); }
-.for-login, .for-forgot, .for-signup, .for-email-login, .for-login-with-email-link { border-top: 4px solid var(--dmx-yellow); }
+
+.navbar.navbar-expand {
+	border-bottom: 2px solid var(--dmx-blue);
+	box-shadow: 0 2px 0 var(--dmx-yellow);
+}
+
+.btn.btn-primary:not(:disabled):not(.disabled) {
+	background-color: var(--dmx-blue);
+	border-color: var(--dmx-blue);
+	color: #fff;
+}
+.btn.btn-primary:not(:disabled):not(.disabled):hover,
+.btn.btn-primary:not(:disabled):not(.disabled):focus,
+.btn.btn-primary:not(:disabled):not(.disabled):active {
+	background-color: var(--dmx-blue-dark);
+	border-color: var(--dmx-blue-dark);
+	color: #fff;
+}
+.btn.btn-primary-light:hover {
+	background-color: var(--dmx-blue-light);
+	color: var(--dmx-blue);
+	border-color: #b8d8f2;
+}
+
+:root:not([data-theme="dark"]) .page-head .indicator-pill.blue,
+.standard-sidebar-section .sidebar-item-label.selected {
+	color: var(--dmx-blue);
+}
+
+.desk-sidebar .desk-sidebar-item.selected,
+.sidebar-item-container.selected .item-anchor {
+	box-shadow: inset 3px 0 0 var(--dmx-blue);
+}
+[data-theme="dark"] .desk-sidebar .desk-sidebar-item.selected,
+[data-theme="dark"] .sidebar-item-container.selected .item-anchor {
+	box-shadow: inset 3px 0 0 var(--dmx-yellow);
+}
+
+.page-card-head .app-logo {
+	max-height: 56px;
+	border-radius: 50%;
+}
+.web-form .btn-primary,
+.for-login .btn-primary,
+.page-card .btn-primary {
+	background: var(--dmx-blue);
+	border-color: var(--dmx-blue);
+	color: #fff;
+}
+.for-login,
+.for-forgot,
+.for-signup,
+.for-email-login,
+.for-login-with-email-link {
+	border-top: 4px solid var(--dmx-yellow);
+}

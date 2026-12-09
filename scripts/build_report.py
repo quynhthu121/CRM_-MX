@@ -200,49 +200,61 @@ def setup_styles(doc):
 
 
 def build(src=SRC, out=OUT):
+    if not os.path.exists(src):
+        alt = os.path.join(ROOT, "docs", "Bao_cao_A4.2.2_Nhap_lieu_va_Cau_hinh.md")
+        if src == SRC and os.path.exists(alt):
+            src = alt
+            out = os.path.join(ROOT, "docs", "Bao_cao_A4.2.2_Nhap_lieu_va_Cau_hinh.docx")
+        else:
+            print(f"Không tìm thấy file nguồn Markdown: {src}")
+            return
     doc = Document()
     setup_styles(doc)
     base = os.path.dirname(src)
-    lines = open(src, encoding="utf-8").read().splitlines()
-    tmpdir = tempfile.mkdtemp()
-    i = 0
-    while i < len(lines):
-        line = lines[i].rstrip()
-        if not line:
-            i += 1
-            continue
-        if line.startswith("# "):
-            p = doc.add_paragraph(style="Title")
-            p.alignment = WD_ALIGN_PARAGRAPH.CENTER
-            r = p.add_run(line[2:])
-            set_font(r, 20, bold=True, color=BLUE)
-        elif line.startswith("## "):
-            doc.add_heading(line[3:], level=1)
-        elif line.startswith("### "):
-            doc.add_heading(line[4:], level=2)
-        elif line.startswith("!["):
-            m = re.match(r"!\[(.*?)\]\((.*?)\)", line)
-            add_image(doc, os.path.join(base, m.group(2)), m.group(1), tmpdir)
-        elif line.startswith("|"):
-            rows = []
-            while i < len(lines) and lines[i].startswith("|"):
-                cells = [c.strip() for c in lines[i].strip().strip("|").split("|")]
-                if not all(re.fullmatch(r":?-{3,}:?", c) for c in cells):
-                    rows.append(cells)
+    with open(src, encoding="utf-8") as f:
+        lines = f.read().splitlines()
+    with tempfile.TemporaryDirectory() as tmpdir:
+        i = 0
+        while i < len(lines):
+            line = lines[i].rstrip()
+            if not line:
                 i += 1
-            add_table(doc, rows)
-            continue
-        elif line.startswith("- "):
-            p = doc.add_paragraph(style="List Bullet")
-            add_inline(p, line[2:])
-        else:
-            p = doc.add_paragraph()
-            p.paragraph_format.alignment = WD_ALIGN_PARAGRAPH.JUSTIFY
-            add_inline(p, line)
-        i += 1
-    doc.core_properties.title = "Báo cáo A4.2.1 – Nhóm Điện Máy Xanh"
-    doc.core_properties.author = "Nhóm Điện Máy Xanh – UIT"
-    doc.save(out)
+                continue
+            if line.startswith("# "):
+                p = doc.add_paragraph(style="Title")
+                p.alignment = WD_ALIGN_PARAGRAPH.CENTER
+                r = p.add_run(line[2:])
+                set_font(r, 20, bold=True, color=BLUE)
+            elif line.startswith("## "):
+                doc.add_heading(line[3:], level=1)
+            elif line.startswith("### "):
+                doc.add_heading(line[4:], level=2)
+            elif line.startswith("!["):
+                m = re.match(r"!\[(.*?)\]\((.*?)\)", line)
+                if m:
+                    img_path = os.path.join(base, m.group(2))
+                    if os.path.exists(img_path):
+                        add_image(doc, img_path, m.group(1), tmpdir)
+            elif line.startswith("|"):
+                rows = []
+                while i < len(lines) and lines[i].startswith("|"):
+                    cells = [c.strip() for c in lines[i].strip().strip("|").split("|")]
+                    if not all(re.fullmatch(r":?-{3,}:?", c) for c in cells):
+                        rows.append(cells)
+                    i += 1
+                add_table(doc, rows)
+                continue
+            elif line.startswith("- "):
+                p = doc.add_paragraph(style="List Bullet")
+                add_inline(p, line[2:])
+            else:
+                p = doc.add_paragraph()
+                p.paragraph_format.alignment = WD_ALIGN_PARAGRAPH.JUSTIFY
+                add_inline(p, line)
+            i += 1
+        doc.core_properties.title = "Báo cáo CRM – Nhóm Điện Máy Xanh"
+        doc.core_properties.author = "Nhóm Điện Máy Xanh – UIT"
+        doc.save(out)
     print("Đã tạo", out)
 
 

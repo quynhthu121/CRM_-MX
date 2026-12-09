@@ -2,7 +2,7 @@
 
 - **Site:** `dmx.localhost`
 - **Ngày khảo sát:** `2026-12-01`
-- **Script khảo sát:** [00_survey.py](file:///c:/Users/ASUS/Documents/UIT/CRM_-MX/scripts/seed_ext/00_survey.py) (read-only, dữ liệu gốc: [00_survey_raw.json](file:///c:/Users/ASUS/Documents/UIT/CRM_-MX/docs/dataset_ext/00_survey_raw.json))
+- **Script khảo sát:** [00_survey.py](../../scripts/seed_ext/00_survey.py) (read-only, dữ liệu gốc: [00_survey_raw.json](00_survey_raw.json))
 - **Ghi chú quan trọng:** Chưa ghi hoặc sửa bất kỳ bản ghi nào trong DB.
 
 ---
@@ -139,19 +139,3 @@ Chạy nguyên trạng trên DB hiện tại → **2/10 PASS trước khi dừng
 | **7 DocType mới trong `dmx_crm_custom`** | Chưa có | Tạo mới (không dùng child table) + `bench migrate` | `DMX Installment Plan`, `DMX Installment Application`, `DMX Trade-in Price Table`, `DMX Trade-in Appraisal`, `DMX Return Request`, `DMX Cross-sell Rule`, `DMX Cross-sell Offer` |
 | **Selling Settings** | `allow_negative_rates_for_items = 0` | Chờ duyệt bật `= 1` hoặc dùng `Additional Discount` | Đề xuất: bật `allow_negative_rates_for_items = 1` để khớp BPMN Trade-in (dòng `Trừ giá trị thu cũ` âm) |
 | **SLA cho Issue** | Đang có 0 | Tạo `Service Level Agreement` chuẩn ERPNext nếu khả dụng, đồng thời lưu hạn SLA trên `DMX Return Request` | `DMX SLA Khiếu nại - Bảo hành` |
-
----
-
-## 7. Các câu hỏi cần bạn chốt trước khi sang Giai đoạn 1
-
-1. **Trạng thái DB hiện tại & danh sách User phân công:**
-   - Hiện tại DB chỉ có 4 user Gmail cũ (`quynhthu3677@gmail.com`, `nnghan23@gmail.com`, `nchphuong06@gmail.com`, `thachthanhthuy287@gmail.com`) và **chưa có** các user `@dmx.vn` (`sales01..04`, `cskh01..02`, `manager.sales`, `admin.dmx`), đồng thời `Email Account` đang bật `enable_outgoing = 1`, `scheduler` chưa tắt, và `verify_crm_system.py` đang FAIL nền.
-   - Bạn muốn:
-     - **(A – Khuyến nghị)** Bạn tự restore bản backup đã chạy Phase 2 / hoặc cho phép mình chạy `scripts/setup_phase2.sh` (hoặc `part0_secure.py`) trước để có đủ user `@dmx.vn`, tắt `enable_outgoing = 0`, tắt scheduler rồi mới vào Giai đoạn 1?
-     - **(B)** Giữ nguyên DB hiện tại, cho phép mình chỉ tắt `enable_outgoing = 0` + `pause_scheduler = 1` và phân công toàn bộ dataset mở rộng cho 4 user đang bật hiện có (`quynhthu3677@gmail.com`, `nnghan23@gmail.com`, `nchphuong06@gmail.com`, `thachthanhthuy287@gmail.com`)?
-2. **Dòng "Trừ giá trị thu cũ" trên Quotation/SO/SI:**
-   - Cho phép bật `Selling Settings.allow_negative_rates_for_items = 1` để hiển thị dòng `EXT-TI-TRU-GIA` giá âm đúng theo BPMN Trade-in, hay giữ `= 0` và dùng trường `Additional Discount`?
-3. **Số tổng đài dùng thống nhất trong dataset:**
-   - Dùng `1800.1061` (đồng bộ với toàn bộ tài liệu dự án & Print Format hiện có) hay `1800.1063` cho riêng nhánh khiếu nại?
-4. **Chốt các giá trị `[Giả định]`:**
-   - Bạn đồng ý giữ nguyên bộ giá trị `[Giả định]` trong prompt (hạng A/B/C/D hệ số 1,00 / 0,85 / 0,65 / 0,25; ngưỡng quản lý duyệt > 5 triệu thu cũ hoặc > 2 triệu trợ giá; trả trước 0–40%, lãi có phí 1,2–2,5%/tháng, hiệu lực hồ sơ 7 ngày; SLA khiếu nại 24h/3d/7d/15d; chặn bán chéo 90 ngày; pin laptop 85% / 400 chu kỳ; thu gom tái chế áp dụng TP.HCM) không?

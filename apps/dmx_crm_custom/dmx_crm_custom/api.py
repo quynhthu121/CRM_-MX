@@ -11,7 +11,7 @@ import json
 
 import frappe
 from frappe import _
-from frappe.utils import add_days, cint, flt, get_datetime, getdate, now_datetime, nowdate
+from frappe.utils import add_days, add_to_date, cint, flt, get_datetime, getdate, now_datetime, nowdate
 
 ALLOWED_ROLES = {"System Manager", "Sales Manager", "Sales Master Manager", "Sales User", "Support Team"}
 TARGET_REVENUE = 8_000_000_000  # chỉ tiêu 8 tỷ đồng / năm của đội bán hàng TP.HCM
@@ -129,8 +129,12 @@ def get_crm_overview():
 		"value": flt(rows[s].get("value")) if s in rows else 0, "color": colors.get(s),
 	} for s in order]
 
-	# --- Doanh thu thực tế so với chỉ tiêu (ưu tiên Sales Order đã duyệt; chưa có thì lấy Deal "Hoàn tất")
+	# --- Doanh thu thực tế so với chỉ tiêu (ưu tiên Sales Order đã duyệt; fallback năm 2026 nếu năm hiện tại chưa có SO)
 	year = getdate(nowdate()).year
+	orders_count = frappe.db.count("Sales Order", {"docstatus": 1, "transaction_date": ["between", [f"{year}-01-01", f"{year}-12-31"]]})
+	if not orders_count and year != 2026 and frappe.db.count("Sales Order", {"docstatus": 1, "transaction_date": ["between", ["2026-01-01", "2026-12-31"]]}):
+		year = 2026
+		orders_count = frappe.db.count("Sales Order", {"docstatus": 1, "transaction_date": ["between", ["2026-01-01", "2026-12-31"]]})
 	revenue = flt(frappe.db.sql(
 		"""select coalesce(sum(base_grand_total), 0) from `tabSales Order`
 		   where docstatus = 1 and status != 'Cancelled' and year(transaction_date) = %s""",
@@ -140,18 +144,17 @@ def get_crm_overview():
 	if not revenue:
 		revenue = flt(rows["Hoàn tất"].get("value")) if value_field and "Hoàn tất" in rows else 0
 		revenue_source = "CRM Deal giai đoạn Hoàn tất"
-	orders_count = frappe.db.count("Sales Order", {"docstatus": 1, "transaction_date": ["between", [f"{year}-01-01", f"{year}-12-31"]]})
-	quotations = frappe.db.count("Quotation", {"docstatus": ["<", 2]})
+	quotations = frappe.db.count("Quotation", {"docstatus": ["<", 2], "transaction_date": ["between", [f"{year}-01-01", f"{year}-12-31"]]})
 	target = _get_target(year)
 
-	# --- Theo nhân viên phụ trách
+	# --- Theo nhân viên phụ trách (gop theo ten hien thi de tranh trung dong neu doi email)
 	owners = frappe.get_all(
 		"CRM Deal", fields=["deal_owner", "status", "count(name) as total"], group_by="deal_owner, status"
 	)
 	by_user = {}
 	for r in owners:
-		u = r.deal_owner or "—"
-		e = by_user.setdefault(u, {"user": u, "name": _full_name(u) if r.deal_owner else "Chưa giao", "total": 0, "won": 0, "lost": 0})
+		disp_name = _full_name(r.deal_owner) if r.deal_owner else "Chưa giao"
+		e = by_user.setdefault(disp_name, {"user": r.deal_owner or "—", "name": disp_name, "total": 0, "won": 0, "lost": 0})
 		e["total"] += cint(r.total)
 		if r.status == "Hoàn tất":
 			e["won"] += cint(r.total)
@@ -161,7 +164,7 @@ def get_crm_overview():
 	won = cint(rows["Hoàn tất"].total) if "Hoàn tất" in rows else 0
 	return {
 		"leads_total": leads_total,
-		"leads_by_status": [{"status": r.status or "Chưa phân loại", "total": cint(r.total)} for r in leads_by_status],
+		"leads_by_status": [{"status": "Đủ điều kiện" if r.status == "Qualified" else (r.status or "Chưa phân loại"), "total": cint(r.total)} for r in leads_by_status],
 		"deals_total": sum(s["total"] for s in stages),
 		"deals_won": won,
 		"stages": stages,
@@ -215,21 +218,31 @@ def get_filter_options():
 	stores = frappe.get_all(ORDER, pluck="store", distinct=True, order_by="store asc")
 	return {
 		"stores": [s for s in stores if s],
+		"order_statuses": ["Đang mở", "Chờ đối soát", "Chờ điều phối", "Đang xử lý", "Đã chốt lịch", "Hoàn thành"],
 		"service_types": ["Nhận tại cửa hàng", "Chỉ giao tận nơi", "Giao kèm lắp", "Chỉ dịch vụ tại nhà"],
-		"batch_statuses": ["Hoàn tất", "Chờ chốt lịch", "Đang điều phối", "Kỹ thuật hết khung giờ"],
+		"batch_statuses": [
+			"Chờ chuẩn bị hàng", "Đang chuẩn bị", "Sẵn sàng để nhận", "Chờ chốt lịch",
+			"Kỹ thuật hết khung giờ", "Đang điều phối", "Đã chốt lịch · Chờ phân công",
+			"Đã phân công", "Hoàn tất", "Đã đóng yêu cầu",
+		],
 		"stats": get_dispatch_stats(),
 	}
 
 
 @frappe.whitelist()
 def get_orders(search=None, store=None, date_range=None, service_type=None, batch_status=None,
-			   page_length=20, start=0):
-	"""Danh sách đơn điều phối kèm các đợt phục vụ, có lọc & phân trang (lọc bằng SQL, chỉ nạp doc của trang hiện tại)."""
+			   order_status=None, page_length=20, start=0):
+	"""Danh sách đơn điều phối kèm các đợt phục vụ, ưu tiên đơn đang mở / vướng lịch lên đầu trang 1."""
 	_check()
 	conds, params = ["1=1"], {}
 	if store:
 		conds.append("o.store = %(store)s")
 		params["store"] = store
+	if order_status == "Đang mở":
+		conds.append("o.status NOT IN ('Hoàn thành', 'Đã đóng')")
+	elif order_status:
+		conds.append("o.status = %(ost)s")
+		params["ost"] = order_status
 	if search:
 		conds.append("(o.order_code LIKE %(q)s OR o.customer_name LIKE %(q)s OR o.phone LIKE %(q)s)")
 		params["q"] = f"%{search.strip()}%"
@@ -239,11 +252,24 @@ def get_orders(search=None, store=None, date_range=None, service_type=None, batc
 	if batch_status:
 		conds.append("EXISTS (SELECT 1 FROM `tabDMX Service Batch` b WHERE b.parent = o.name AND b.batch_status = %(bs)s)")
 		params["bs"] = batch_status
-	if date_range == "7 ngày tới":
+	if date_range == "Hôm nay":
+		conds.append("o.nearest_at IS NOT NULL AND DATE(o.nearest_at) = %(d0)s")
+		params["d0"] = getdate(nowdate())
+	elif date_range == "Quá hạn":
+		conds.append("o.nearest_at IS NOT NULL AND DATE(o.nearest_at) < %(d0)s AND o.status NOT IN ('Hoàn thành', 'Đã đóng')")
+		params["d0"] = getdate(nowdate())
+	elif date_range == "7 ngày tới":
 		conds.append("o.nearest_at IS NOT NULL AND DATE(o.nearest_at) BETWEEN %(d0)s AND %(d1)s")
 		params["d0"], params["d1"] = getdate(nowdate()), getdate(add_days(nowdate(), 7))
 	names = frappe.db.sql_list(
-		f"SELECT o.name FROM `tab{ORDER}` o WHERE {' AND '.join(conds)} ORDER BY o.order_code DESC", params
+		f"""SELECT o.name FROM `tab{ORDER}` o
+		    WHERE {' AND '.join(conds)}
+		    ORDER BY CASE
+		        WHEN o.status IN ('Hoàn thành', 'Đã đóng') THEN 2
+		        WHEN o.todo_level = 'danger' THEN 0
+		        ELSE 1
+		    END ASC, o.nearest_at IS NULL ASC, o.nearest_at ASC, o.order_code DESC""",
+		params,
 	)
 
 	total = len(names)
@@ -311,25 +337,33 @@ def get_feasibility(doc, b):
 	start = _dt(b.confirmed_at or b.requested_at)
 	rows = []
 	rows.append({
-		"dept": "Vận hành cửa hàng / Kho", "icon": "🏬", "check": "Hàng và điểm bàn giao",
+		"dept": "Vận hành cửa hàng / Kho", "icon": "store", "check": "Hàng và điểm bàn giao",
 		"result": b.store_check or "Chưa kiểm tra", "ok": b.store_check == "Có hàng",
 		"note": b.store_note or (f"Hàng tại {doc.store}" if b.store_check == "Có hàng" else "Chờ kho xác nhận tồn"),
 	})
 	for dept, icon, check, label_ok, label_bad in (
-		("Giao nhận", "🚚", "Tuyến và khung giờ giao", "Có thể giao trong khung giờ yêu cầu", "Hết xe trong khung giờ yêu cầu"),
-		("Kỹ thuật giao lắp & dịch vụ", "🔧", "Lịch kỹ thuật và vật tư", "Đủ kỹ thuật viên", "Hết khung giờ kỹ thuật"),
+		("Giao nhận", "truck", "Tuyến và khung giờ giao", "Có thể giao trong khung giờ yêu cầu", "Hết xe trong khung giờ yêu cầu"),
+		("Kỹ thuật giao lắp & dịch vụ", "wrench", "Lịch kỹ thuật và vật tư", "Đủ kỹ thuật viên", "Hết khung giờ kỹ thuật"),
 	):
 		if b.batch_type in ("Nhận tại cửa hàng",) or (b.batch_type == "Chỉ giao tận nơi" and dept.startswith("Kỹ thuật")) \
 				or (b.batch_type == "Chỉ dịch vụ tại nhà" and dept == "Giao nhận"):
 			continue
 		if start:
-			ok, busy, cap = _capacity_ok(dept, start, _dt(b.confirmed_end) or start.replace(hour=min(start.hour + 2, 23)), doc.name)
+			ok, busy, cap = _capacity_ok(dept, start, _dt(b.confirmed_end) or add_to_date(start, hours=2), doc.name)
 		else:
 			ok, busy, cap = True, 0, 0
-		if b.batch_status == "Kỹ thuật hết khung giờ" and (b.blocker_dept or "").startswith(dept.split(" ")[0]):
+		bd = (b.blocker_dept or "").lower()
+		dl = dept.lower()
+		is_blocked_dept = (
+			("kỹ thuật" in bd and "kỹ thuật" in dl)
+			or ("giao nhận" in bd and "giao nhận" in dl)
+			or ("kho" in bd and "kho" in dl)
+			or (not bd and "kỹ thuật" in dl and b.batch_status == "Kỹ thuật hết khung giờ")
+		)
+		if b.batch_status == "Kỹ thuật hết khung giờ" and is_blocked_dept:
 			ok = False
 		note = b.transport_note if dept == "Giao nhận" else b.tech_note
-		if not ok and b.blocker_reason and (b.blocker_dept or "").startswith(dept.split(" ")[0]):
+		if not ok and b.blocker_reason and is_blocked_dept:
 			note = b.blocker_reason
 		rows.append({
 			"dept": dept, "icon": icon, "check": check, "ok": ok,
@@ -347,7 +381,7 @@ def get_slot_suggestions(name, batch_idx):
 	base = getdate(b.requested_at) if b.requested_at else getdate(nowdate())
 	base = max(base, getdate(nowdate()))
 	out = []
-	for i in range(1, 8):
+	for i in range(0, 8):
 		day = getdate(add_days(base, i))
 		for s, e in SLOTS:
 			start, end = get_datetime(f"{day} {s}:00"), get_datetime(f"{day} {e}:00")
@@ -391,6 +425,8 @@ def propose_schedule(name, batch_idx, start, end, message=None, channel="Zalo ZN
 	b = _batch(doc, batch_idx)
 	if not start or not end:
 		frappe.throw(_("Vui lòng chọn một khung giờ đề xuất."))
+	if get_datetime(end) <= get_datetime(start):
+		frappe.throw(_("Thời gian kết thúc phải lớn hơn thời gian bắt đầu."))
 	b.proposed_slot = _fmt_slot(start, end)
 	b.confirmed_at, b.confirmed_end = None, None
 	b.batch_status = "Chờ chốt lịch"
@@ -458,12 +494,39 @@ def save_assignment(name, batch_idx, assign_store=None, assign_transport=None, a
 	for k in needs:
 		if not vals[k]:
 			frappe.throw(_("Vui lòng chọn đầy đủ người / đội phụ trách cho các công đoạn bắt buộc."))
+	start = _dt(b.confirmed_at)
+	if start:
+		end = _dt(b.confirmed_end) or add_to_date(start, hours=2)
+		for col, res_name in (
+			("assign_store", vals["store"] if "store" in needs else None),
+			("assign_transport", vals["transport"] if "transport" in needs else None),
+			("assign_tech", vals["tech"] if "tech" in needs else None),
+		):
+			if not res_name:
+				continue
+			cap = cint(frappe.db.get_value("DMX Service Resource", res_name, "capacity") or 1)
+			busy = frappe.db.sql(
+				f"""SELECT COUNT(*) FROM `tabDMX Service Batch` b
+				    WHERE b.parenttype = %s
+				      AND b.batch_status = 'Đã phân công'
+				      AND b.{col} = %s
+				      AND b.confirmed_at < %s
+				      AND COALESCE(b.confirmed_end, DATE_ADD(b.confirmed_at, INTERVAL 2 HOUR)) > %s
+				      AND NOT (b.parent = %s AND b.idx = %s)""",
+				(ORDER, res_name, end, start, doc.name, b.idx),
+			)[0][0]
+			if cint(busy) >= max(cap, 1):
+				frappe.throw(
+					_("Nguồn lực '{0}' đã được phân công kín lịch trong khung giờ {1} ({2}/{3} ca).").format(
+						res_name, _fmt_slot(start, end), cint(busy), max(cap, 1)
+					)
+				)
 	b.assign_store, b.assign_transport, b.assign_tech = (vals["store"] if "store" in needs else None,
 														 vals["transport"] if "transport" in needs else None,
 														 vals["tech"] if "tech" in needs else None)
 	b.assignee = " → ".join(x for x in (b.assign_store, b.assign_transport, b.assign_tech) if x)
 	b.batch_status = "Đã phân công"
-	b.next_owner = "Kho bàn giao"
+	b.next_owner = "Kho bàn giao" if "store" in needs else "Kỹ thuật thực hiện"
 	doc.status = "Đang xử lý"
 	_log(doc, "Hệ thống", f"Phân công đợt {b.idx}: {b.assignee}", b.idx)
 	doc.save()
@@ -493,7 +556,7 @@ def save_handover(name, batch_idx, handover_at=None, note=None):
 		frappe.throw(_("Kho chưa xác nhận sẵn sàng (Bước 1)."))
 	b.handover_at = handover_at or now_datetime()
 	b.result_note = (note or "").strip()
-	b.handover_doc = b.handover_doc or f"BG-SHOP-{doc.order_code.split('-')[-1]}"
+	b.handover_doc = b.handover_doc or f"BG-SHOP-{doc.order_code.split('-')[-1]}-D{b.idx}"
 	b.batch_status = DONE
 	b.next_owner = None
 	_log(doc, "Bàn giao", f"Hoàn tất đợt {b.idx} – biên bản {b.handover_doc}. {b.result_note}", b.idx)
@@ -560,8 +623,9 @@ def get_survey(name, batch_idx=1):
 	doc = _load(name)
 	existing = frappe.db.get_value("DMX Service Survey", {"order": name, "batch_no": cint(batch_idx)}, "name")
 	if existing:
-		s = frappe.get_doc("DMX Service Survey", existing).as_dict()
-		s["materials"] = [m.as_dict() for m in s.get("materials", [])]
+		survey_doc = frappe.get_doc("DMX Service Survey", existing)
+		s = survey_doc.as_dict()
+		s["materials"] = [m.as_dict() for m in survey_doc.get("materials", [])]
 	else:
 		b = _batch(doc, batch_idx)
 		s = {"name": None, "order": name, "batch_no": cint(batch_idx), "status": "Đang khảo sát",

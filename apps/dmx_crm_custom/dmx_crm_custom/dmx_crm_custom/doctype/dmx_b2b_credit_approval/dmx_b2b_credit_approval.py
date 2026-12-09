@@ -33,17 +33,29 @@ class DMXB2BCreditApproval(Document):
 		if order_val <= 0:
 			frappe.throw("Tổng giá trị dự án trước chiết khấu phải lớn hơn 0 VNĐ.")
 
+		if flt(self.discount_pct) < 0 or flt(self.discount_pct) > 100:
+			frappe.throw("Tỷ lệ chiết khấu bậc thang B2B phải nằm trong khoảng 0% đến 100%.")
+
 		if flt(self.discount_pct) <= 0:
 			self.discount_pct = compute_b2b_discount_pct(order_val)
 
 		self.net_project_value = round(order_val * (1.0 - flt(self.discount_pct) / 100.0))
 
 		req_limit = flt(self.requested_credit_limit)
-		if self.approval_status == "Đã duyệt hạn mức" and req_limit > 0 and self.net_project_value > req_limit:
-			frappe.throw(
-				f"Giá trị dự án sau chiết khấu ({self.net_project_value:,.0f} VNĐ) vượt quá hạn mức công nợ đề nghị "
-				f"({req_limit:,.0f} VNĐ). Vui lòng tăng hạn mức hoặc chuyển sang 'Yêu cầu đặt cọc 50%'."
-			)
+		if self.approval_status == "Đã duyệt hạn mức":
+			approver_roles = {"System Manager", "Sales Manager", "Accounts Manager"}
+			if frappe.session.user != "Administrator" and not (approver_roles & set(frappe.get_roles())):
+				frappe.throw(
+					"Chỉ System Manager, Sales Manager hoặc Accounts Manager mới có quyền duyệt hạn mức công nợ B2B.",
+					frappe.PermissionError,
+				)
+			if req_limit <= 0:
+				frappe.throw("Vui lòng nhập Hạn mức công nợ đề nghị (> 0 VNĐ) trước khi duyệt hạn mức.")
+			if self.net_project_value > req_limit:
+				frappe.throw(
+					f"Giá trị dự án sau chiết khấu ({self.net_project_value:,.0f} VNĐ) vượt quá hạn mức công nợ đề nghị "
+					f"({req_limit:,.0f} VNĐ). Vui lòng tăng hạn mức hoặc chuyển sang 'Yêu cầu đặt cọc 50%'."
+				)
 
 		if self.approval_status == "Yêu cầu đặt cọc 50%":
 			self.deposit_required_amount = round(self.net_project_value * 0.5)

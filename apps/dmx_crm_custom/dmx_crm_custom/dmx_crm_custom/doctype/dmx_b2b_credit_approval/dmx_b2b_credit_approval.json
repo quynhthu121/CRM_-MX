@@ -43,13 +43,13 @@
    "fieldname": "crm_deal",
    "fieldtype": "Link",
    "in_standard_filter": 1,
-   "label": "CRM Deal",
+   "label": "Cơ hội B2B",
    "options": "CRM Deal"
   },
   {
    "fieldname": "tax_id",
    "fieldtype": "Data",
-   "in_list_view": 1,
+   "in_list_view": 0,
    "label": "Mã số thuế (MST)",
    "reqd": 1
   },
@@ -110,7 +110,8 @@
    "fieldname": "deposit_required_amount",
    "fieldtype": "Currency",
    "label": "Số tiền đặt cọc yêu cầu (VNĐ)",
-   "read_only": 1
+   "read_only": 1,
+   "depends_on": "eval:doc.approval_status=='Yêu cầu đặt cọc 50%'"
   },
   {
    "fieldname": "sec_approval",
@@ -224,11 +225,39 @@
    "report": 1,
    "role": "Sales User",
    "write": 1
+  },
+  {
+   "read": 1,
+   "report": 1,
+   "role": "Support Team"
+  },
+  {
+   "read": 1,
+   "report": 1,
+   "role": "Accounts User"
   }
  ],
  "search_fields": "customer,tax_id,project_name,approval_status",
  "sort_field": "modified",
  "sort_order": "DESC",
- "states": [],
- "track_changes": 1
+ "states": [
+  {
+   "title": "Chờ duyệt",
+   "color": "Orange"
+  },
+  {
+   "title": "Đã duyệt hạn mức",
+   "color": "Green"
+  },
+  {
+   "title": "Yêu cầu đặt cọc 50%",
+   "color": "Blue"
+  },
+  {
+   "title": "Từ chối",
+   "color": "Red"
+  }
+ ],
+ "track_changes": 1,
+ "title_field": "project_name"
 }

@@ -3,10 +3,10 @@ Chụp 4 ảnh minh chứng Giai đoạn 2 (Custom App, Product Sync, Cost Cente
 
     pip install playwright pillow
     python -m playwright install chromium
-    python scripts/take_screenshots_abc.py --base http://dmx.localhost:8000 \
+    python scripts/take_screenshots_abc.py --base http://dmx.localhost:8088 \
         --user admin.dmx@dmx.vn --password admin123
 
-Dùng lại hàm vẽ khung trình duyệt của take_screenshots.py. Một ảnh lỗi không làm dừng các ảnh còn lại.
+Dùng lại hàm của take_screenshots.py. Một ảnh lỗi không làm dừng các ảnh còn lại.
 """
 import argparse
 import os
@@ -31,7 +31,7 @@ def doctype_exists(page, dt):
 
 def main():
     ap = argparse.ArgumentParser()
-    ap.add_argument("--base", default="http://dmx.localhost:8000")
+    ap.add_argument("--base", default=ts.default_base())
     ap.add_argument("--user", default="admin.dmx@dmx.vn")
     ap.add_argument("--password", default="admin123")
     ap.add_argument("--only", default="")
@@ -48,7 +48,7 @@ def main():
         except Exception:
             browser = p.chromium.launch(headless=not a.headed, channel=a.channel)
         ctx = browser.new_context(viewport={"width": W, "height": H}, locale="vi-VN",
-                                  timezone_id="Asia/Ho_Chi_Minh", device_scale_factor=1)
+                                  timezone_id="Asia/Ho_Chi_Minh", device_scale_factor=ts.SCALE)
         page = ctx.new_page()
         page.goto(a.base + "/login", wait_until="domcontentloaded")
         page.fill("#login_email", a.user)
@@ -70,7 +70,7 @@ def main():
                     raise
                 time.sleep(3)
         page.wait_for_function("window.frappe && frappe.boot && frappe.boot.user", timeout=60000)
-        s = ts.Shooter(page, a.base)
+        s = ts.Shooter(page, a.base, user_email=a.user, scale=ts.SCALE)
 
         def want(n):
             return only is None or n in only
@@ -125,6 +125,16 @@ def main():
                 ['name', 'Activity Type'], ['costing_rate', 'Activity Type']]})""")
             time.sleep(2)
             s.go("/app/activity-type/view/report?costing_rate=%5B%22%3E%22%2C0%5D", wait=4)
+            page.evaluate("""() => {
+                document.querySelectorAll('.dt-cell__content--header-1, .dt-cell__content--col-1').forEach(el => {
+                    el.style.minWidth = '320px';
+                    el.style.width = '320px';
+                });
+                document.querySelectorAll('.dt-cell__content--header-2, .dt-cell__content--col-2').forEach(el => {
+                    el.style.minWidth = '240px';
+                    el.style.width = '240px';
+                });
+            }""")
             time.sleep(1)
             s.save("12_activity_type_costing_rate.png", [s.shot(clip_h=560)])
 

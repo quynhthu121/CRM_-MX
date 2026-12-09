@@ -31,9 +31,9 @@ def upsert(doctype, name, values):
 
 def register_reports():
     log("Đăng ký 2 Script Report: CLV/ABC & Conversion Funnel")
-    for rep_name, ref_dt in (
-        ("DMX CLV and ABC Costing Report", "CRM Deal"),
-        ("DMX CRM Conversion Funnel Report", "CRM Lead"),
+    for rep_name, ref_dt, add_tot in (
+        ("DMX CLV and ABC Costing Report", "CRM Deal", 1),
+        ("DMX CRM Conversion Funnel Report", "CRM Lead", 0),
     ):
         upsert("Report", rep_name, {
             "report_name": rep_name,
@@ -42,8 +42,12 @@ def register_reports():
             "is_standard": "Yes",
             "module": "DMX CRM Custom",
             "disabled": 0,
-            "add_total_row": 1 if "CLV" in rep_name else 0,
-            "roles": [{"role": "System Manager"}, {"role": "Sales Manager"}, {"role": "Sales User"}],
+            "add_total_row": add_tot,
+            "roles": [
+                {"role": "System Manager"}, {"role": "Sales Manager"}, {"role": "Sales User"},
+                {"role": "Accounts Manager"}, {"role": "Accounts User"},
+                {"role": "Marketing User"}, {"role": "Support Team"},
+            ],
         })
 
 
@@ -94,9 +98,16 @@ def setup_number_cards():
             "module": "DMX CRM Custom",
         },
     ]
+    non_currency_cards = {
+        "DMX - Tổng số Lead",
+        "DMX - Tỷ lệ chuyển đổi Lead sang Deal (%)",
+        "DMX - Tỷ lệ đạt SLA (%)",
+    }
     names = []
     for c in cards:
         upsert("Number Card", c["label"], c)
+        if c["label"] in non_currency_cards:
+            frappe.db.set_value("Number Card", c["label"], "currency", "")
         names.append(c["label"])
     return names
 
@@ -112,9 +123,11 @@ def setup_charts():
             "value_based_on": "deal_value",
             "filters_json": json.dumps([["CRM Deal", "status", "=", "Hoàn tất", False]]),
             "time_interval": "Monthly",
-            "timespan": "Last Year",
+            "timespan": "Select Date Range",
+            "from_date": "2026-06-01",
+            "to_date": "2026-12-31",
             "timeseries": 1,
-            "type": "Bar",
+            "type": "Line",
             "color": "#0066b3",
             "is_public": 1,
             "module": "DMX CRM Custom",
@@ -125,7 +138,9 @@ def setup_charts():
             "document_type": "CRM Lead",
             "based_on": "creation",
             "time_interval": "Monthly",
-            "timespan": "Last Year",
+            "timespan": "Select Date Range",
+            "from_date": "2026-01-01",
+            "to_date": "2026-12-31",
             "timeseries": 1,
             "type": "Line",
             "color": "#0ea5e9",
@@ -166,7 +181,7 @@ def setup_charts():
             "document_type": "CRM Lead",
             "group_by_type": "Count",
             "group_by_based_on": "source",
-            "number_of_groups": 8,
+            "number_of_groups": 5,
             "type": "Donut",
             "is_public": 1,
             "module": "DMX CRM Custom",
@@ -178,8 +193,9 @@ def setup_charts():
             "group_by_type": "Count",
             "group_by_based_on": "lost_reason",
             "filters_json": json.dumps([["CRM Deal", "status", "=", "Thất bại", False]]),
-            "number_of_groups": 8,
-            "type": "Pie",
+            "number_of_groups": 6,
+            "type": "Bar",
+            "color": "#dc2626",
             "is_public": 1,
             "module": "DMX CRM Custom",
         },
@@ -213,12 +229,16 @@ def setup_charts():
 def setup_dashboard(card_names, chart_names):
     log("Tạo Dashboard tổng hợp: DMX CRM Executive Dashboard")
     dash_name = "DMX CRM Executive Dashboard"
+    full_charts = {
+        "DMX - Doanh thu Deal theo Tháng (VNĐ)",
+        "DMX - Phân tích CLV & Chi phí ABC theo Kênh",
+    }
     values = {
         "dashboard_name": dash_name,
         "module": "DMX CRM Custom",
         "is_standard": 0,
         "cards": [{"card": c} for c in card_names],
-        "charts": [{"chart": ch, "width": "Half"} for ch in chart_names],
+        "charts": [{"chart": ch, "width": "Full" if ch in full_charts else "Half"} for ch in chart_names],
     }
     if frappe.db.exists("Dashboard", dash_name):
         doc = frappe.get_doc("Dashboard", dash_name)

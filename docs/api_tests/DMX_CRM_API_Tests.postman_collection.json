@@ -2,7 +2,7 @@
   "info": {
     "name": "DMX CRM - Frappe API & Webhook Tests (A4.7 & A4.8)",
     "_postman_id": "dmx-crm-api-tests-2026",
-    "description": "Bộ 6 kịch bản kiểm thử REST API & Webhook cho hệ thống Frappe CRM + ERPNext Điện Máy Xanh.",
+    "description": "Bộ kịch bản kiểm thử REST API & Webhook cho hệ thống Frappe CRM + ERPNext Điện Máy Xanh.",
     "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
   },
   "variable": [
@@ -53,7 +53,20 @@
             "login"
           ]
         }
-      }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Dang nhap thanh cong (HTTP 200)', function () { pm.response.to.have.status(200); });",
+              "const j = pm.response.json();",
+              "pm.test('Message Logged In', function () { pm.expect(j.message).to.eql('Logged In'); });"
+            ]
+          }
+        }
+      ]
     },
     {
       "name": "1. Lấy danh sách CRM Lead (GET Resource)",
@@ -80,7 +93,20 @@
             }
           ]
         }
-      }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('GET CRM Lead HTTP 200', function () { pm.response.to.have.status(200); });",
+              "const j = pm.response.json();",
+              "pm.test('Tra ve danh sach Lead', function () { pm.expect(j.data).to.be.an('array').and.not.empty; });"
+            ]
+          }
+        }
+      ]
     },
     {
       "name": "2. Tạo CRM Lead mới qua Lead Form Webhook (POST)",
@@ -107,7 +133,21 @@
             "dmx_crm_custom.api_webhook.wp_lead_webhook"
           ]
         }
-      }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('WP Lead Webhook HTTP 200', function () { pm.response.to.have.status(200); });",
+              "const j = pm.response.json();",
+              "pm.test('Tao/cap nhat Lead thanh cong', function () { pm.expect(j.message.status).to.eql('ok'); pm.expect(j.message.lead).to.be.a('string').and.not.empty; });",
+              "if (j.message && j.message.lead) { pm.collectionVariables.set('lead_name', j.message.lead); }"
+            ]
+          }
+        }
+      ]
     },
     {
       "name": "3. Giả lập Webhook Đơn hàng WooCommerce (POST)",
@@ -144,7 +184,7 @@
               "const j = pm.response.json();",
               "if (j.message && j.message.deal) { pm.collectionVariables.set('deal_name', j.message.deal); }",
               "pm.test('Webhook WooCommerce tra HTTP 200', function () { pm.response.to.have.status(200); });",
-              "pm.test('Tao Sales Order', function () { pm.expect(j.message.sales_order).to.be.a('string'); });"
+              "pm.test('Tao Sales Order', function () { pm.expect(j.message.sales_order).to.be.a('string').and.not.empty; });"
             ]
           }
         }
@@ -162,7 +202,7 @@
         ],
         "body": {
           "mode": "raw",
-          "raw": "{\"status\": \"Gửi báo giá\", \"next_step\": \"Đã gửi báo giá VNĐ qua Zalo OA\"}"
+          "raw": "{\"status\": \"Hoàn tất\", \"next_step\": \"Đã xác nhận và hoàn tất đơn WOO-99001 qua API PUT\"}"
         },
         "url": {
           "raw": "{{base_url}}/api/resource/CRM Deal/{{deal_name}}",
@@ -176,14 +216,30 @@
             "{{deal_name}}"
           ]
         }
-      }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('PUT CRM Deal HTTP 200', function () { pm.response.to.have.status(200); });",
+              "const j = pm.response.json();",
+              "pm.test('Cap nhat trang thai Hoan tat & giu ma WOO-99001', function () {",
+              "  pm.expect(j.data.status).to.eql('Hoàn tất');",
+              "  pm.expect(j.data.next_step).to.include('WOO-99001');",
+              "});"
+            ]
+          }
+        }
+      ]
     },
     {
       "name": "5. Tra cứu lịch sử bảo hành & thiết bị khách hàng (GET)",
       "request": {
         "method": "GET",
         "url": {
-          "raw": "{{base_url}}/api/method/dmx_crm_custom.api_a49.dmx_check_warranty?phone=0901234567",
+          "raw": "{{base_url}}/api/method/dmx_crm_custom.api_a49.dmx_check_warranty?phone=0909123456",
           "host": [
             "{{base_url}}"
           ],
@@ -195,14 +251,67 @@
           "query": [
             {
               "key": "phone",
-              "value": "0901234567"
+              "value": "0909123456"
             }
           ]
         }
-      }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('GET dmx_check_warranty HTTP 200', function () { pm.response.to.have.status(200); });",
+              "const j = pm.response.json();",
+              "pm.test('Tra ve ket qua hop le', function () { pm.expect(j.message).to.be.an('object'); });"
+            ]
+          }
+        }
+      ]
     },
     {
-      "name": "6. Lấy dữ liệu Báo cáo Phân tích CLV & ABC (POST query_report)",
+      "name": "6a. Báo cáo DMX CRM Profitability Report (POST query_report)",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\"report_name\": \"DMX CRM Profitability Report\", \"filters\": {}}"
+        },
+        "url": {
+          "raw": "{{base_url}}/api/method/frappe.desk.query_report.run",
+          "host": [
+            "{{base_url}}"
+          ],
+          "path": [
+            "api",
+            "method",
+            "frappe.desk.query_report.run"
+          ]
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Profitability Report HTTP 200', function () { pm.response.to.have.status(200); });",
+              "const j = pm.response.json();",
+              "pm.test('Co du lieu bao cao', function () { pm.expect(j.message.result).to.be.an('array').and.not.empty; });"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "6b. Báo cáo DMX CLV and ABC Costing Report (POST query_report)",
       "request": {
         "method": "POST",
         "header": [
@@ -226,7 +335,60 @@
             "frappe.desk.query_report.run"
           ]
         }
-      }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('CLV & ABC Report HTTP 200', function () { pm.response.to.have.status(200); });",
+              "const j = pm.response.json();",
+              "pm.test('Co du lieu bao cao', function () { pm.expect(j.message.result).to.be.an('array').and.not.empty; });"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "6c. Báo cáo DMX CRM Conversion Funnel Report (POST query_report)",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\"report_name\": \"DMX CRM Conversion Funnel Report\", \"filters\": {}}"
+        },
+        "url": {
+          "raw": "{{base_url}}/api/method/frappe.desk.query_report.run",
+          "host": [
+            "{{base_url}}"
+          ],
+          "path": [
+            "api",
+            "method",
+            "frappe.desk.query_report.run"
+          ]
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Conversion Funnel Report HTTP 200', function () { pm.response.to.have.status(200); });",
+              "const j = pm.response.json();",
+              "pm.test('Co du lieu bao cao', function () { pm.expect(j.message.result).to.be.an('array').and.not.empty; });"
+            ]
+          }
+        }
+      ]
     }
   ]
 }

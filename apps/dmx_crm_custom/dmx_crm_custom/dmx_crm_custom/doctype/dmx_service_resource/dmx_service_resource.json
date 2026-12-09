@@ -8,6 +8,7 @@
   "department",
   "store",
   "detail",
+  "cb_res",
   "phone",
   "shift_note",
   "capacity",
@@ -35,12 +36,17 @@
    "fieldname": "store",
    "label": "Cửa hàng / Khu vực",
    "fieldtype": "Data",
-   "in_list_view": 1
+   "in_list_view": 1,
+   "in_standard_filter": 1
   },
   {
    "fieldname": "detail",
    "label": "Chi tiết (xe, chứng chỉ, nhân sự)",
    "fieldtype": "Data"
+  },
+  {
+   "fieldname": "cb_res",
+   "fieldtype": "Column Break"
   },
   {
    "fieldname": "phone",
@@ -62,7 +68,9 @@
    "fieldname": "is_active",
    "label": "Đang hoạt động",
    "fieldtype": "Check",
-   "default": "1"
+   "default": "1",
+   "in_list_view": 1,
+   "in_standard_filter": 1
   }
  ],
  "index_web_pages_for_search": 0,
@@ -86,6 +94,16 @@
   },
   {
    "role": "Sales Manager",
+   "read": 1,
+   "write": 1,
+   "create": 1,
+   "delete": 1,
+   "export": 1,
+   "report": 1,
+   "share": 1
+  },
+  {
+   "role": "Sales Master Manager",
    "read": 1,
    "write": 1,
    "create": 1,

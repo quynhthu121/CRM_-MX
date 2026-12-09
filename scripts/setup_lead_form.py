@@ -3,7 +3,7 @@ Gọn form CRM Lead cho Điện Máy Xanh (idempotent, chạy lại an toàn):
   1. Thêm Custom Field `custom_customer_note` (Ghi chú của khách) để không phải nhét ghi chú vào Bình luận.
   2. Đổi nhãn `first_name` thành "Họ và tên" (tên người Việt lưu 1 ô, không tách Họ/Tên).
   3. Ẩn các trường/tab thừa trên form Desk (/app/crm-lead) bằng Property Setter (hoàn tác được qua Customize Form).
-     Form Người dùng (/app/user) cũng được gọn tương tự: giữ "Họ và tên", ẩn Tên đệm / Họ / Tên đầy đủ.
+     Form Người dùng (/app/user) giữ nguyên đầy đủ họ tên tiếng Việt (gỡ Property Setter nếu đã tạo trước đó).
   4. Gỡ các trường thừa khỏi CRM Fields Layout (giao diện /crm: Quick Entry, Side Panel, Data Fields).
   5. (Tuỳ chọn) Chuẩn hoá Lead cũ do form WordPress tạo: gộp Họ+Tên và đưa dữ liệu từ Bình luận vào trường.
      Mặc định chỉ XEM TRƯỚC (không ghi). Thêm --apply để ghi thật.
@@ -92,26 +92,14 @@ def tidy_desk_form():
             log(f"  Ẩn tab: {df.fieldname} ({df.label})")
 
 
-# Form Người dùng (User): first_name là trường bắt buộc nên không thể bỏ -> đổi nhãn thành "Họ và tên";
-# full_name chỉ là bản sao tự tính nên ẩn cùng với Tên đệm / Họ.
-USER_HIDE_FIELDS = ["middle_name", "last_name", "full_name"]
-
-
 def tidy_user_form():
-    meta = frappe.get_meta("User")
-    set_prop("first_name", "label", "Họ và tên", "Data", dt="User")
-    log("User: nhãn first_name -> 'Họ và tên'.")
-    for fn in USER_HIDE_FIELDS:
-        df = meta.get_field(fn)
-        if not df:
-            log(f"  (bỏ qua) User.{fn}: không tồn tại")
-            continue
-        if df.reqd:
-            log(f"  (giữ) User.{fn}: bắt buộc")
-            continue
-        set_prop(fn, "hidden", 1, "Check", dt="User")
-        log(f"  User: ẩn trường {fn} ({df.label})")
+    """Gỡ Property Setter ẩn/đổi nhãn các trường tên trên User để /app/user hiển thị đầy đủ họ tên."""
+    frappe.db.delete("Property Setter", {
+        "doc_type": "User",
+        "field_name": ["in", ["first_name", "middle_name", "last_name", "full_name"]],
+    })
     frappe.clear_cache(doctype="User")
+    log("User: đã gỡ Property Setter trên first_name, middle_name, last_name, full_name.")
 
 
 def strip_fields(node, names):

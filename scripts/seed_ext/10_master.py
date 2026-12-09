@@ -186,13 +186,16 @@ def generate_customers_csv():
     ten_nam = ["Khang", "Bảo", "Nam", "Huy", "Khoa", "Long", "Phúc", "Thịnh", "Tài", "Dũng", "Sơn", "Hải"]
     dem_nu = ["Thị", "Ngọc", "Minh", "Thanh", "Phương", "Thu", "Kim", "Hoài", "Bích", "Thảo"]
     ten_nu = ["Lan", "Hoa", "Mai", "Linh", "Trang", "Hương", "Ngân", "Vy", "Nhi", "Oanh", "Yến", "Tâm"]
-    districts = [
-        "TP. Thủ Đức", "Quận Bình Thạnh", "Quận Gò Vấp", "Quận Tân Bình",
-        "Quận Bình Tân", "Quận 7", "Quận 12", "Huyện Hóc Môn", "Huyện Bình Chánh",
-    ]
-    streets = [
-        "Đường Số 12", "Đường Phan Văn Trị", "Đường Lê Văn Việt", "Đường Cộng Hòa",
-        "Đường Nguyễn Thị Thập", "Đường Phạm Văn Đồng", "Đường Tô Ký", "Đường Kinh Dương Vương",
+    district_streets = [
+        ("Quận 1", ["Đường Nguyễn Huệ", "Đường Lê Lợi", "Đường Trần Hưng Đạo"]),
+        ("Quận 3", ["Đường Cách Mạng Tháng 8", "Đường Nguyễn Đình Chiểu", "Đường Võ Văn Tần"]),
+        ("Quận 7", ["Đường Nguyễn Thị Thập", "Đường Nguyễn Văn Linh", "Đường Huỳnh Tấn Phát"]),
+        ("Quận Tân Bình", ["Đường Cộng Hòa", "Đường Hoàng Văn Thụ", "Đường Trường Chinh"]),
+        ("TP. Thủ Đức", ["Đường Võ Văn Ngân", "Đường Phạm Văn Đồng", "Đường Lê Văn Việt"]),
+        ("Quận Gò Vấp", ["Đường Quang Trung", "Đường Phan Văn Trị", "Đường Nguyễn Oanh"]),
+        ("Quận Bình Thạnh", ["Đường Điện Biên Phủ", "Đường Xô Viết Nghệ Tĩnh", "Đường Phan Đăng Lưu"]),
+        ("Quận 12", ["Đường Tô Ký", "Đường Nguyễn Ảnh Thủ", "Đường Trường Chinh"]),
+        ("Quận Phú Nhuận", ["Đường Phan Xích Long", "Đường Nguyễn Văn Trỗi", "Đường Phan Đăng Lưu"]),
     ]
 
     # Phân khúc đúng mục 4.4 (42 khách = 16 cá nhân + 6 thân thiết + 4 HKD + 4 cao tuổi + 3 trẻ + 3 tiền sử từ chối + 2 MXH + 2 mua hộ + 2 dự phòng)
@@ -220,10 +223,10 @@ def generate_customers_csv():
 
     for i, (segment, ctype, cgroup, vip_tier) in enumerate(profiles, start=1):
         code = f"EXT-KH-{i:02d}"
-        phone = f"090000{i:04d}"  # 0900000001 .. 0900000042 (0 trùng lặp!)
+        phone = f"090{((i - 1) % 9) + 1}00{i:04d}"  # 0901..0909 hợp lệ, 0 trùng lặp
         email = f"khach.ext{i:02d}@example.com"
-        dist = districts[(i - 1) % len(districts)]
-        street = streets[rng.randrange(len(streets))]
+        dist, dist_streets = district_streets[(i - 1) % len(district_streets)]
+        street = dist_streets[rng.randrange(len(dist_streets))]
         house_no = 10 + (i * 13) % 280
         address = f"Số {house_no} {street}, {dist}, TP. Hồ Chí Minh"
 

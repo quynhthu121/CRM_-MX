@@ -8,7 +8,7 @@ app_license = "mit"
 # Apps
 # ------------------
 
-# required_apps = []
+required_apps = ["frappe", "erpnext", "crm"]
 
 # Each item in the list will be shown as an app in the apps page
 # add_to_apps_screen = [
@@ -173,6 +173,7 @@ has_permission = {
 doc_events = {
 	"Sales Invoice": {
 		"on_submit": "dmx_crm_custom.api_a49.on_sales_invoice_submit",
+		"on_cancel": "dmx_crm_custom.api_a49.on_sales_invoice_cancel",
 	}
 }
 

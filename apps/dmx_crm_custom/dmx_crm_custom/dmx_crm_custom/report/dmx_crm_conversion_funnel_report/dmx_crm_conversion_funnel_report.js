@@ -1,7 +1,7 @@
 frappe.query_reports["DMX CRM Conversion Funnel Report"] = {
 	filters: [
-		{fieldname: "from_date", label: __("Từ ngày"), fieldtype: "Date"},
-		{fieldname: "to_date", label: __("Đến ngày"), fieldtype: "Date"},
+		{fieldname: "from_date", label: __("Từ ngày"), fieldtype: "Date", default: "2026-01-01"},
+		{fieldname: "to_date", label: __("Đến ngày"), fieldtype: "Date", default: "2026-12-31"},
 		{
 			fieldname: "sales_team",
 			label: __("Đội Kinh doanh"),

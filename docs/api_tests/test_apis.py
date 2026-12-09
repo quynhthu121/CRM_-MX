@@ -31,8 +31,8 @@ def req(opener, method, url, headers, body=None, allow_error=False):
             return e.code, {}
 
 
-def cleanup(opener, base, h, lead_name, deal_name, so_name, woo_lead=None):
-    """Xóa bản ghi test qua REST (SO -> CRM Notification -> Deal -> Lead)."""
+def cleanup(opener, base, h, lead_name, deal_name, so_name, woo_lead=None, cust_name=None, org_name=None):
+    """Xóa toàn bộ bản ghi test qua REST (SO -> Notification/Note -> Deal -> Lead -> Customer/Org/Integration Request)."""
     def delete(doctype, name):
         if not name:
             return
@@ -49,7 +49,9 @@ def cleanup(opener, base, h, lead_name, deal_name, so_name, woo_lead=None):
             pass
     delete("Sales Order", so_name)
     refs = [n for n in (lead_name, deal_name, woo_lead) if n]
-    for dt, fld in (("CRM Notification", "reference_name"), ("FCRM Note", "reference_docname")):
+    for dt, fld in (("CRM Notification", "reference_name"), ("FCRM Note", "reference_docname"), ("Integration Request", "reference_docname")):
+        if not refs:
+            continue
         q = urllib.parse.urlencode({"filters": json.dumps([[fld, "in", refs]]), "limit_page_length": 100})
         try:
             _, res = req(opener, "GET", f"{base}/api/resource/{urllib.parse.quote(dt)}?{q}", h)
@@ -60,6 +62,8 @@ def cleanup(opener, base, h, lead_name, deal_name, so_name, woo_lead=None):
     delete("CRM Deal", deal_name)
     delete("CRM Lead", lead_name)
     delete("CRM Lead", woo_lead)
+    delete("CRM Organization", org_name)
+    delete("Customer", cust_name)
 
 
 def main():
@@ -77,11 +81,13 @@ def main():
 
     # 0. Login
     st, res = req(opener, "POST", f"{args.base}/api/method/login", h, {"usr": args.user, "pwd": args.password})
+    assert st == 200 and res.get("message") == "Logged In", f"Login failed: {st} {res}"
     print(f"[0] Login: HTTP {st} -> {res.get('message')}")
 
     # 1. GET CRM Lead list
     q = urllib.parse.urlencode({"fields": json.dumps(["name", "lead_name", "source", "status"]), "limit_page_length": 5})
     st, res = req(opener, "GET", f"{args.base}/api/resource/CRM%20Lead?{q}", h)
+    assert st == 200 and isinstance(res.get("data"), list) and len(res["data"]) > 0, f"GET CRM Lead failed: {st}"
     print(f"[1] GET CRM Lead: HTTP {st} -> {len(res.get('data', []))} rows")
 
     # 2. POST WP Lead Form Webhook (SĐT mới + phương thức thanh toán dạng form WordPress)
@@ -93,8 +99,10 @@ def main():
         "payment_method": "Trả góp 0%",
         "note": "Test API A4.7/A4.8",
     })
-    lead_name = (res.get("message") or {}).get("lead")
-    print(f"[2] POST wp_lead_webhook (SĐT mới {TEST_PHONE_LEAD}): HTTP {st} -> {res.get('message')}")
+    msg2 = res.get("message") or {}
+    lead_name = msg2.get("lead")
+    assert st == 200 and msg2.get("status") == "ok" and lead_name, f"wp_lead_webhook failed: {st} {res}"
+    print(f"[2] POST wp_lead_webhook (SĐT mới {TEST_PHONE_LEAD}): HTTP {st} -> {msg2}")
 
     # 3. POST WooCommerce Order Webhook (tạo Lead + Deal + Sales Order)
     st, res = req(opener, "POST", f"{args.base}/api/method/dmx_crm_custom.api_webhook.woo_order_webhook", h, {
@@ -116,35 +124,47 @@ def main():
     })
     msg = res.get("message") or {}
     deal_name, so_name, woo_lead = msg.get("deal"), msg.get("sales_order"), msg.get("lead")
-    print(f"[3] POST woo_order_webhook: HTTP {st} -> deal={deal_name}, so={so_name}, lead={msg.get('lead')}, owner={msg.get('owner')}")
+    cust_name = msg.get("customer")
+    assert st == 200 and msg.get("status") == "ok" and deal_name and so_name, f"woo_order_webhook failed: {st} {res}"
+    print(f"[3] POST woo_order_webhook: HTTP {st} -> deal={deal_name}, so={so_name}, lead={woo_lead}, owner={msg.get('owner')}")
 
-    # 4. PUT Update Deal
-    if deal_name:
-        st, res = req(opener, "PUT", f"{args.base}/api/resource/CRM%20Deal/{urllib.parse.quote(deal_name)}", h, {
-            "next_step": f"Đã xác nhận đơn WOO-{TEST_ORDER_ID} qua API PUT"
-        })
-        print(f"[4] PUT CRM Deal ({deal_name}): HTTP {st}")
+    # 4. PUT Update Deal (giữ thẻ WOO-99001 & chuyển sang Hoàn tất)
+    st, res = req(opener, "PUT", f"{args.base}/api/resource/CRM%20Deal/{urllib.parse.quote(deal_name)}", h, {
+        "status": "Hoàn tất",
+        "next_step": f"Đã xác nhận và hoàn tất đơn WOO-{TEST_ORDER_ID} qua API PUT",
+    })
+    deal_data = res.get("data") or {}
+    assert st == 200 and deal_data.get("status") == "Hoàn tất" and f"WOO-{TEST_ORDER_ID}" in (deal_data.get("next_step") or ""), f"PUT Deal failed: {st} {res}"
+    print(f"[4] PUT CRM Deal ({deal_name}): HTTP {st} -> status={deal_data.get('status')}")
 
     # 5. GET Customer Warranty Lookup (hợp lệ) + chặn truy vấn SĐT không hợp lệ
-    st, res = req(opener, "GET", f"{args.base}/api/method/dmx_crm_custom.api_a49.dmx_check_warranty?phone=0901234567", h)
+    st, res = req(opener, "GET", f"{args.base}/api/method/dmx_crm_custom.api_a49.dmx_check_warranty?phone=0909123456", h)
+    assert st == 200 and isinstance(res.get("message"), dict), f"Warranty lookup failed: {st} {res}"
     print(f"[5] GET dmx_check_warranty: HTTP {st} -> {str(res.get('message'))[:120]}")
-    st, res = req(opener, "GET", f"{args.base}/api/method/dmx_crm_custom.api_a49.dmx_check_warranty?phone=0", h)
-    bad = (res.get("message") or {}).get("status")
+    st, res = req(opener, "GET", f"{args.base}/api/method/dmx_crm_custom.api_a49.dmx_check_warranty?phone=0", h, allow_error=True)
+    bad = (res.get("message") or {}).get("status") if isinstance(res.get("message"), dict) else None
+    assert st >= 400 or bad == "error", f"Invalid phone should be rejected: {st} {res}"
     print(f"[5b] GET dmx_check_warranty?phone=0 (phải bị từ chối): HTTP {st} -> status={bad}")
 
-    # 6. POST Query Report
-    st, res = req(opener, "POST", f"{args.base}/api/method/frappe.desk.query_report.run", h, {
-        "report_name": "DMX CRM Profitability Report",
-        "filters": {},
-    })
-    rows = len((res.get("message") or {}).get("result") or [])
-    print(f"[6] POST query_report (Profitability): HTTP {st} -> {rows} rows")
+    # 6. POST Query Report (kiểm tra đủ cả 3 Script Reports)
+    for rep_name in (
+        "DMX CRM Profitability Report",
+        "DMX CLV and ABC Costing Report",
+        "DMX CRM Conversion Funnel Report",
+    ):
+        st, res = req(opener, "POST", f"{args.base}/api/method/frappe.desk.query_report.run", h, {
+            "report_name": rep_name,
+            "filters": {},
+        })
+        rows = len((res.get("message") or {}).get("result") or [])
+        assert st == 200 and rows > 0, f"Report '{rep_name}' failed: HTTP {st}, rows={rows}"
+        print(f"[6] POST query_report ({rep_name}): HTTP {st} -> {rows} rows")
 
     if args.keep_data:
         print("Giữ lại dữ liệu test (--keep-data).")
     else:
-        cleanup(opener, args.base, h, lead_name, deal_name, so_name, woo_lead)
-        print("Đã dọn bản ghi test (Lead/Deal/Sales Order). Khách hàng/Organization WooCommerce được giữ lại để tái sử dụng.")
+        cleanup(opener, args.base, h, lead_name, deal_name, so_name, woo_lead, cust_name=cust_name, org_name="Trần Minh Quân")
+        print("Đã dọn toàn bộ bản ghi test tạm (Lead/Deal/Sales Order/Customer/Org/Integration Request).")
 
 
 if __name__ == "__main__":

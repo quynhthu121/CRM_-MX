@@ -112,7 +112,8 @@
   {
    "fieldname": "assignee",
    "label": "Người / Đội phụ trách",
-   "fieldtype": "Data"
+   "fieldtype": "Data",
+   "in_list_view": 1
   },
   {
    "fieldname": "blocker_dept",

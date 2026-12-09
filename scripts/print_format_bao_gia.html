@@ -1,100 +1,167 @@
 {%- set company = frappe.get_doc("Company", doc.company) -%}
-{%- set phone = frappe.db.get_value("Customer", doc.party_name, "mobile_no") if doc.quotation_to == "Customer" else "" -%}
+{%- set phone = (frappe.db.get_value("Customer", doc.party_name, "mobile_no") if doc.quotation_to == "Customer" else "") or doc.contact_mobile or doc.contact_phone or "" -%}
+{%- set tax_id = doc.tax_id or (frappe.db.get_value("Customer", doc.party_name, "tax_id") if doc.quotation_to == "Customer" else "") -%}
+{%- set raw_owner = doc.owner or "" -%}
+{%- set owner_name = frappe.db.get_value("User", raw_owner, "full_name") if (raw_owner and raw_owner != "Administrator") else "" -%}
+{%- set sp_name = doc.sales_team[0].sales_person if doc.sales_team else "" -%}
+{%- set sp_emp = frappe.db.get_value("Sales Person", sp_name, "employee") if sp_name else "" -%}
+{%- set sp_email = (frappe.db.get_value("Employee", sp_emp, "prefered_email") or frappe.db.get_value("Employee", sp_emp, "company_email")) if sp_emp else "" -%}
+{%- set staff_name = sp_name or owner_name or "Chuyên viên Tư vấn ĐMX" -%}
+{%- set staff_email = sp_email or (raw_owner if (raw_owner and raw_owner not in ("Administrator", "admin.dmx@dmx.vn")) else "cskh@dmx.vn") -%}
+{%- set ns = namespace(terms=(doc.terms or "").strip(), item_disc=0) -%}
+{%- for _ in range(3) -%}
+  {%- if (ns.terms.startswith("[QTN-") or ns.terms.startswith("[B2B-") or ns.terms.startswith("[EXT-")) and "]" in ns.terms -%}
+    {%- set ns.terms = ns.terms.split("]", 1)[1].strip() -%}
+  {%- endif -%}
+{%- endfor -%}
+{%- for row in doc.items -%}
+  {%- set list_rate = (row.price_list_rate or row.rate or 0) | float -%}
+  {%- set unit_rate = (row.rate or 0) | float -%}
+  {%- set qty_val = (row.qty or 0) | float -%}
+  {%- if list_rate > unit_rate and qty_val > 0 -%}
+    {%- set ns.item_disc = ns.item_disc + ((list_rate - unit_rate) * qty_val) -%}
+  {%- endif -%}
+{%- endfor -%}
 <style>
   .dmx { font-family: "Segoe UI", Roboto, Arial, sans-serif; color: #1f2937; font-size: 12px; }
-  .dmx-head { display: flex; align-items: center; justify-content: space-between;
-              border-bottom: 4px solid #0066b3; padding-bottom: 10px; margin-bottom: 14px; }
-  .dmx-brand { display: flex; align-items: center; gap: 12px; }
-  .dmx-brand img { width: 74px; height: 74px; }
-  .dmx-brand h1 { color: #0066b3; font-size: 22px; margin: 0; font-weight: 800; letter-spacing: .3px; }
-  .dmx-brand p { margin: 2px 0 0; color: #4b5563; font-size: 11px; }
+  .dmx-head-tbl { width: 100%; border-collapse: collapse; border-bottom: 4px solid #0066b3; margin-bottom: 14px; }
+  .dmx-head-tbl td { padding-bottom: 10px; vertical-align: middle; }
+  .dmx-brand-tbl { border-collapse: collapse; }
+  .dmx-brand-tbl td { vertical-align: middle; padding: 0; }
+  .dmx-brand-tbl img { width: 72px; height: 72px; margin-right: 12px; border-radius: 50%; object-fit: contain; }
+  .dmx-brand-tbl h1 { color: #0066b3; font-size: 22px; margin: 0; font-weight: 800; letter-spacing: .3px; }
+  .dmx-brand-tbl p { margin: 2px 0 0; color: #4b5563; font-size: 11px; }
   .dmx-title { text-align: right; }
-  .dmx-title h2 { margin: 0; color: #fff; background: #0066b3; padding: 6px 16px; border-radius: 4px;
-                  font-size: 18px; letter-spacing: 1px; }
-  .dmx-title div { margin-top: 6px; font-size: 11px; color: #374151; }
-  .dmx-info { display: flex; gap: 16px; margin-bottom: 14px; }
-  .dmx-box { flex: 1; border: 1px solid #cfe3f3; border-radius: 6px; padding: 8px 12px; background: #f5faff; }
+  .dmx-title h2 { display: inline-block; margin: 0; color: #fff; background: #0066b3; padding: 6px 16px; border-radius: 4px;
+                  font-size: 17px; letter-spacing: .8px; white-space: nowrap; }
+  .dmx-title div { margin-top: 5px; font-size: 11px; color: #374151; }
+  .dmx-info-tbl { width: 100%; border-collapse: collapse; margin-bottom: 14px; }
+  .dmx-box { border: 1px solid #cfe3f3; border-radius: 6px; padding: 8px 12px; background: #f5faff; vertical-align: top; }
   .dmx-box b.lbl { color: #0066b3; display: block; margin-bottom: 4px; text-transform: uppercase; font-size: 10.5px; }
   table.dmx-items { width: 100%; border-collapse: collapse; }
-  table.dmx-items th { background: #0066b3; color: #fff; padding: 7px 6px; font-weight: 600; font-size: 11.5px; }
-  table.dmx-items td { border-bottom: 1px solid #e5e7eb; padding: 7px 6px; font-size: 12px !important; }
-  table.dmx-items td.code { white-space: nowrap; font-family: monospace; font-size: 11px !important; }
+  table.dmx-items thead { display: table-header-group; }
+  table.dmx-items tr { page-break-inside: avoid; }
+  table.dmx-items th { background: #0066b3; color: #fff; padding: 7px 6px; font-weight: 600; font-size: 11px; white-space: nowrap; }
+  table.dmx-items td { border-bottom: 1px solid #e5e7eb; padding: 7px 6px; font-size: 11.5px !important; vertical-align: top; }
+  table.dmx-items td.code { white-space: nowrap; font-family: monospace; font-size: 10.5px !important; }
   table.dmx-items tr:nth-child(even) td { background: #f8fbfe; }
-  .r { text-align: right; } .c { text-align: center; }
-  .dmx-total { margin-top: 10px; display: flex; justify-content: flex-end; }
-  .dmx-total table td { padding: 4px 10px; }
-  .dmx-total .grand td { background: #ffd400; font-weight: 800; font-size: 14px; color: #0b3d6b; }
-  .dmx-terms { margin-top: 14px; font-size: 11px; border-left: 4px solid #ffd400; padding: 6px 10px; background: #fffbe6; }
-  .dmx-sign { display: flex; justify-content: space-between; margin-top: 26px; text-align: center; }
-  .dmx-sign div { width: 45%; } .dmx-sign i { color: #6b7280; font-size: 10.5px; }
-  .dmx-foot { margin-top: 40px; text-align: center; background: #0066b3; color: #fff; padding: 9px; border-radius: 4px; }
+  .dmx-old-price { display: block; font-size: 10px; color: #9ca3af; text-decoration: line-through; }
+  .r { text-align: right; font-variant-numeric: tabular-nums; } .c { text-align: center; }
+  .dmx-total-wrap { width: 100%; border-collapse: collapse; margin-top: 10px; page-break-inside: avoid; }
+  .dmx-total-tbl { width: 100%; border-collapse: collapse; }
+  .dmx-total-tbl td { padding: 4px 10px; font-variant-numeric: tabular-nums; }
+  .dmx-total-tbl .grand td { background: #ffd400; font-weight: 800; font-size: 14px; color: #0b3d6b; }
+  .dmx-in-words { margin-top: 6px; text-align: right; font-size: 11px; color: #374151; }
+  .dmx-terms { margin-top: 12px; font-size: 11px; border-left: 4px solid #ffd400; padding: 6px 10px; background: #fffbe6; page-break-inside: avoid; }
+  .dmx-sign-tbl { width: 100%; border-collapse: collapse; margin-top: 24px; text-align: center; page-break-inside: avoid; }
+  .dmx-sign-tbl td { width: 50%; vertical-align: top; text-align: center; padding-bottom: 6px; }
+  .dmx-sign-space { height: 64px; }
+  .dmx-sign-tbl i { color: #6b7280; font-size: 10.5px; }
+  .dmx-foot { margin-top: 20px; text-align: center; background: #0066b3; color: #fff; padding: 9px; border-radius: 4px; page-break-inside: avoid; }
   .dmx-foot b { color: #ffd400; }
 </style>
 <div class="dmx">
-  <div class="dmx-head">
-    <div class="dmx-brand">
-      {% if company.company_logo %}<img src="{{ company.company_logo }}">{% endif %}
-      <div>
-        <h1>ĐIỆN MÁY XANH</h1>
-        <p><b>Công ty Cổ phần Thế Giới Di Động</b> – Hệ thống Điện Máy Xanh</p>
-        <p>128 Trần Quang Khải, P. Tân Định, TP. Hồ Chí Minh · Tổng đài 1800.1061 · dienmayxanh.com</p>
-      </div>
-    </div>
-    <div class="dmx-title">
-      <h2>BÁO GIÁ</h2>
-      <div>Số: <b>{{ doc.name }}</b></div>
-      <div>Ngày: {{ frappe.utils.formatdate(doc.transaction_date, "dd/MM/yyyy") }}</div>
-      {% if doc.valid_till %}<div>Hiệu lực đến: {{ frappe.utils.formatdate(doc.valid_till, "dd/MM/yyyy") }}</div>{% endif %}
-    </div>
-  </div>
+  <table class="dmx-head-tbl">
+    <tr>
+      <td style="width:62%;">
+        <table class="dmx-brand-tbl">
+          <tr>
+            {% if company.company_logo %}<td><img src="{{ company.company_logo }}" alt="DMX"></td>{% endif %}
+            <td>
+              <h1>ĐIỆN MÁY XANH</h1>
+              <p><b>Công ty Cổ phần Thế Giới Di Động</b> – <span style="white-space:nowrap;">Hệ thống Điện Máy Xanh</span></p>
+              <p>128 Trần Quang Khải, P. Tân Định, TP. Hồ Chí Minh · Tổng đài 1800.1061 · dienmayxanh.com</p>
+            </td>
+          </tr>
+        </table>
+      </td>
+      <td class="dmx-title" style="width:38%;">
+        <h2>BÁO GIÁ</h2>
+        <div>Số: <b>{{ doc.name }}</b></div>
+        <div>Ngày: {{ frappe.utils.formatdate(doc.transaction_date, "dd/MM/yyyy") }}</div>
+        {% if doc.valid_till %}<div>Hiệu lực đến: {{ frappe.utils.formatdate(doc.valid_till, "dd/MM/yyyy") }}</div>{% endif %}
+      </td>
+    </tr>
+  </table>
 
-  <div class="dmx-info">
-    <div class="dmx-box">
-      <b class="lbl">Khách hàng</b>
-      <div><b>{{ doc.customer_name or doc.party_name }}</b></div>
-      {% if phone %}<div>Điện thoại: {{ phone }}</div>{% endif %}
-      {% if doc.contact_email %}<div>Email: {{ doc.contact_email }}</div>{% endif %}
-      {% if doc.address_display %}<div>{{ doc.address_display }}</div>{% endif %}
-    </div>
-    <div class="dmx-box">
-      <b class="lbl">Nhân viên tư vấn</b>
-      <div>{{ frappe.db.get_value("User", doc.owner, "full_name") }}</div>
-      <div>Email: {{ doc.owner }}</div>
-      <div>Hình thức: Giao hàng & lắp đặt tận nhà</div>
-    </div>
-  </div>
+  <table class="dmx-info-tbl">
+    <tr>
+      <td class="dmx-box" style="width:49%;">
+        <b class="lbl">Khách hàng</b>
+        <div><b>{{ doc.customer_name or doc.party_name }}</b></div>
+        {% if tax_id %}<div>MST: {{ tax_id }}</div>{% endif %}
+        {% if phone %}<div>Điện thoại: {{ phone }}</div>{% endif %}
+        {% if doc.contact_email %}<div>Email: {{ doc.contact_email }}</div>{% endif %}
+        {% if doc.address_display %}<div>{{ doc.address_display }}</div>{% endif %}
+      </td>
+      <td style="width:2%;"></td>
+      <td class="dmx-box" style="width:49%;">
+        <b class="lbl">Nhân viên tư vấn</b>
+        <div><b>{{ staff_name }}</b></div>
+        <div>Email: {{ staff_email }}</div>
+        <div>Hình thức: Giao hàng &amp; lắp đặt tận nhà</div>
+      </td>
+    </tr>
+  </table>
 
   <table class="dmx-items">
     <thead><tr>
-      <th class="c" style="width:5%">STT</th><th style="width:16%">Mã SP</th><th>Tên sản phẩm / dịch vụ</th>
-      <th class="c" style="width:7%">SL</th><th class="r" style="width:16%">Đơn giá (₫)</th><th class="r" style="width:17%">Thành tiền (₫)</th>
+      <th class="c" style="width:5%">STT</th><th style="width:15%">Mã SP</th><th>Tên sản phẩm / dịch vụ</th>
+      <th class="c" style="width:7%">ĐVT</th><th class="c" style="width:6%">SL</th>
+      <th class="r" style="width:15%">Đơn giá (₫)</th><th class="c" style="width:8%">CK (%)</th>
+      <th class="r" style="width:16%">Thành tiền (₫)</th>
     </tr></thead>
     <tbody>
     {% for row in doc.items %}
+      {%- set list_rate = (row.price_list_rate or row.rate or 0) | float -%}
+      {%- set unit_rate = (row.rate or 0) | float -%}
+      {%- set disc_pct = (row.discount_percentage or ((((list_rate - unit_rate) / list_rate) * 100) if (list_rate > unit_rate and list_rate > 0) else 0)) | float -%}
       <tr>
         <td class="c">{{ row.idx }}</td><td class="code">{{ row.item_code }}</td><td>{{ row.item_name }}</td>
+        <td class="c">{{ row.uom or "Cái" }}</td>
         <td class="c">{{ row.get_formatted("qty") }}</td>
-        <td class="r">{{ "{:,.0f}".format(row.rate).replace(",", ".") }}</td>
-        <td class="r">{{ "{:,.0f}".format(row.amount).replace(",", ".") }}</td>
+        <td class="r">
+          {% if disc_pct > 0 and list_rate > unit_rate %}<span class="dmx-old-price">{{ "{:,.0f}".format(list_rate).replace(",", ".") }}</span>{% endif %}
+          {{ "{:,.0f}".format(unit_rate).replace(",", ".") }}
+        </td>
+        <td class="c">{{ "{:.1f}%".format(disc_pct).replace(".0%", "%") if disc_pct > 0 else "—" }}</td>
+        <td class="r">{{ "{:,.0f}".format(row.amount or 0).replace(",", ".") }}</td>
       </tr>
     {% endfor %}
     </tbody>
   </table>
 
-  <div class="dmx-total"><table>
-    <tr><td>Tạm tính</td><td class="r">{{ "{:,.0f}".format(doc.total).replace(",", ".") }} ₫</td></tr>
-    {% if doc.discount_amount %}<tr><td>Khuyến mãi</td><td class="r">-{{ "{:,.0f}".format(doc.discount_amount).replace(",", ".") }} ₫</td></tr>{% endif %}
-    <tr class="grand"><td>TỔNG THANH TOÁN</td><td class="r">{{ "{:,.0f}".format(doc.grand_total).replace(",", ".") }} ₫</td></tr>
-  </table></div>
+  <table class="dmx-total-wrap">
+    <tr>
+      <td style="width:52%;"></td>
+      <td style="width:48%;">
+        <table class="dmx-total-tbl">
+          <tr><td>Tạm tính</td><td class="r">{{ "{:,.0f}".format(doc.total or 0).replace(",", ".") }} ₫</td></tr>
+          {% if doc.discount_amount %}<tr><td>Khuyến mãi hóa đơn</td><td class="r">-{{ "{:,.0f}".format((doc.discount_amount or 0) | abs).replace(",", ".") }} ₫</td></tr>{% elif ns.item_disc > 0 %}<tr><td>Tiết kiệm chiết khấu</td><td class="r">-{{ "{:,.0f}".format(ns.item_disc).replace(",", ".") }} ₫</td></tr>{% endif %}
+          {% if doc.total_taxes_and_charges %}
+            {% for tax in doc.taxes %}
+              {% if tax.tax_amount %}
+              <tr><td>{{ tax.description or "Thuế VAT" }}</td><td class="r">{{ "{:,.0f}".format(tax.tax_amount or 0).replace(",", ".") }} ₫</td></tr>
+              {% endif %}
+            {% endfor %}
+          {% endif %}
+          <tr class="grand"><td>TỔNG THANH TOÁN</td><td class="r">{{ "{:,.0f}".format(doc.grand_total or 0).replace(",", ".") }} ₫</td></tr>
+        </table>
+      </td>
+    </tr>
+  </table>
+  {% if doc.in_words %}<div class="dmx-in-words">Số tiền viết bằng chữ: <i>{{ doc.in_words }}</i></div>{% endif %}
 
-  {% if doc.terms %}<div class="dmx-terms"><b>Điều khoản:</b> {{ doc.terms }}</div>{% endif %}
+  {% if ns.terms %}<div class="dmx-terms"><b>Điều khoản:</b> {{ ns.terms }}</div>{% endif %}
 
   <div class="dmx-terms"><b>Chính sách bảo hành:</b> Bảo hành chính hãng 12–24 tháng tuỳ sản phẩm; đổi mới trong 30 ngày nếu lỗi nhà sản xuất; lắp đặt miễn phí trong bán kính 20 km. Tổng đài bảo hành 1800.1065.</div>
 
-  <div class="dmx-sign">
-    <div><b>Khách hàng</b><br><i>(Ký, ghi rõ họ tên)</i></div>
-    <div><b>Đại diện Điện Máy Xanh</b><br><i>(Ký, ghi rõ họ tên)</i></div>
-  </div>
+  <table class="dmx-sign-tbl">
+    <tr>
+      <td><b>Khách hàng</b><br><i>(Ký, ghi rõ họ tên)</i><div class="dmx-sign-space"></div></td>
+      <td><b>Đại diện Điện Máy Xanh</b><br><i>(Ký, ghi rõ họ tên)</i><div class="dmx-sign-space"></div><b>{{ staff_name }}</b></td>
+    </tr>
+  </table>
 
   <div class="dmx-foot">
     <b>Cảm ơn Quý khách đã tin tưởng và mua sắm tại Điện Máy Xanh!</b><br>

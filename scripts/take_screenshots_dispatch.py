@@ -3,10 +3,10 @@ Chụp ảnh minh chứng (A4.9 / A4.10) cho giao diện "Điều phối đơn d
 
     pip install playwright pillow
     python -m playwright install chromium
-    python scripts/take_screenshots_dispatch.py --base http://dmx.localhost:8000 \
+    python scripts/take_screenshots_dispatch.py --base http://dmx.localhost:8088 \
         --user admin.dmx@dmx.vn --password admin123
 
-Ảnh lưu vào screenshots/ (có thanh địa chỉ thật của trang). Dùng lại hàm của take_screenshots.py.
+Ảnh lưu vào screenshots/. Dùng lại hàm của take_screenshots.py.
 """
 import argparse
 import os
@@ -37,7 +37,7 @@ SHOTS = [
 
 def main():
     ap = argparse.ArgumentParser()
-    ap.add_argument("--base", default="http://dmx.localhost:8000")
+    ap.add_argument("--base", default=ts.default_base())
     ap.add_argument("--user", default="admin.dmx@dmx.vn")
     ap.add_argument("--password", default="admin123")
     ap.add_argument("--only", default="", help="vd: 14,15")
@@ -60,9 +60,17 @@ def main():
         page.fill("#login_password", a.password)
         page.click(".btn-login")
         page.wait_for_function("document.cookie.includes('user_id=') && !document.cookie.includes('user_id=Guest')", timeout=30000)
-        page.goto(a.base + "/app", wait_until="domcontentloaded")
+        time.sleep(3)
+        for attempt in range(4):
+            try:
+                page.goto(a.base + "/app", wait_until="domcontentloaded")
+                break
+            except Exception as e:  # noqa: BLE001
+                if "ERR_ABORTED" not in str(e) or attempt == 3:
+                    raise
+                time.sleep(3)
         page.wait_for_function("window.frappe && frappe.boot && frappe.boot.user", timeout=60000)
-        s = ts.Shooter(page, a.base)
+        s = ts.Shooter(page, a.base, user_email=a.user, scale=1)
         for fname, path, selector, h in SHOTS:
             if only and fname[:2] not in only:
                 continue

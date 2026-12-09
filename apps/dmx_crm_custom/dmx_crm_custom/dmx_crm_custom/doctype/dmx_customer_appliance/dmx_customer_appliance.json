@@ -38,7 +38,7 @@
    "fetch_from": "customer.mobile_no",
    "fieldname": "customer_phone",
    "fieldtype": "Data",
-   "in_list_view": 1,
+   "in_list_view": 0,
    "label": "Số điện thoại"
   },
   {
@@ -50,7 +50,7 @@
   {
    "fieldname": "item_code",
    "fieldtype": "Link",
-   "in_list_view": 1,
+   "in_list_view": 0,
    "in_standard_filter": 1,
    "label": "Sản phẩm",
    "options": "Item",
@@ -68,7 +68,7 @@
    "fieldname": "sales_invoice",
    "fieldtype": "Link",
    "in_standard_filter": 1,
-   "label": "Hóa đơn mua hàng",
+   "label": "Hóa đơn gốc",
    "options": "Sales Invoice"
   },
   {
@@ -78,14 +78,14 @@
   {
    "fieldname": "purchase_date",
    "fieldtype": "Date",
-   "in_list_view": 1,
+   "in_list_view": 0,
    "label": "Ngày mua / Lắp đặt",
    "reqd": 1
   },
   {
    "fieldname": "maintenance_cycle",
    "fieldtype": "Select",
-   "in_list_view": 1,
+   "in_list_view": 0,
    "in_standard_filter": 1,
    "label": "Chu kỳ bảo dưỡng",
    "options": "90 ngày - Thay lõi lọc nước\n180 ngày - Vệ sinh máy lạnh",
@@ -196,6 +196,24 @@
  "search_fields": "customer,customer_phone,item_code,sales_invoice,reminder_status",
  "sort_field": "next_due_date",
  "sort_order": "ASC",
- "states": [],
- "track_changes": 1
+ "states": [
+  {
+   "title": "Chờ đến hạn",
+   "color": "Orange"
+  },
+  {
+   "title": "Đã tạo Deal & Gửi mail",
+   "color": "Blue"
+  },
+  {
+   "title": "Đã hoàn tất",
+   "color": "Green"
+  },
+  {
+   "title": "Đã thu hồi / Đổi trả",
+   "color": "Gray"
+  }
+ ],
+ "track_changes": 1,
+ "title_field": "item_name"
 }

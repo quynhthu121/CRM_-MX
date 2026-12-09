@@ -23,4 +23,4 @@ bench --site "$SITE" build
 log "4/4 clear-cache"
 bench --site "$SITE" clear-cache
 
-echo "[dispatch] HOÀN TẤT. Mở: http://${SITE}:8000/app/dmx-dispatch   (nếu chưa thấy: docker compose restart frappe)"
+echo "[dispatch] HOÀN TẤT. Mở: http://${SITE}:${HTTP_PORT:-8088}/app/dmx-dispatch   (nếu chưa thấy: docker compose restart frappe)"

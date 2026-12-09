@@ -586,6 +586,7 @@ def seed_aftersales(site, dry_run=False):
                               applied_policy="Leo thang cấp 2 (quá SLA 7 ngày)", linked_issue=iss, is_sla_breached=1)
         create_communication("KN-06", "Issue", iss, "Cấp 1 phản hồi chưa đạt kỳ vọng", "Khách yêu cầu gặp quản lý cấp cao.", "Received", "Phone", "2026-10-27 10:00:00", sender="cskh01@dmx.vn", tag="l1")
         create_communication("KN-06", "Issue", iss, "Cấp 2 giải quyết dứt điểm", "Quản lý trực tiếp xin lỗi và cử kỹ thuật trưởng xử lý.", "Sent", "Phone", "2026-11-04 15:00:00", sender=MANAGER_USER, tag="l2")
+        frappe.db.set_value("Issue", iss, "status", "Closed", update_modified=False)
 
         # KN-07: Khiếu nại trả góp (phí lạ) -> chuyển đối tác tài chính
         c = get_customer_by_code("EXT-KH-03")
@@ -626,12 +627,14 @@ def seed_aftersales(site, dry_run=False):
         create_communication("KN-10", "Issue", iss, "Tiếp nhận kênh Zalo OA", "Khách nhắn Zalo OA báo thiếu dây cấp nước.", "Received", "Chat", "2026-11-12 09:00:00", sender="cskh01@dmx.vn", tag="zalo")
         create_communication("KN-10", "Issue", iss, f"Tiếp nhận kênh Tổng đài {HOTLINE}", "Khách gọi tổng đài trùng nội dung → gộp hồ sơ.", "Received", "Phone", "2026-11-12 09:15:00", sender="cskh01@dmx.vn", tag="phone")
         create_communication("KN-10", "Issue", iss, "Tiếp nhận kênh Website", "Form Website trùng mã đơn → gộp và xác nhận đã giao đủ.", "Received", "Other", "2026-11-12 09:30:00", sender="cskh01@dmx.vn", tag="web")
+        frappe.db.set_value("Issue", iss, "status", "Closed", update_modified=False)
 
         # KN-11 ⭐ DEMO: Giải quyết xong -> khảo sát 5★ -> bán chéo BC-10
         c = get_customer_by_code("EXT-KH-29")
         iss, _ = create_issue("KN-11", c["customer_name"], "Hỗ trợ hướng dẫn sử dụng & kiểm tra máy sấy LG tại nhà (Khảo sát 5★)", "Bảo hành", "Medium", "Closed", "cskh01@dmx.vn", "2026-11-28",
                               "Case demo ⭐: Xử lý nhanh trong 3 giờ, khách đánh giá hài lòng 5/5★ (CSAT=5) → chuyển gợi ý bán chéo BC-10.")
         create_communication("KN-11", "Issue", iss, "Khảo sát hài lòng sau xử lý: 5/5★", "Khách chấm 5 sao, khen kỹ thuật Tận Tâm nhiệt tình; đồng ý nghe tư vấn gói BH mở rộng (BC-10).", "Received", "Phone", "2026-11-28 16:00:00", sender="cskh01@dmx.vn", tag="csat5")
+        frappe.db.set_value("Issue", iss, "status", "Closed", update_modified=False)
 
         # KN-12: Giải quyết xong -> khảo sát 1-2★ -> mở lại/leo thang, ghi nhận nguy cơ rời bỏ (QUÁ SLA)
         c = get_customer_by_code("EXT-KH-30")

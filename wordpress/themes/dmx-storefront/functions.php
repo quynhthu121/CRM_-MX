@@ -102,6 +102,9 @@ function dmx_render_header() {
                 </form>
             </div>
 
+            <button type="button" class="dmx-nav-toggle" aria-label="Mở menu" aria-expanded="false" onclick="var n=this.nextElementSibling;var o=n.classList.toggle('is-open');this.setAttribute('aria-expanded',o?'true':'false');">
+                <span class="material-symbols-outlined">menu</span>
+            </button>
             <nav class="dmx-nav" aria-label="Điều hướng chính">
                 <a class="dmx-nav__link <?php echo is_front_page() ? 'is-active' : ''; ?>" href="<?php echo esc_url($home_url); ?>">Trang chủ</a>
                 <a class="dmx-nav__link <?php echo (function_exists('is_shop') && is_shop()) ? 'is-active' : ''; ?>" href="<?php echo esc_url($shop_url); ?>">Cửa hàng</a>
@@ -147,10 +150,10 @@ function dmx_render_footer() {
             <div class="dmx-footer__col">
                 <h4>Chính Sách Bán Hàng</h4>
                 <ul class="dmx-footer__list">
-                    <li><a href="#">Chính sách đổi trả trong 30 ngày</a></li>
-                    <li><a href="#">Chính sách bảo hành điện tử tận nhà</a></li>
-                    <li><a href="#">Giao hàng &amp; lắp đặt Tận Tâm 2 giờ</a></li>
-                    <li><a href="#">Trả góp 0% lãi suất qua công ty tài chính</a></li>
+                    <li><a href="<?php echo esc_url(home_url('/#product-catalog')); ?>">Chính sách đổi trả trong 30 ngày</a></li>
+                    <li><a href="<?php echo esc_url(home_url('/#lead-consultation')); ?>">Chính sách bảo hành điện tử tận nhà</a></li>
+                    <li><a href="<?php echo esc_url(home_url('/#product-catalog')); ?>">Giao hàng &amp; lắp đặt Tận Tâm 2 giờ</a></li>
+                    <li><a href="<?php echo esc_url(home_url('/#lead-consultation')); ?>">Trả góp 0% lãi suất qua công ty tài chính</a></li>
                 </ul>
             </div>
             <div class="dmx-footer__col">
@@ -202,10 +205,32 @@ function dmx_product_illustration_url($product) {
     if ($sku === '' || !preg_match('/^[A-Z0-9-]+$/', $sku)) {
         return '';
     }
-        foreach (array('jpg', 'jpeg', 'png', 'webp', 'avif', 'svg') as $extension) {
+    foreach (array('jpg', 'jpeg', 'png', 'webp', 'avif', 'svg') as $extension) {
         $path = '/assets/products/' . strtolower($sku) . '.' . $extension;
         if (file_exists(get_stylesheet_directory() . $path)) {
             return get_stylesheet_directory_uri() . $path;
+        }
+    }
+    // Fallback theo tiền tố SKU để toàn bộ 21 sản phẩm đều có hình minh họa sắc nét
+    $prefix_map = array(
+        'TV-'   => 'tv-ss-55qled.svg',
+        'MLN-'  => 'mln-kr-10loi.svg',
+        'ML-'   => 'ml-dk-1hp.svg',
+        'TL-'   => 'tl-pn-322l.svg',
+        'MG-'   => 'mg-lg-10kg.svg',
+        'MS-'   => 'mg-lg-10kg.svg',
+        'NCD-'  => 'ncd-sh-1l8.svg',
+        'LVS-'  => 'lvs-ss-23l.svg',
+        'NCKD-' => 'nckd-pl-6l2.svg',
+        'MRB-'  => 'mrb-bs-13bo.svg',
+        'BT-'   => 'bt-sn-doi.svg',
+        'MS-'   => 'ms-lg-9kghp.svg',
+        'QT-'   => 'nckd-pl-6l2.svg',
+        'DV-'   => 'dv-lapdat.svg',
+    );
+    foreach ($prefix_map as $prefix => $svg_file) {
+        if (strpos($sku, $prefix) === 0 && file_exists(get_stylesheet_directory() . '/assets/products/' . $svg_file)) {
+            return get_stylesheet_directory_uri() . '/assets/products/' . $svg_file;
         }
     }
     return '';
@@ -223,11 +248,15 @@ function dmx_product_card_thumbnail() {
         return;
     }
     $sku   = $product->get_sku();
+    $price = (float) $product->get_price();
     $terms = get_the_terms($product->get_id(), 'product_cat');
     $cat   = ($terms && !is_wp_error($terms)) ? $terms[0]->name : 'Điện máy';
+    $left_badge = (strpos(strtoupper((string) $sku), 'DV-') === 0 || ($price > 0 && $price < 2000000))
+        ? 'Dịch vụ Tận Tâm'
+        : 'Trả góp 0%';
 
     echo '<div class="dmx-product-thumb">';
-    echo '<span class="dmx-product-badge-left">Trả góp 0%</span>';
+    echo '<span class="dmx-product-badge-left">' . esc_html($left_badge) . '</span>';
     echo '<span class="dmx-product-badge-right">' . esc_html($cat) . '</span>';
     if (has_post_thumbnail($product->get_id())) {
         echo get_the_post_thumbnail($product->get_id(), 'woocommerce_thumbnail');
@@ -547,7 +576,7 @@ add_action('woocommerce_thankyou', function ($order_id) {
             <span class="material-symbols-outlined">cloud_done</span>
             <div>
                 <strong>Đã đồng bộ Frappe CRM</strong>
-                <span>Tự động khởi tạo Customer, Sales Order (SO-WOO-<?php echo intval($order_id); ?>) &amp; CRM Deal</span>
+                <span>Tự động khởi tạo Customer, Sales Order (Mã tham chiếu: WOO-<?php echo intval($order_id); ?>) &amp; CRM Deal</span>
             </div>
         </div>
         <div class="dmx-thankyou-sync-item">
@@ -575,3 +604,43 @@ add_action('woocommerce_thankyou', function ($order_id) {
 add_filter('woocommerce_product_add_to_cart_text', function ($text) {
     return 'Thêm vào giỏ';
 });
+add_filter('woocommerce_product_single_add_to_cart_text', function () {
+    return 'Thêm vào giỏ hàng';
+});
+
+// Hiển thị 3 sản phẩm liên quan trên 3 cột cân đối (tránh chừa ô trống thứ 4)
+add_filter('woocommerce_output_related_products_args', function ($args) {
+    $args['posts_per_page'] = 3;
+    $args['columns']        = 3;
+    return $args;
+}, 20);
+
+// Trang riêng /dang-ky-tu-van/ giữ nguyên bố cục 2 cột (Thông tin cam kết + Form)
+add_filter('the_content', function ($content) {
+    if (is_page('dang-ky-tu-van') && in_the_loop() && is_main_query()) {
+        ob_start();
+        ?>
+        <div class="dmx-lead-section__grid dmx-lead-standalone">
+            <div>
+                <div class="dmx-lead-info-card">
+                    <div class="dmx-lead-point">
+                        <div class="dmx-lead-point__icon"><span class="material-symbols-outlined">support_agent</span></div>
+                        <div><h4>Tư vấn 24/7 tận tâm</h4><p>Chuyên viên hỗ trợ chọn đúng công suất, dung tích và ưu đãi tốt nhất cho gia đình.</p></div>
+                    </div>
+                    <div class="dmx-lead-point">
+                        <div class="dmx-lead-point__icon dmx-lead-point__icon--yellow"><span class="material-symbols-outlined">engineering</span></div>
+                        <div><h4>Khảo sát lắp đặt miễn phí</h4><p>Hỗ trợ khảo sát vị trí treo máy lạnh, máy giặt, máy lọc nước tận nhà trước khi bàn giao.</p></div>
+                    </div>
+                    <div class="dmx-lead-point">
+                        <div class="dmx-lead-point__icon"><span class="material-symbols-outlined">event_repeat</span></div>
+                        <div><h4>Bảo dưỡng định kỳ 90/180 ngày</h4><p>Tự động nhắc lịch bảo trì vệ sinh máy lạnh &amp; thay lõi lọc nước trên hệ thống CRM.</p></div>
+                    </div>
+                </div>
+            </div>
+            <div><?php echo $content; ?></div>
+        </div>
+        <?php
+        return ob_get_clean();
+    }
+    return $content;
+}, 20);

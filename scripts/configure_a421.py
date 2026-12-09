@@ -229,8 +229,12 @@ def setup_users():
     from frappe.custom.doctype.property_setter.property_setter import make_property_setter
     make_property_setter("Employee", "department", "in_list_view", 1, "Check")
 
-    # Chủ tài khoản quản trị: Administrator mang tên người cài đặt
-    frappe.db.set_value("User", "Administrator", {"first_name": "Administrator (Quỳnh Thư)"})
+    # Chủ tài khoản quản trị: giữ nguyên họ tên tiếng Việt đầy đủ trong first_name (không tách Họ/Tên sai)
+    frappe.db.set_value("User", "Administrator", {"first_name": "Administrator (Quỳnh Thư)", "middle_name": "", "last_name": ""})
+    if frappe.db.exists("User", OWNER["email"]):
+        frappe.db.set_value("User", OWNER["email"], {
+            "first_name": OWNER["full_name"], "middle_name": "", "last_name": ""
+        })
 
 
 def set_avatar():
@@ -579,7 +583,9 @@ def setup_print_format():
     upsert("Print Format", "Hóa đơn Điện Máy Xanh", {
         "name": "Hóa đơn Điện Máy Xanh", "doc_type": "Sales Invoice", "module": "Accounts",
         "custom_format": 1, "standard": "No", "print_format_type": "Jinja", "html": html_inv,
-        "font_size": 12, "disabled": 0,
+        "font_size": 12, "disabled": 0, "align_labels_right": 0, "show_section_headings": 0,
+        "line_breaks": 0, "absolute_value": 0, "margin_top": 10, "margin_bottom": 10,
+        "margin_left": 10, "margin_right": 10,
     })
     from frappe.custom.doctype.property_setter.property_setter import make_property_setter
     make_property_setter("Quotation", None, "default_print_format", "Báo giá Điện Máy Xanh", "Data",

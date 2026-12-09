@@ -15,8 +15,14 @@ ABC_RATES = {
 def _normalize_customer_key(name):
 	if not name:
 		return ""
-	s = re.sub(r"^(Gia đình\s+(anh|chị|ông|bà)\s+|Gia đình\s+)", "", name.strip(), flags=re.IGNORECASE)
-	return s.strip().lower()
+	s = re.sub(r"\[Bảo dưỡng[^\]]*\]\s*", "", name.strip(), flags=re.IGNORECASE)
+	s = re.sub(
+		r"^(Gia đình\s+(?:(?:anh|chị|ông|bà)\s+)?|Khách lẻ\s+)",
+		"",
+		s.strip(),
+		flags=re.IGNORECASE,
+	)
+	return re.sub(r"\s+", " ", s.strip()).lower()
 
 
 def execute(filters=None):
@@ -105,13 +111,31 @@ def get_data(filters):
 		{"from_date": from_date, "to_date": to_date},
 		as_dict=True,
 	)
-	rev_by_cust = {_normalize_customer_key(r.customer): (r.customer, flt(r.revenue)) for r in si_rows}
+	rev_by_cust = {}
+	for r in si_rows:
+		k = _normalize_customer_key(r.customer)
+		if not k:
+			continue
+		if k in rev_by_cust:
+			prev_name, prev_rev = rev_by_cust[k]
+			rev_by_cust[k] = (prev_name, prev_rev + flt(r.revenue))
+		else:
+			rev_by_cust[k] = (r.customer, flt(r.revenue))
 
-	# 1b. Giá vốn COGS theo khách hàng (qty âm ở hóa đơn trả hàng tự trừ ngược giá vốn)
+	# 1b. Giá vốn COGS theo khách hàng (hóa đơn trả hàng có hoàn kho tự trừ ngược giá vốn; giảm giá bảo vệ giá không hoàn kho -> COGS = 0)
 	cogs_rows = frappe.db.sql(
 		"""
 		SELECT si.customer,
-		       SUM(sii.qty * COALESCE(NULLIF(sii.incoming_rate, 0), NULLIF(it.valuation_rate, 0), sii.rate * 0.73)) AS cogs
+		       SUM(
+		           CASE
+		               WHEN si.is_return = 1
+		                AND si.update_stock = 0
+		                AND COALESCE(it.valuation_rate, 0) > 0
+		                AND ABS(sii.rate) < it.valuation_rate * 0.5
+		               THEN 0
+		               ELSE sii.qty * COALESCE(NULLIF(sii.incoming_rate, 0), NULLIF(it.valuation_rate, 0), sii.rate * 0.73)
+		           END
+		       ) AS cogs
 		FROM `tabSales Invoice Item` sii
 		INNER JOIN `tabSales Invoice` si ON si.name = sii.parent
 		LEFT JOIN `tabItem` it ON it.name = sii.item_code
@@ -157,9 +181,12 @@ def get_data(filters):
 		entry["hours"] += hrs
 		entry["cost"] += cost
 
-	# 3. Lấy CRM Deal (có áp dụng bộ lọc deal_owner, deal_status)
+	# 3. Lấy CRM Deal (có áp dụng bộ lọc sales_team, deal_owner, deal_status)
 	deal_conds = ["DATE(creation) BETWEEN %(from_date)s AND %(to_date)s"]
 	params = {"from_date": from_date, "to_date": to_date}
+	if filters.get("sales_team"):
+		deal_conds.append("IFNULL(custom_sales_team, '') = %(sales_team)s")
+		params["sales_team"] = filters.get("sales_team")
 	if filters.get("deal_owner"):
 		deal_conds.append("deal_owner = %(deal_owner)s")
 		params["deal_owner"] = filters.get("deal_owner")
@@ -187,6 +214,8 @@ def get_data(filters):
 	}
 
 	# Gom nhóm theo khách hàng chuẩn hóa để tránh nhân đôi Doanh thu/Timesheet nếu 1 khách có nhiều Deal
+	# Ưu tiên Deal 'Hoàn tất' xử lý trước các Deal đang mở để nhận doanh thu Sales Invoice chính xác
+	deals.sort(key=lambda d: 0 if d.status == "Hoàn tất" else 1)
 	rows = []
 	matched_cust_keys = set()
 
@@ -199,24 +228,25 @@ def get_data(filters):
 		cogs = 0.0
 		hours = 0.0
 		abc_cost = 0.0
-		if ckey in rev_by_cust and ckey not in matched_cust_keys:
+		already_had_si = ckey in rev_by_cust
+		if already_had_si and ckey not in matched_cust_keys:
 			revenue = rev_by_cust[ckey][1]
 			cogs = cogs_by_cust.get(ckey, 0.0)
 		if ckey in abc_by_cust and ckey not in matched_cust_keys:
 			hours = abc_by_cust[ckey]["hours"]
 			abc_cost = abc_by_cust[ckey]["cost"]
 
-		if ckey in rev_by_cust or ckey in abc_by_cust:
+		if already_had_si or ckey in abc_by_cust:
 			matched_cust_keys.add(ckey)
 
 		# Chỉ đưa vào báo cáo các dòng có doanh thu hoặc chi phí ABC (hoặc Deal đã Hoàn tất)
 		if revenue <= 0 and abc_cost <= 0 and d.status != "Hoàn tất":
 			continue
-		if revenue <= 0 and d.status == "Hoàn tất":
+		if not already_had_si and revenue <= 0 and d.status == "Hoàn tất":
 			revenue = flt(d.deal_value)
 			cogs = round(revenue * 0.73)
-			if abc_cost <= 0:
-				abc_cost = flt(d.deal_abc_cost)
+		if abc_cost <= 0 and d.status == "Hoàn tất":
+			abc_cost = flt(d.deal_abc_cost)
 		if cogs <= 0 and revenue > 0:
 			cogs = round(revenue * 0.73)
 
@@ -235,8 +265,8 @@ def get_data(filters):
 			"profit_margin": round(margin, 2),
 		})
 
-	# 4. Bổ sung các khách hàng có Sales Invoice / Timesheet nhưng chưa lọc ra từ CRM Deal (khi không lọc owner/status)
-	if not filters.get("deal_owner") and not filters.get("deal_status"):
+	# 4. Bổ sung các khách hàng có Sales Invoice / Timesheet nhưng chưa lọc ra từ CRM Deal (khi không lọc team/owner/status)
+	if not filters.get("sales_team") and not filters.get("deal_owner") and not filters.get("deal_status"):
 		all_cust_keys = sorted(set(rev_by_cust.keys()) | set(abc_by_cust.keys()))
 		for ckey in all_cust_keys:
 			if ckey in matched_cust_keys:
@@ -267,12 +297,14 @@ def get_data(filters):
 	return rows
 
 
+def _short_label(raw):
+	s = raw.split("–")[-1].strip() if "–" in raw else raw.strip()
+	return s[:22] + "…" if len(s) > 22 else s
+
+
 def get_chart(data):
 	top = data[:12]
-	labels = [
-		(r["deal_or_customer"].split("–")[-1].strip()[:22] if "–" in r["deal_or_customer"] else r["deal_or_customer"][:22])
-		for r in top
-	]
+	labels = [_short_label(r["deal_or_customer"]) for r in top]
 	return {
 		"data": {
 			"labels": labels,
@@ -303,6 +335,6 @@ def get_summary(data):
 		{"label": "Tổng Doanh thu", "value": total_rev, "datatype": "Currency", "indicator": "Blue"},
 		{"label": "Tổng Giá vốn COGS", "value": total_cogs, "datatype": "Currency", "indicator": "Red"},
 		{"label": "Tổng Chi phí ABC", "value": total_abc, "datatype": "Currency", "indicator": "Orange"},
-		{"label": "Lợi nhuận thực sau COGS & ABC", "value": total_net, "datatype": "Currency", "indicator": "Green"},
-		{"label": "Biên lợi nhuận ròng (%)", "value": round(avg_margin, 2), "datatype": "Percent", "indicator": "Green"},
+		{"label": "Lợi nhuận thực sau COGS & ABC", "value": total_net, "datatype": "Currency", "indicator": "Green" if total_net >= 0 else "Red"},
+		{"label": "Biên lợi nhuận ròng (%)", "value": round(avg_margin, 2), "datatype": "Percent", "indicator": "Green" if avg_margin >= 0 else "Red"},
 	]

@@ -50,7 +50,8 @@
   {
    "fieldname": "by_user",
    "label": "Người ghi nhận",
-   "fieldtype": "Data"
+   "fieldtype": "Data",
+   "in_list_view": 1
   }
  ],
  "index_web_pages_for_search": 0,
@@ -64,5 +65,6 @@
  "permissions": [],
  "sort_field": "modified",
  "sort_order": "DESC",
- "states": []
+ "states": [],
+ "editable_grid": 1
 }

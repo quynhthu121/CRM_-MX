@@ -25,7 +25,8 @@ EOF
 
 # ---------------------------------------------------------------- Lần chạy sau: chỉ start
 if [ -f "$BENCH/sites/$SITE/site_config.json" ] && [ -f "$BENCH/.dmx_ready" ]; then
-  log "Bench đã sẵn sàng – khởi động server (http://$SITE:8000)"
+  log "Bench đã sẵn sàng – khởi động server (http://$SITE:${HTTP_PORT:-8088})"
+  (cd "$BENCH/sites" && "$BENCH/env/bin/python" /workspace/scripts/set_owner.py "$SITE") || true
   cd "$BENCH"
   exec bench start
 fi
@@ -79,11 +80,10 @@ DB_BACKUP=$(ls "$BACKUP_DIR"/*-database.sql.gz 2>/dev/null | sort | tail -1 || t
 if [ -n "$DB_BACKUP" ]; then
   P="${DB_BACKUP%-database.sql.gz}"
   log "5/5 Khôi phục dữ liệu từ $(basename "$DB_BACKUP")"
-  bench --site "$SITE" restore "$DB_BACKUP" \
-    --with-public-files "$P-files.tar" \
-    --with-private-files "$P-private-files.tar" \
-    --db-root-password "$DB_ROOT_PASSWORD" \
-    --admin-password "$ADMIN_PASSWORD" --force
+  RESTORE_ARGS=("$DB_BACKUP" --db-root-password "$DB_ROOT_PASSWORD" --admin-password "$ADMIN_PASSWORD" --force)
+  [ -f "$P-files.tar" ] && RESTORE_ARGS+=(--with-public-files "$P-files.tar")
+  [ -f "$P-private-files.tar" ] && RESTORE_ARGS+=(--with-private-files "$P-private-files.tar")
+  bench --site "$SITE" restore "${RESTORE_ARGS[@]}"
   if [ -f "$P-site_config_backup.json" ]; then
     KEY=$(python3 -c "import json,sys;print(json.load(open(sys.argv[1])).get('encryption_key',''))" "$P-site_config_backup.json")
     [ -n "$KEY" ] && bench --site "$SITE" set-config encryption_key "$KEY"
@@ -118,7 +118,7 @@ if [ ! -d "$BENCH/apps/crm/frontend/node_modules" ]; then
   log "Cài node_modules cho Frappe CRM"
   (cd "$BENCH/apps/crm" && yarn install --check-files)
 fi
-if [ ! -f "$BENCH/apps/crm/crm/www/crm.html" ] || [ ! -f "$BENCH/sites/assets/erpnext/dist/js/erpnext.bundle."* ] 2>/dev/null; then
+if [ ! -f "$BENCH/apps/crm/crm/www/crm.html" ] || ! compgen -G "$BENCH/sites/assets/erpnext/dist/js/erpnext.bundle.*" >/dev/null; then
   log "Build frontend assets cho ERPNext & Frappe CRM"
   NODE_OPTIONS="--max-old-space-size=3072" bench build --app frappe
   NODE_OPTIONS="--max-old-space-size=3072" bench build --app erpnext
@@ -129,5 +129,5 @@ fi
 (cd sites && $BENCH/env/bin/python /workspace/scripts/set_owner.py "$SITE") || true
 
 touch "$BENCH/.dmx_ready"
-log "HOÀN TẤT – mở http://$SITE:8000 (hoặc http://localhost:8000)"
+log "HOÀN TẤT – mở http://$SITE:${HTTP_PORT:-8088} (hoặc http://localhost:${HTTP_PORT:-8088})"
 exec bench start

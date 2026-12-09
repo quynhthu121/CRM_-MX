@@ -1,7 +1,7 @@
 # Frappe CRM + ERPNext v15 cho Điện Máy Xanh (đồ án CRM – UIT)
 # Khởi chạy:   docker compose up -d        (lần đầu ~15–30 phút để tải mã nguồn & khôi phục dữ liệu)
 # Theo dõi:    docker compose logs -f frappe
-# Truy cập:    http://dmx.localhost:8000   (hoặc http://localhost:8000)
+# Truy cập:    http://dmx.localhost:8088   (hoặc http://localhost:8088)
 name: crm-dmx
 
 services:
@@ -14,8 +14,8 @@ services:
       - --skip-character-set-client-handshake
       - --skip-innodb-read-only-compressed
     environment:
-      MARIADB_ROOT_PASSWORD: ${DB_ROOT_PASSWORD}
-      MYSQL_ROOT_PASSWORD: ${DB_ROOT_PASSWORD}
+      MARIADB_ROOT_PASSWORD: ${DB_ROOT_PASSWORD:-dmx@2026}
+      MYSQL_ROOT_PASSWORD: ${DB_ROOT_PASSWORD:-dmx@2026}
     volumes:
       - mariadb-data:/var/lib/mysql
     networks:
@@ -36,14 +36,16 @@ services:
     image: frappe/bench:latest
     restart: unless-stopped
     command: bash /workspace/docker/init.sh
-    env_file: .env
+    env_file:
+      - path: .env
+        required: false
     environment:
       - SHELL=/bin/bash
     working_dir: /home/frappe
     volumes:
       - .:/workspace
     ports:
-      - "${HTTP_PORT:-8000}:8000"
+      - "${HTTP_PORT:-8088}:8000"
       - "9000:9000"
     networks:
       - crm-dmx-net

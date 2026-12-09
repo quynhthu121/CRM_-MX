@@ -5,11 +5,12 @@ Toàn bộ dữ liệu nằm trong thư mục `backup/`. Khi bạn chạy Docker
 
 | Thành viên | Email | Phòng ban | Vai trò |
 |---|---|---|---|
-| Đinh Thị Quỳnh Thư | admin.dmx@dmx.vn | Ban Quản trị CRM | System Manager, Sales Manager (Admin) |
-| Nguyễn Ngô Gia Hân | manager.sales@dmx.vn | Phòng Kinh doanh | Sales Manager, Sales User |
-| Nguyễn Châu Hoàng Phương | cskh01@dmx.vn | Phòng Chăm sóc Khách hàng | Sales User, Support Team |
-| Thạch Thanh Thủy | marketing01@dmx.vn | Phòng Marketing | Sales User, Marketing User |
+| Đinh Thị Quỳnh Thư | admin.dmx@dmx.vn | Ban Quản trị CRM | System Manager, Sales Manager, Accounts Manager, HR Manager |
+| Nguyễn Ngô Gia Hân | manager.sales@dmx.vn | Phòng Kinh doanh Cửa hàng | Sales Manager, Sales Master Manager, Sales User, Accounts User |
+| Nguyễn Châu Hoàng Phương | cskh01@dmx.vn | Phòng Chăm sóc Khách hàng & Bảo hành | Sales User, Support Team |
+| Thạch Thanh Thủy | marketing01@dmx.vn | Phòng Marketing | Marketing User, Sales User, Report Manager, Dashboard Manager |
 
+Nhân sự vận hành bổ sung trong DB: `sales01@dmx.vn`, `sales02@dmx.vn` (`Phòng Kinh doanh Online` — `Sales User`), `sales03@dmx.vn`, `sales04@dmx.vn` (`Phòng Kinh doanh Cửa hàng` — `Sales User`), `cskh02@dmx.vn` (`Phòng Chăm sóc Khách hàng & Bảo hành` — `Sales User, Support Team`).
 Mật khẩu mặc định của tất cả tài khoản (kể cả `Administrator`) là **`admin123`**.
 
 ---
@@ -32,6 +33,7 @@ Mật khẩu mặc định của tất cả tài khoản (kể cả `Administrat
 ```powershell
 git clone https://github.com/quynhthu121/CRM_-MX.git
 cd CRM_-MX
+Copy-Item .env.example .env   # macOS/Linux: cp .env.example .env
 ```
 
 > **Bắt buộc với phần cá nhân (A4.3.2):** mở file `.env` và sửa 2 dòng sau thành **email và họ tên của chính bạn**:
@@ -49,12 +51,12 @@ docker compose logs -f frappe
 Lần đầu mất khoảng **15–30 phút** để tải Frappe/ERPNext/CRM và khôi phục dữ liệu. Khi log hiện dòng sau là xong (nhấn `Ctrl + C` để thoát xem log, hệ thống vẫn chạy):
 
 ```
-========== [DMX] HOÀN TẤT – mở http://dmx.localhost:8000 (hoặc http://localhost:8000) ==========
+========== [DMX] HOÀN TẤT – mở http://dmx.localhost:8088 (hoặc http://localhost:8088) ==========
 ```
 
 Mở trình duyệt:
-- **Giao diện CRM:** <http://dmx.localhost:8000/crm>
-- **Giao diện quản trị (Desk):** <http://dmx.localhost:8000/app>
+- **Giao diện CRM:** <http://dmx.localhost:8088/crm>
+- **Giao diện quản trị (Desk):** <http://dmx.localhost:8088/app>
 
 Đăng nhập bằng email của bạn (hoặc `admin.dmx@dmx.vn`) với mật khẩu `admin123`.
 
@@ -97,10 +99,11 @@ Mở trình duyệt:
 
 ### Chạy thêm WordPress + WooCommerce (tiêu chí A4.8)
 ```powershell
-docker compose -p crm-dmx -f docker-compose.wordpress.yml up -d
+docker compose -p crm-dmx-wp -f docker-compose.wordpress.yml up -d
+bash scripts/setup_wordpress.sh
 ```
 - Cửa hàng WordPress: <http://localhost:8085> (cùng mạng Docker `crm-dmx-net` với Frappe nên gọi được `http://frappe:8000`).
-- Cổng Frappe lấy từ biến `HTTP_PORT` trong `.env` (mặc định 8000, repo này đặt `8088` → <http://dmx.localhost:8088>).
+- Cổng Frappe lấy từ biến `HTTP_PORT` trong `.env` (mặc định `8088` → <http://dmx.localhost:8088> hoặc <http://localhost:8088>).
 - Bật xác thực webhook (tuỳ chọn): đặt `dmx_webhook_secret` trong `site_config.json`; khi đã đặt, webhook phải gửi header `X-DMX-Webhook-Token` hoặc chữ ký `X-WC-Webhook-Signature`.
 
 ## 5. Tự động hoá (thư mục `scripts/`)
@@ -108,18 +111,21 @@ docker compose -p crm-dmx -f docker-compose.wordpress.yml up -d
 | File | Chức năng |
 |---|---|
 | `configure_a421.py` | Cấu hình toàn bộ 8 mục A4.2.1 bằng Frappe API (dùng khi không có backup). Chạy lại nhiều lần vẫn an toàn. |
-| `set_owner.py` | Tạo tài khoản quản trị theo `OWNER_EMAIL` trong `.env`. |
-| `take_screenshots.py` | Dùng Playwright đăng nhập và chụp 8 ảnh minh chứng vào `docs/screenshots/`. |
+| `set_owner.py` | Tạo/cập nhật tài khoản quản trị cá nhân & Employee theo `OWNER_EMAIL` trong `.env`. |
+| `setup_rbac_permissions.py` | Chuẩn hoá phân quyền RBAC theo phòng ban/vai trò và kiểm tra truy cập thực tế. |
+| `setup_wordpress.sh` | Tự động cài WordPress, WooCommerce, theme `dmx-storefront`, plugin `dmx-lead-form`, import sản phẩm & tạo webhook. |
+| `verify_crm_system.py` | Kiểm thử tự động đầu-cuối hệ thống CRM, webhook, báo cáo & dashboard. |
+| `take_screenshots.py` | Dùng Playwright đăng nhập và chụp 8 ảnh minh chứng vào `docs/screenshots/` (tự đọc `HTTP_PORT` từ `.env`, mặc định `8088`). |
 | `build_report.py` | Sinh báo cáo Word từ file Markdown và chèn ảnh minh chứng (báo cáo chỉ lưu trên máy, không đưa lên GitHub). |
-| `print_format_*.html` | Mẫu in Báo giá / Hóa đơn nhận diện Điện Máy Xanh (Jinja). |
-| `backup.ps1`, `backup.sh`, `reset.ps1` | Sao lưu / khôi phục. |
+| `print_format_*.html` | Mẫu in Báo giá / Hóa đơn nhận diện Điện Máy Xanh (Jinja, layout `<table>` tương thích `wkhtmltopdf`). |
+| `backup.ps1`, `backup.sh`, `reset.ps1` | Sao lưu / khôi phục bản backup mới nhất. |
 
 Chụp lại ảnh minh chứng trên máy bạn (sau khi hệ thống đã chạy):
 
 ```powershell
 pip install playwright pillow python-docx
 python -m playwright install chromium
-python scripts\take_screenshots.py --base http://dmx.localhost:8000 --user email_cua_ban@gmail.com --password admin123
+python scripts\take_screenshots.py --base http://dmx.localhost:8088 --user email_cua_ban@gmail.com --password admin123
 python scripts\build_report.py
 ```
 
@@ -128,7 +134,7 @@ python scripts\build_report.py
 | Hiện tượng | Cách xử lý |
 |---|---|
 | `port is already allocated` | Đổi `HTTP_PORT=8080` trong `.env`, chạy lại `docker compose up -d`, truy cập `http://localhost:8080`. |
-| Không mở được `dmx.localhost` | Dùng `http://localhost:8000`. |
+| Không mở được `dmx.localhost` | Dùng `http://localhost:8088`. |
 | Log báo `$'\r': command not found` | Git đã đổi kết thúc dòng. Chạy `git config --global core.autocrlf input`, xoá thư mục và `git clone` lại. |
 | Cài đặt bị gián đoạn (mất mạng, tắt máy) | `docker compose down` rồi `docker compose up -d` để chạy lại từ đầu. |
 | Quên mật khẩu | `docker compose exec frappe bash -c "cd frappe-bench && bench --site dmx.localhost set-password email@gmail.com admin123"` |
@@ -137,7 +143,7 @@ python scripts\build_report.py
 ---
 *Phiên bản đã kiểm thử: Frappe 15.126.1 · ERPNext 15.125.0 · Frappe CRM 15.0.1 (nhánh `version-15`) · MariaDB 10.11.*
 
-## 6. Giai đoạn 2 – Custom App `dmx_crm_custom` & Costing ABC
+## 7. Giai đoạn 2 – Custom App `dmx_crm_custom` & Costing ABC
 
 Mã nguồn app nằm ở `apps/dmx_crm_custom/` (đã mount vào container, được symlink vào bench). Khi dựng container mới,
 `docker/init.sh` tự liên kết app, bật `developer_mode`, cài app, bật Bidirectional Product Sync và tạo Cost Center + Activity Type.
@@ -150,7 +156,7 @@ Mã nguồn app nằm ở `apps/dmx_crm_custom/` (đã mount vào container, đ�
 
 Thành viên khác: `git pull`, rồi hoặc chạy `docker compose exec frappe bash /workspace/scripts/setup_phase2.sh` (giữ nguyên container đang chạy), hoặc `.\scripts\reset.ps1` (dựng lại từ backup mới). Nếu app chưa hiện trên web: `docker compose restart frappe`.
 
-## 7. Giao diện "Điều phối đơn dịch vụ" (thiết kế Google Stitch → Frappe Desk Page)
+## 8. Giao diện "Điều phối đơn dịch vụ" (thiết kế Google Stitch → Frappe Desk Page)
 
 Chuyển 8 màn hình thiết kế Stitch (danh sách, chi tiết đơn, đề xuất lịch mới, phân công giao nhận & lắp đặt, nhận hàng tại cửa hàng,
 đối soát & hoàn thành, tiếp nhận sau bán, khảo sát hiện trường) thành giao diện chạy thật trên `dmx.localhost`, dữ liệu lấy trực tiếp từ database.
@@ -174,8 +180,8 @@ Lệnh trên chạy `bench migrate` → nạp dữ liệu mẫu → `bench --sit
 
 | Màn hình | Địa chỉ |
 |---|---|
-| Danh sách điều phối | <http://dmx.localhost:8000/app/dmx-dispatch> |
-| Tổng quan CRM (Lead, Deal theo giai đoạn, doanh thu / chỉ tiêu) | <http://dmx.localhost:8000/app/dmx-dispatch/overview> |
+| Danh sách điều phối | <http://dmx.localhost:8088/app/dmx-dispatch> |
+| Tổng quan CRM (Lead, Deal theo giai đoạn, doanh thu / chỉ tiêu) | <http://dmx.localhost:8088/app/dmx-dispatch/overview> |
 | Chi tiết đơn | `/app/dmx-dispatch/order/ORD-2026-8801` |
 | Đề xuất lịch mới | `/app/dmx-dispatch/reschedule/ORD-2026-8801/2` |
 | Phân công giao nhận & lắp đặt | `/app/dmx-dispatch/assign/ORD-2026-8802/1` |
@@ -192,7 +198,7 @@ python scripts\take_screenshots_dispatch.py --user email_cua_ban@gmail.com --pas
 
 Sao lưu dữ liệu mới vào `backup/` rồi đẩy lên Git: `.\scripts\backup.ps1`, sau đó `git add -A && git commit -m "Giao diện Điều phối đơn dịch vụ" && git push`.
 
-## 8. Dataset Mở rộng 4 Quy trình Điện Máy Xanh (`EXT-2026-12`)
+## 9. Dataset Mở rộng 4 Quy trình Điện Máy Xanh (`EXT-2026-12`)
 
 Bộ dataset bổ sung (additive, không sửa/xoá dữ liệu cũ) phủ 96 tình huống thuộc 4 quy trình: **Trả góp (`TG-01..19`)**, **Thu cũ Đổi mới (`TI-01..19`)**, **Khiếu nại – Bảo hành – Đổi trả (`BH/DT/KN`)**, **Bán chéo (`BC-01..17`)** và **6 hành trình E2E (`J-01..06`)**, kèm 7 DocType mới trong `dmx_crm_custom`.
 

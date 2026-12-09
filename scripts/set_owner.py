@@ -11,8 +11,12 @@ import sys
 import frappe
 from frappe.utils.password import update_password
 
-ADMIN_ROLES = ["System Manager", "Sales Manager", "Sales Master Manager", "Sales User",
-               "Accounts Manager", "Accounts User", "HR Manager"]
+ADMIN_ROLES = [
+    "System Manager", "Sales Manager", "Sales Master Manager", "Sales User",
+    "Accounts Manager", "Accounts User", "HR Manager", "Support Team",
+    "Maintenance Manager", "Marketing User", "Report Manager",
+    "Dashboard Manager", "Workspace Manager",
+]
 
 
 def main():
@@ -45,6 +49,27 @@ def main():
     user.save(ignore_permissions=True)
     user.add_roles(*ADMIN_ROLES)
     update_password(email, password)
+
+    if not frappe.db.exists("Employee", {"user_id": email}):
+        company = frappe.defaults.get_global_default("company") or frappe.db.get_value("Company", {}, "name")
+        dept = frappe.db.get_value("Department", {"company": company, "is_group": 0}, "name") if company else None
+        if company:
+            emp_doc = {
+                "doctype": "Employee",
+                "first_name": user.first_name,
+                "last_name": user.last_name or "",
+                "company": company,
+                "user_id": email,
+                "prefered_email": email,
+                "gender": "Prefer not to say",
+                "date_of_birth": "2004-01-01",
+                "date_of_joining": "2026-01-05",
+                "status": "Active",
+                "create_user_permission": 0,
+            }
+            if dept:
+                emp_doc["department"] = dept
+            frappe.get_doc(emp_doc).insert(ignore_permissions=True)
 
     # Bảo mật: tuyệt đối KHÔNG gắn email cá nhân hay GMAIL_APP_PASSWORD vào Email Account
     # và luôn đảm bảo tắt enable_incoming để không kéo hộp thư cá nhân về CRM Lead.
