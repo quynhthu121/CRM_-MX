@@ -8,3 +8,6 @@
 *.gz binary
 *.tar binary
 *.docx binary
+Caddyfile text eol=lf
+*.example text eol=lf
+*.md text

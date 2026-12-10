@@ -1,44 +1,226 @@
-# Mở rộng triển khai VPS có HTTPS (Caddy) & n8n dùng chung mạng crm-dmx-net
-# Chạy trên VPS:
-#   docker compose -f docker-compose.yml -f docker-compose.wordpress.yml -f docker-compose.deploy.yml up -d
+# =============================================================================
+# Triển khai VPS – Frappe CRM + ERPNext v15 "Điện Máy Xanh" (đồ án CRM – UIT)
+#
+#   Khởi chạy : docker compose -f docker-compose.deploy.yml --env-file .env.deploy up -d
+#   Theo dõi  : docker compose -f docker-compose.deploy.yml --env-file .env.deploy logs -f frappe
+#   Dừng      : docker compose -f docker-compose.deploy.yml --env-file .env.deploy down   (KHÔNG thêm -v)
+#
+# Khác bản dev (docker-compose.yml):
+#   - Project riêng "crm-dmx-deploy", volume riêng, mạng riêng -> không đụng dữ liệu dev.
+#   - Volume frappe-bench giữ /home/frappe/frappe-bench -> tạo lại container KHÔNG bench init lại.
+#   - Chỉ Caddy xuất bản cổng (80/443, hoặc CADDY_HTTP_PORT/CADDY_HTTPS_PORT khi test local).
+#   - Giới hạn bộ nhớ theo biến *_MEM_LIMIT (mặc định cho VPS 8 GB + 4 GB swap).
+#   Chi tiết: docs/deploy/README_DEPLOY.md
+# =============================================================================
+name: crm-dmx-deploy
+
+x-logging: &default-logging
+  driver: json-file
+  options:
+    max-size: "10m"
+    max-file: "3"
+
 services:
+  mariadb:
+    # Giữ cùng dòng 10.11 (LTS) với bản dev để backup khôi phục y hệt.
+    image: mariadb:10.11
+    restart: unless-stopped
+    command:
+      - --character-set-server=utf8mb4
+      - --collation-server=utf8mb4_unicode_ci
+      - --skip-character-set-client-handshake
+      - --skip-innodb-read-only-compressed
+      - --innodb-buffer-pool-size=${MARIADB_INNODB_BUFFER_POOL:-768M}
+    environment:
+      MARIADB_ROOT_PASSWORD: ${DB_ROOT_PASSWORD:?Thiếu DB_ROOT_PASSWORD trong .env.deploy}
+    volumes:
+      - mariadb-data:/var/lib/mysql
+    networks: [dmx-net]
+    mem_limit: ${MARIADB_MEM_LIMIT:-1.5g}
+    logging: *default-logging
+    healthcheck:
+      test: ["CMD", "healthcheck.sh", "--connect", "--innodb_initialized"]
+      interval: 10s
+      timeout: 5s
+      retries: 30
+
+  redis:
+    image: redis:7-alpine
+    restart: unless-stopped
+    # Một redis dùng chung cache + queue + socketio (init.sh cố định redis://redis:6379).
+    # Không ghi đĩa: dữ liệu redis của Frappe là tạm thời.
+    command:
+      - redis-server
+      - --maxmemory
+      - ${REDIS_MAXMEMORY:-192mb}
+      - --maxmemory-policy
+      - allkeys-lru
+      - --save
+      - ""
+      - --appendonly
+      - "no"
+    networks: [dmx-net]
+    mem_limit: ${REDIS_MEM_LIMIT:-256m}
+    logging: *default-logging
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 10s
+      timeout: 3s
+      retries: 10
+
+  frappe:
+    # Ghim đúng digest image đang chạy ở bản dev (frappe/bench:latest ngày 16/11/2026)
+    # -> VPS dựng ra giống hệt máy nhóm.
+    image: frappe/bench@sha256:2ccf02268304cffb52894d942df372c40a912633cfed7bbcd051bfad5c29ffb1
+    restart: unless-stopped
+    command: bash /workspace/docker/init.sh
+    working_dir: /home/frappe
+    # Chỉ truyền biến cần thiết (không đưa DUCKDNS_TOKEN, N8N_ENCRYPTION_KEY... vào container này).
+    environment:
+      SHELL: /bin/bash
+      SITE_NAME: ${SITE_NAME:-dmx.localhost}
+      HTTP_PORT: "8000"
+      DB_ROOT_PASSWORD: ${DB_ROOT_PASSWORD:?Thiếu DB_ROOT_PASSWORD}
+      ADMIN_PASSWORD: ${ADMIN_PASSWORD:?Thiếu ADMIN_PASSWORD}
+      OWNER_EMAIL: ${OWNER_EMAIL:-}
+      OWNER_FULL_NAME: ${OWNER_FULL_NAME:-}
+      MUTE_EMAILS: ${MUTE_EMAILS:-1}
+      TEACHER_EMAIL: ${TEACHER_EMAIL:-}
+      TEACHER_FULL_NAME: ${TEACHER_FULL_NAME:-}
+      DMX_DOMAIN: ${DMX_DOMAIN:?Thiếu DMX_DOMAIN}
+      DMX_PUBLIC_PORT: ${CADDY_HTTPS_PORT:-443}
+      DISABLE_LEGACY_GMAIL_USERS: ${DISABLE_LEGACY_GMAIL_USERS:-}
+      # bench start --no-dev: trình duyệt nối socket.io qua cùng cổng 443 (không cần mở 9000)
+      # và Frappe không trả traceback ra ngoài. Vẫn là server dev của bench (không gunicorn).
+      BENCH_START_ARGS: --no-dev
+    volumes:
+      - .:/workspace
+      - frappe-bench:/home/frappe/frappe-bench
+    networks: [dmx-net]
+    mem_limit: ${FRAPPE_MEM_LIMIT:-3.5g}
+    logging: *default-logging
+    stop_grace_period: 30s
+    healthcheck:
+      test: ["CMD-SHELL", "curl -fsS -m 5 -H \"Host: $${SITE_NAME}\" http://127.0.0.1:8000/api/method/ping | grep -q pong"]
+      interval: 30s
+      timeout: 10s
+      retries: 5
+      # Lần đầu bench init + restore + build mất 40–60 phút: không tính lỗi trong thời gian này.
+      start_period: 90m
+    depends_on:
+      mariadb:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+
   n8n:
-    image: n8nio/n8n:latest
+    image: n8nio/n8n:3.5.5
     restart: unless-stopped
     environment:
-      - N8N_HOST=${N8N_DOMAIN:-localhost}
-      - N8N_PORT=5678
-      - N8N_PROTOCOL=https
-      - WEBHOOK_URL=https://${N8N_DOMAIN:-localhost:5678}/
-      - GENERIC_TIMEZONE=Asia/Ho_Chi_Minh
-      - TZ=Asia/Ho_Chi_Minh
-      - CRM_DOMAIN=${CRM_DOMAIN:-dmx.localhost}
-      - FRAPPE_INTERNAL_URL=http://frappe:8000
-    ports:
-      - "5678:5678"
+      N8N_HOST: ${N8N_DOMAIN:?Thiếu N8N_DOMAIN}
+      N8N_PORT: "5678"
+      N8N_PROTOCOL: https
+      N8N_EDITOR_BASE_URL: https://${N8N_DOMAIN}${N8N_PUBLIC_PORT_SUFFIX:-}/
+      WEBHOOK_URL: https://${N8N_DOMAIN}${N8N_PUBLIC_PORT_SUFFIX:-}/
+      N8N_PROXY_HOPS: "1"
+      N8N_SECURE_COOKIE: "true"
+      N8N_ENCRYPTION_KEY: ${N8N_ENCRYPTION_KEY:?Thiếu N8N_ENCRYPTION_KEY (mất key = mất credential đã lưu)}
+      GENERIC_TIMEZONE: Asia/Ho_Chi_Minh
+      TZ: Asia/Ho_Chi_Minh
+      NODE_OPTIONS: --max-old-space-size=${N8N_NODE_MAX_OLD_SPACE:-512}
+      DB_TYPE: sqlite
+      N8N_DIAGNOSTICS_ENABLED: "false"
+      N8N_VERSION_NOTIFICATIONS_ENABLED: "false"
+      N8N_TEMPLATES_ENABLED: "false"
+      N8N_PERSONALIZATION_ENABLED: "false"
+      N8N_ENFORCE_SETTINGS_FILE_PERMISSIONS: "true"
     volumes:
       - n8n-data:/home/node/.n8n
-    networks:
-      - crm-dmx-net
+    networks: [dmx-net]
+    mem_limit: ${N8N_MEM_LIMIT:-768m}
+    logging: *default-logging
+    healthcheck:
+      test: ["CMD-SHELL", "node -e \"fetch('http://127.0.0.1:5678/healthz').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))\""]
+      interval: 30s
+      timeout: 10s
+      retries: 5
+      start_period: 60s
 
   caddy:
-    image: caddy:2-alpine
+    image: caddy:2.11.9-alpine
     restart: unless-stopped
+    # Bên trong container Caddy nghe đúng số cổng của host (để chuyển hướng http->https đúng cổng khi test local).
     ports:
-      - "80:80"
-      - "443:443"
+      - "${CADDY_HTTP_PORT:-80}:${CADDY_HTTP_PORT:-80}"
+      - "${CADDY_HTTPS_PORT:-443}:${CADDY_HTTPS_PORT:-443}"
     environment:
-      - CRM_DOMAIN=${CRM_DOMAIN:-localhost}
-      - SHOP_DOMAIN=${SHOP_DOMAIN:-shop.localhost}
-      - N8N_DOMAIN=${N8N_DOMAIN:-n8n.localhost}
+      DMX_DOMAIN: ${DMX_DOMAIN}
+      N8N_DOMAIN: ${N8N_DOMAIN}
+      DMX_ACME_EMAIL: ${DMX_ACME_EMAIL:?Thiếu DMX_ACME_EMAIL (email nhận cảnh báo chứng chỉ)}
+      SITE_NAME: ${SITE_NAME:-dmx.localhost}
+      CADDY_HTTP_PORT: ${CADDY_HTTP_PORT:-80}
+      CADDY_HTTPS_PORT: ${CADDY_HTTPS_PORT:-443}
+      CADDY_MAX_BODY: ${CADDY_MAX_BODY:-50MB}
     volumes:
-      - ./docker/Caddyfile:/etc/caddy/Caddyfile:ro
-      - caddy-data:/data
+      - ./deploy/Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy-data:/data        # chứng chỉ SSL – giữ để không bị Let's Encrypt giới hạn khi tạo lại container
       - caddy-config:/config
-    networks:
-      - crm-dmx-net
+    networks: [dmx-net]
+    mem_limit: ${CADDY_MEM_LIMIT:-128m}
+    logging: *default-logging
+    depends_on:
+      frappe:
+        condition: service_started
+      n8n:
+        condition: service_started
+
+  # --- Tuỳ chọn: WordPress/WooCommerce (nhóm đã chốt KHÔNG đưa lên VPS) -------------------
+  # Chỉ chạy khi thêm "--profile wordpress". Không xuất bản cổng; muốn mở ra ngoài phải
+  # thêm khối site trong deploy/Caddyfile.
+  wp-db:
+    profiles: [wordpress]
+    image: mariadb:10.11
+    restart: unless-stopped
+    environment:
+      MYSQL_ROOT_PASSWORD: ${WP_DB_ROOT_PASSWORD:-}
+      MYSQL_DATABASE: ${WP_DB_NAME:-wordpress}
+      MYSQL_USER: ${WP_DB_USER:-wp_user}
+      MYSQL_PASSWORD: ${WP_DB_PASSWORD:-}
+    volumes:
+      - wp-db-data:/var/lib/mysql
+    networks: [dmx-net]
+    mem_limit: ${WP_DB_MEM_LIMIT:-512m}
+    logging: *default-logging
+
+  wordpress:
+    profiles: [wordpress]
+    image: wordpress:6.7-php8.2-apache
+    restart: unless-stopped
+    depends_on: [wp-db]
+    environment:
+      WORDPRESS_DB_HOST: wp-db:3306
+      WORDPRESS_DB_USER: ${WP_DB_USER:-wp_user}
+      WORDPRESS_DB_PASSWORD: ${WP_DB_PASSWORD:-}
+      WORDPRESS_DB_NAME: ${WP_DB_NAME:-wordpress}
+    volumes:
+      - wp-html-data:/var/www/html
+      - ./wordpress/plugins/dmx-lead-form.php:/var/www/html/wp-content/plugins/dmx-lead-form/dmx-lead-form.php:ro
+      - ./wordpress/themes/dmx-storefront:/var/www/html/wp-content/themes/dmx-storefront:ro
+    networks: [dmx-net]
+    mem_limit: ${WP_MEM_LIMIT:-384m}
+    logging: *default-logging
 
 volumes:
+  frappe-bench:
+  mariadb-data:
   n8n-data:
   caddy-data:
   caddy-config:
+  wp-db-data:
+  wp-html-data:
+
+networks:
+  dmx-net:
+    # Tên khác "crm-dmx-net" của bản dev để hai stack không dính mạng nhau.
+    name: crm-dmx-deploy-net
+    driver: bridge

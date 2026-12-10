@@ -101,7 +101,7 @@ def main():
             })
 
     frappe.db.commit()
-    print(f"[owner] Tài khoản quản trị: {email} ({user.full_name}) – mật khẩu: {password}")
+    print(f"[owner] Tài khoản quản trị: {email} ({user.full_name}) – mật khẩu: theo ADMIN_PASSWORD trong file env")
     frappe.destroy()
 
 

@@ -12,6 +12,12 @@ export REPO_DIR=/workspace
 
 log() { echo -e "\n========== [DMX] $* ==========\n"; }
 
+# Bản deploy gắn volume vào $BENCH: Docker tạo mount point với chủ sở hữu root -> trả lại cho user hiện tại.
+# Bản dev (không volume): $BENCH chưa có hoặc đã thuộc frappe -> bỏ qua.
+if [ -d "$BENCH" ] && [ "$(stat -c %u "$BENCH")" != "$(id -u)" ]; then
+  sudo -n chown "$(id -u):$(id -g)" "$BENCH"
+fi
+
 # MariaDB client trong image frappe/bench mặc định đòi SSL, còn server mariadb:10.11
 # trong compose không bật TLS -> "ERROR 2026: SSL is required, but the server does not
 # support it" khi `bench restore`. Tắt SSL cho client (chỉ dùng trong mạng nội bộ Docker).
@@ -28,15 +34,19 @@ if [ -f "$BENCH/sites/$SITE/site_config.json" ] && [ -f "$BENCH/.dmx_ready" ]; t
   log "Bench đã sẵn sàng – khởi động server (http://$SITE:${HTTP_PORT:-8088})"
   (cd "$BENCH/sites" && "$BENCH/env/bin/python" /workspace/scripts/set_owner.py "$SITE") || true
   cd "$BENCH"
-  exec bench start
+  # shellcheck disable=SC2086  # BENCH_START_ARGS cố ý tách từ (deploy: --no-dev; dev: rỗng)
+  exec bench start ${BENCH_START_ARGS:-}
 fi
 
 # ---------------------------------------------------------------- 1. bench init + apps
 cd /home/frappe
 if [ ! -f "$BENCH/apps/frappe/pyproject.toml" ] && [ ! -f "$BENCH/apps/frappe/setup.py" ]; then
   log "1/5 bench init (Frappe version-15) – mất vài phút"
-  rm -rf "$BENCH"
-  bench init --skip-redis-config-generation --frappe-branch version-15 frappe-bench
+  # Xoá NỘI DUNG, giữ thư mục: $BENCH có thể là mount point (rm -rf thư mục -> "Device or resource busy").
+  # --ignore-exist: thiếu cờ này bench chỉ báo "already exists" rồi bỏ qua -> bench rỗng.
+  mkdir -p "$BENCH"
+  find "$BENCH" -mindepth 1 -maxdepth 1 -exec rm -rf {} +
+  bench init --ignore-exist --skip-redis-config-generation --frappe-branch version-15 frappe-bench
 fi
 cd "$BENCH"
 bench set-mariadb-host mariadb
@@ -130,4 +140,5 @@ fi
 
 touch "$BENCH/.dmx_ready"
 log "HOÀN TẤT – mở http://$SITE:${HTTP_PORT:-8088} (hoặc http://localhost:${HTTP_PORT:-8088})"
-exec bench start
+# shellcheck disable=SC2086
+exec bench start ${BENCH_START_ARGS:-}

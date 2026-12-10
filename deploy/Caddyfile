@@ -1,0 +1,75 @@
+# =============================================================================
+# Caddy – reverse proxy + SSL tự động cho CRM Điện Máy Xanh và n8n
+# Biến lấy từ môi trường container (docker-compose.deploy.yml <- .env.deploy).
+#
+#  - VPS: DMX_DOMAIN / N8N_DOMAIN là tên miền thật -> Caddy tự xin chứng chỉ Let's Encrypt
+#         (cần DNS trỏ đúng IP và cổng 80/443 mở).
+#  - Test local: DMX_DOMAIN=localhost, N8N_DOMAIN=n8n.localhost -> Caddy tự dùng CA nội bộ
+#         (tls internal), KHÔNG gọi Let's Encrypt. Trình duyệt sẽ cảnh báo chứng chỉ – bình thường.
+# =============================================================================
+{
+	email {$DMX_ACME_EMAIL}
+	http_port {$CADDY_HTTP_PORT:80}
+	https_port {$CADDY_HTTPS_PORT:443}
+	# Trong container không cài được CA nội bộ vào hệ điều hành -> bỏ qua bước này.
+	skip_install_trust
+	servers {
+		# Chỉ HTTP/1.1 + HTTP/2 (không HTTP/3/UDP) -> ufw chỉ cần mở 443/tcp.
+		protocols h1 h2
+	}
+}
+
+(security_headers) {
+	header {
+		Strict-Transport-Security "max-age=31536000"
+		X-Content-Type-Options "nosniff"
+		Referrer-Policy "strict-origin-when-cross-origin"
+		-Server
+	}
+}
+
+# ----------------------------------------------------------------- CRM + ERPNext
+{$DMX_DOMAIN} {
+	import security_headers
+	encode zstd gzip
+
+	request_body {
+		max_size {$CADDY_MAX_BODY:50MB}
+	}
+
+	# Realtime (socket.io) -> tiến trình node của Frappe (cổng 9000).
+	# KHÔNG ép Host ở đây: Frappe từ chối socket nếu hostname(Host) != hostname(Origin)
+	# (apps/frappe/realtime/middlewares/authenticate.js). Site được chọn qua X-Frappe-Site-Name.
+	@socketio path /socket.io/*
+	handle @socketio {
+		reverse_proxy frappe:9000 {
+			header_up X-Frappe-Site-Name {$SITE_NAME:dmx.localhost}
+		}
+	}
+
+	# Còn lại -> web Frappe (cổng 8000). Ép Host về tên site thật vì backup là site "dmx.localhost"
+	# và Frappe chọn site theo Host. Caddy tự gửi X-Forwarded-For/-Proto/-Host.
+	handle {
+		reverse_proxy frappe:8000 {
+			header_up Host {$SITE_NAME:dmx.localhost}
+			header_up X-Frappe-Site-Name {$SITE_NAME:dmx.localhost}
+		}
+	}
+
+	log {
+		output stdout
+		format console
+	}
+}
+
+# ----------------------------------------------------------------- n8n
+{$N8N_DOMAIN} {
+	import security_headers
+	encode zstd gzip
+	# reverse_proxy của Caddy hỗ trợ WebSocket sẵn (giao diện editor n8n dùng /rest/push).
+	reverse_proxy n8n:5678
+	log {
+		output stdout
+		format console
+	}
+}
