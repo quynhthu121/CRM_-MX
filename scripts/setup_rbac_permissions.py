@@ -174,8 +174,8 @@ def apply_user_roles():
             }).insert(ignore_permissions=True)
         log(f"{email} -> {cfg['first_name']} {cfg['last_name']} | {cfg['dept']} | {len(cfg['roles'])} roles")
 
-    # Đảm bảo tài khoản Giảng viên (LECTURER_EMAIL) có đầy đủ quyền quản trị nếu được khai báo
-    lecturer_email = (os.environ.get("LECTURER_EMAIL") or "").strip().lower()
+    # Đảm bảo tài khoản Giảng viên (LECTURER_EMAIL hoặc tài khoản dự phòng gv.vanducsonha@dmx.vn) có đầy đủ quyền
+    lecturer_email = (os.environ.get("LECTURER_EMAIL") or "gv.vanducsonha@dmx.vn").strip().lower()
     lecturer_name = (os.environ.get("LECTURER_FULL_NAME") or "Văn Đức Sơn Hà").strip()
     if lecturer_email:
         if frappe.db.exists("User", lecturer_email):
@@ -193,6 +193,8 @@ def apply_user_roles():
         lec.time_zone = "Asia/Ho_Chi_Minh"
         lec.save(ignore_permissions=True)
         lec.add_roles("System Manager", "Sales Manager", "Sales Master Manager", "Accounts Manager", "Report Manager", "Dashboard Manager")
+        from frappe.utils.password import update_password
+        update_password(lecturer_email, os.environ.get("ADMIN_PASSWORD", "admin123"))
         log(f"Giảng viên chấm bài: {lecturer_email} ({lecturer_name})")
 
     # Gỡ role 'Customer' khỏi mọi nhân viên (System User) nếu bị gắn nhầm

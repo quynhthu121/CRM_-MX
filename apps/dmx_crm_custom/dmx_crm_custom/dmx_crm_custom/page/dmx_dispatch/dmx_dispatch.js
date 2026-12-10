@@ -3,6 +3,14 @@
 // Dữ liệu thật qua dmx_crm_custom.api.* ; không có dữ liệu cứng trong giao diện.
 
 frappe.pages["dmx-dispatch"].on_page_load = function (wrapper) {
+	$(wrapper).addClass("dmx-sd-page");
+	if (!document.getElementById("dmx-dispatch-css-live")) {
+		const link = document.createElement("link");
+		link.id = "dmx-dispatch-css-live";
+		link.rel = "stylesheet";
+		link.href = "/assets/dmx_crm_custom/css/dmx_dispatch.css?v=20261210_5";
+		document.head.appendChild(link);
+	}
 	const page = frappe.ui.make_app_page({
 		parent: wrapper,
 		title: "Điều phối đơn dịch vụ",
@@ -32,6 +40,7 @@ dmx_crm_custom.Dispatch = class Dispatch {
 			page_length: 20,
 			start: 0,
 			open: {},
+			selected: null,
 		};
 		this.opts = null;
 		this.bind();
@@ -146,15 +155,31 @@ dmx_crm_custom.Dispatch = class Dispatch {
 
 	crumbs(parts, actions) {
 		const c = parts.map((p, i) => (i === parts.length - 1 ? `<b>${this.esc(p.t)}</b>` : `<a role="button" tabindex="0" data-act="go" data-v="${p.v || ""}" data-n="${p.n || ""}">${this.esc(p.t)}</a>`)).join('<span class="sd-sl">/</span>');
-		return `<div class="sd-head"><div class="sd-crumbs">${c}</div><div class="sd-actions">${actions || ""}</div></div>`;
+		return `<div class="sd-subhead"><div class="sd-crumbs">${c}</div><div class="sd-actions">${actions || ""}</div></div>`;
 	}
-	tabs(active, rightHtml) {
-		return `<div class="sd-head">
-			<div class="sd-tabs">
-				<a role="button" tabindex="0" data-act="go" data-v="overview" class="${active === "overview" ? "on" : ""}">Tổng quan CRM</a>
-				<a role="button" tabindex="0" data-act="go" data-v="" class="${active === "list" ? "on" : ""}">Danh sách điều phối</a>
+	tabs(active, pillsHtml, searchHtml, primaryBtnHtml) {
+		const bolt = `<svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor"><path d="M13 2L4 14h7l-1 8 9-12h-7l1-8z"/></svg>`;
+		return `<div class="sd-topbar">
+			<div class="sd-topbar-row1">
+				<div class="sd-brand">
+					<span class="sd-brand-ico">${bolt}</span>
+					<h1 class="sd-brand-title">Điều phối ĐMX</h1>
+				</div>
+				<div class="sd-kpi-pills">${pillsHtml || ""}</div>
+				<div class="sd-topbar-tools">
+					${searchHtml || ""}
+					${primaryBtnHtml !== undefined ? primaryBtnHtml : `<button class="sd-btn sd-btn-y" data-act="new_order">+ Tạo đơn</button>`}
+				</div>
 			</div>
-			<div class="sd-actions">${rightHtml || ""}</div>
+			<div class="sd-nav-bar">
+				<div class="sd-tabs" role="tablist">
+					<a role="tab" tabindex="0" data-act="go" data-v="overview" class="${active === "overview" ? "on" : ""}">Tổng quan CRM</a>
+					<a role="tab" tabindex="0" data-act="go" data-v="" class="${active === "list" ? "on" : ""}">Danh sách điều phối</a>
+					<a role="tab" tabindex="0" data-act="go" data-v="social" class="${active === "social" ? "on" : ""}">Tương tác MXH</a>
+					<a role="tab" tabindex="0" data-act="go" data-v="automation" class="${active === "automation" ? "on" : ""}">Quy tắc tự động</a>
+					<a role="tab" tabindex="0" data-act="go" data-v="ai_agent" class="${active === "ai_agent" ? "on" : ""}">AI Agent</a>
+				</div>
+			</div>
 		</div>`;
 	}
 
@@ -201,6 +226,7 @@ dmx_crm_custom.Dispatch = class Dispatch {
 			reschedule: () => this.vReschedule(name, idx), assign: () => this.vAssign(name, idx),
 			handover: () => this.vHandover(name, idx), reconcile: () => this.vReconcile(name),
 			aftersales: () => this.vAfterSales(name), survey: () => this.vSurvey(name, idx),
+			social: () => this.vSocial(), automation: () => this.vAutomation(), ai_agent: () => this.vAIAgent(),
 		};
 		const titles = {
 			list: "Điều phối đơn dịch vụ",
@@ -212,6 +238,9 @@ dmx_crm_custom.Dispatch = class Dispatch {
 			reconcile: "Đối soát & Hoàn thành đơn",
 			aftersales: "Chăm sóc sau bán (CSKH)",
 			survey: "Khảo sát hiện trường",
+			social: "Tương tác Mạng xã hội",
+			automation: "Quy tắc Tự động hóa",
+			ai_agent: "Nhân viên ảo AI Agent",
 		};
 		this.page.set_title(titles[view] || "Điều phối đơn dịch vụ");
 		(views[view] || views.list)();
@@ -228,6 +257,7 @@ dmx_crm_custom.Dispatch = class Dispatch {
 				this.vList();
 			},
 			toggle: (el) => { const n = el.data("n"); this.state.open[n] = !this.state.open[n]; this.renderRows(); },
+			select: (el) => { this.state.selected = el.data("n"); this.renderRows(); this.renderDrawer(); },
 			toggle_card: (el) => el.closest(".sd-bcard").toggleClass("open"),
 			copy: (el) => { frappe.utils.copy_to_clipboard(el.data("v")); this.toast("Đã sao chép mã " + el.data("v")); },
 			print: () => { this.autoResizeAreas(); window.print(); },
@@ -252,6 +282,16 @@ dmx_crm_custom.Dispatch = class Dispatch {
 			save_survey: (el) => this.saveSurvey(el),
 			block: (el) => this.reportBlocked(el.data("n"), el.data("i")),
 			pick_batch: (el) => this.go("reschedule", el.data("n"), el.data("i")),
+			social_select: (el) => { this._socSel = el.data("n"); this.renderSocial(); },
+			social_status: (el) => this.updateSocialStatus(el.data("n"), el.data("s"), el),
+			social_new: () => this.newSocialModal(),
+			rule_select: (el) => { this._ruleSel = el.data("n"); this.renderAutomationDetail(); },
+			rule_toggle: (el) => this.toggleRule(el.data("n"), +el.data("en"), el),
+			rule_new: () => this.newRuleModal(),
+			ai_run_copilot: (el) => this.runAICopilot(0, el),
+			ai_apply_copilot: (el) => this.runAICopilot(1, el),
+			ai_run_auditor: (el) => this.runAIAuditor(el),
+			ai_view_log: (el) => this.viewAILog(el.data("n")),
 		};
 	}
 
@@ -265,17 +305,45 @@ dmx_crm_custom.Dispatch = class Dispatch {
 			const pct = Math.min(100, d.revenue_percent);
 			const disp = d.dispatch;
 			const pctStr = String(d.revenue_percent).replace(".", ",");
+			const donutColors = ["#0066B3", "#16A34A", "#F59E0B", "#8B5CF6", "#DC2626", "#64748B"];
+			const leadTotal = Math.max(1, d.leads_total || 0);
+			let acc = 0;
+			const segs = (d.leads_by_status || []).map((x, idx) => {
+				const p = (x.total / leadTotal) * 100;
+				const dash = `${p.toFixed(2)} ${(100 - p).toFixed(2)}`;
+				const offset = (25 - acc).toFixed(2);
+				acc += p;
+				return { ...x, p: Math.round(p), color: donutColors[idx % donutColors.length], dash, offset };
+			});
+			const pills = `<span class="sd-kpi-pill is-blue">Đang mở <b>${disp.open || 0}</b></span>
+				<span class="sd-kpi-pill is-red">Trễ / Vướng <b>${disp.blocked || 0}</b></span>
+				<span class="sd-kpi-pill is-green">Đã xong <b>${disp.done || 0}</b></span>`;
 			this.$root.html(`
-				${this.tabs("overview", `<span class="sd-muted">Số liệu trực tiếp từ hệ thống CRM &amp; Sales Order ${d.year}</span>`)}
-				<div class="sd-kpis">
-					<div class="sd-kpi"><span>Tổng Lead</span><b>${d.leads_total}</b><small>${d.leads_by_status.map((x) => this.esc(x.status) + ": " + x.total).join(" · ") || "—"}</small></div>
-					<div class="sd-kpi"><span>Tổng Deal</span><b>${d.deals_total}</b><small>${d.deals_won} đã hoàn tất</small></div>
-					<div class="sd-kpi"><span>Báo giá / Đơn bán</span><b>${d.quotations} / ${d.sales_orders}</b><small>Báo giá · Đơn bán năm ${d.year}</small></div>
-					<div class="sd-kpi sd-kpi-accent" role="button" tabindex="0" data-act="filter_open" title="Bấm để xem các đơn điều phối đang mở">
-						<span>Đơn điều phối đang mở</span><b>${disp.open}</b><small>${disp.blocked} vướng lịch · ${disp.waiting_reconcile} chờ đối soát →</small>
+				${this.tabs("overview", pills, `<span class="sd-kpi-pill is-blue">Năm ${d.year}</span>`)}
+				<div class="sd-workspace">
+				<div class="sd-kpis sd-kpis-5">
+					<div class="sd-kpi">
+						<div class="sd-kpi-top"><span>Tổng Lead</span><span class="sd-kpi-ico">${this.svg("user", 15)}</span></div>
+						<div class="sd-kpi-bot"><b>${d.leads_total}</b><span class="sd-kpi-tag">${d.leads_by_status.length} trạng thái</span></div>
+					</div>
+					<div class="sd-kpi">
+						<div class="sd-kpi-top"><span>Tổng Deal</span><span class="sd-kpi-ico">${this.svg("box", 15)}</span></div>
+						<div class="sd-kpi-bot"><b>${d.deals_total}</b><span class="sd-kpi-tag">${d.deals_won} hoàn tất</span></div>
+					</div>
+					<div class="sd-kpi">
+						<div class="sd-kpi-top"><span>Báo giá / Đơn bán</span><span class="sd-kpi-ico">${this.svg("check", 15)}</span></div>
+						<div class="sd-kpi-bot"><b>${d.quotations} / ${d.sales_orders}</b><span class="sd-kpi-tag">Năm ${d.year}</span></div>
+					</div>
+					<div class="sd-kpi sd-kpi-accent" role="button" tabindex="0" data-act="filter_open" title="Xem đơn đang mở">
+						<div class="sd-kpi-top"><span>Đơn đang mở</span><span class="sd-kpi-ico">${this.svg("clock", 15)}</span></div>
+						<div class="sd-kpi-bot"><b>${disp.open}</b><span class="sd-kpi-tag">${disp.blocked} vướng →</span></div>
+					</div>
+					<div class="sd-kpi">
+						<div class="sd-kpi-top"><span>Doanh thu ${d.year}</span><span class="sd-kpi-ico">${this.svg("store", 15)}</span></div>
+						<div class="sd-kpi-bot"><b>${this.short(d.revenue)}</b><span class="sd-kpi-tag">${pctStr}%</span></div>
 					</div>
 				</div>
-				<div class="sd-grid2">
+				<div class="sd-grid-6040">
 					<div class="sd-card">
 						<h3>Deal theo giai đoạn</h3>
 						${d.stages.map((s) => `<div class="sd-bar"><div class="sd-bar-l">${this.esc(s.status)}</div>
@@ -283,16 +351,34 @@ dmx_crm_custom.Dispatch = class Dispatch {
 							<div class="sd-bar-v"><b>${s.total}</b><small>${this.short(s.value)}</small></div></div>`).join("")}
 					</div>
 					<div class="sd-card">
-						<h3>Doanh thu thực tế ${d.year} so với chỉ tiêu</h3>
+						<h3>Trạng thái Lead</h3>
+						<div class="sd-donut-wrap">
+							<svg width="132" height="132" viewBox="0 0 42 42" style="flex:none">
+								<circle cx="21" cy="21" r="15.915" fill="transparent" stroke="#F1F5F9" stroke-width="5"></circle>
+								${segs.map((g) => `<circle cx="21" cy="21" r="15.915" fill="transparent" stroke="${g.color}" stroke-width="5" stroke-dasharray="${g.dash}" stroke-dashoffset="${g.offset}"></circle>`).join("")}
+								<text x="21" y="20" text-anchor="middle" font-size="7.5" font-weight="700" fill="#0F172A">${d.leads_total}</text>
+								<text x="21" y="26.5" text-anchor="middle" font-size="3.6" fill="#627188">LEAD</text>
+							</svg>
+							<div class="sd-donut-legend">
+								${segs.map((g) => `<div class="sd-donut-item"><span><span class="sd-donut-dot" style="display:inline-block;background:${g.color};margin-right:6px"></span>${this.esc(g.status)}</span><b>${g.p}% <span class="sd-muted">(${g.total})</span></b></div>`).join("") || '<span class="sd-muted">Chưa có Lead</span>'}
+							</div>
+						</div>
+					</div>
+				</div>
+				<div class="sd-grid2">
+					<div class="sd-card">
+						<h3>Doanh thu ${d.year} so với chỉ tiêu</h3>
 						<div class="sd-rev"><b>${this.money(d.revenue)}</b><span>/ ${this.money(d.target)}</span></div>
 						<div class="sd-progress"><div style="width:${pct}%"></div></div>
-						<div class="sd-muted">Đạt ${pctStr}% chỉ tiêu đội bán hàng TP.HCM · Nguồn: ${this.esc(d.revenue_source)}</div>
-						<h3 style="margin-top:18px">Theo nhân viên phụ trách</h3>
+						<div class="sd-muted">Đạt ${pctStr}% chỉ tiêu · Nguồn: ${this.esc(d.revenue_source)}</div>
+					</div>
+					<div class="sd-card">
+						<h3>Theo nhân viên phụ trách</h3>
 						<table class="sd-mini"><thead><tr><th>Nhân viên</th><th class="r">Deal</th><th class="r">Hoàn tất</th><th class="r">Thất bại</th></tr></thead><tbody>
 						${d.owners.map((o) => `<tr><td><div class="sd-mini-user">${this.avatar(o.name)}<span>${this.esc(o.name)}</span></div></td><td class="r">${o.total}</td><td class="r">${o.won}</td><td class="r">${o.lost}</td></tr>`).join("") || '<tr><td colspan="4" class="sd-muted">Chưa có Deal</td></tr>'}
 						</tbody></table>
 					</div>
-				</div>`);
+				</div></div>`);
 		}).catch((e) => this.fail(e));
 	}
 	stageKey(s) { return { "Tiếp nhận nhu cầu": "1", "Tư vấn sản phẩm": "2", "Gửi báo giá": "3", "Chốt đơn & Giao lắp": "4", "Hoàn tất": "5", "Thất bại": "6" }[s] || "1"; }
@@ -303,28 +389,38 @@ dmx_crm_custom.Dispatch = class Dispatch {
 		this.page.set_secondary_action("Làm mới", () => this.route(), "refresh");
 		this.api("get_filter_options").then((o) => {
 			this.opts = o;
-			const sel = (name, label, list, cur) => `<select data-live="${name}" class="sd-select">
-				<option value="">${label}: Tất cả</option>${list.map((x) => `<option ${cur === x ? "selected" : ""}>${this.esc(x)}</option>`).join("")}</select>`;
+			const st_num = o.stats || {};
 			const st = this.state;
+			const kpis = `<span class="sd-kpi-pill is-blue">Đang mở <b>${st_num.open || 0}</b></span>
+				<span class="sd-kpi-pill is-red">Trễ / Vướng <b>${st_num.blocked || 0}</b></span>
+				<span class="sd-kpi-pill is-green">Đã xong <b>${st_num.done || 0}</b></span>`;
+			const searchBox = `<div class="sd-search-wrap">
+				<span class="sd-search-ico">${this.svg("search", 15)}</span>
+				<input class="sd-input sd-search" data-live="search" placeholder="Tìm mã đơn, tên khách hoặc SĐT…" value="${this.esc(st.search)}">
+			</div>`;
+			const sel = (name, label, list, cur) => `<select data-live="${name}" class="sd-select">
+				<option value="">${label}</option>${list.map((x) => `<option ${cur === x ? "selected" : ""}>${this.esc(x)}</option>`).join("")}</select>`;
 			this.$root.html(`
-				${this.tabs("list", `<span class="sd-muted">Ưu tiên đơn vướng lịch &amp; đang mở lên đầu</span>`)}
+				${this.tabs("list", kpis, searchBox)}
+				<div class="sd-workspace">
 				<div class="sd-filters">
-					<div class="sd-search-wrap">
-						<span class="sd-search-ico">${this.svg("search", 15)}</span>
-						<input class="sd-input sd-search" data-live="search" placeholder="Tìm mã đơn, tên khách hoặc SĐT…" value="${this.esc(st.search)}">
-					</div>
 					${sel("order_status", "Trạng thái đơn", o.order_statuses || [], st.order_status)}
 					${sel("store", "Cửa hàng", o.stores, st.store)}
 					${sel("date_range", "Ngày hẹn", ["Hôm nay", "Quá hạn", "7 ngày tới"], st.date_range)}
 					${sel("service_type", "Hình thức", o.service_types, st.service_type)}
 					${sel("batch_status", "Trạng thái đợt", o.batch_statuses, st.batch_status)}
 					<button class="sd-btn" data-act="clear_filters" title="Xóa toàn bộ bộ lọc">Xóa lọc</button>
+					<span class="sd-count" style="margin-left:auto"></span>
 				</div>
-				<div class="sd-count"></div>
-				<div class="sd-tablewrap"><table class="sd-table"><thead><tr>
-					<th style="width:32px"></th><th>Mã đơn</th><th>Khách hàng</th><th>Cửa hàng</th><th>Tiến độ</th><th>Lịch hẹn gần nhất</th><th>Việc cần xử lý</th><th>Hành động</th>
-				</tr></thead><tbody class="sd-rows"></tbody></table></div>
-				<div class="sd-pager"></div>`);
+				<div class="sd-split">
+					<div class="sd-table-col">
+						<div class="sd-tablewrap"><table class="sd-table"><thead><tr>
+							<th>Mã đơn</th><th>Khách hàng</th><th>Cửa hàng</th><th>Lịch hẹn</th><th>Trạng thái</th><th>Thao tác</th>
+						</tr></thead><tbody class="sd-rows"></tbody></table></div>
+						<div class="sd-pager"></div>
+					</div>
+					<aside class="sd-drawer"><div class="sd-muted">Chọn một đơn để xem chi tiết</div></aside>
+				</div></div>`);
 			let t;
 			this.live = (el) => {
 				this.state[el.data("live")] = el.val();
@@ -342,12 +438,13 @@ dmx_crm_custom.Dispatch = class Dispatch {
 			service_type: st.service_type, batch_status: st.batch_status, page_length: st.page_length, start: st.start,
 		}).then((r) => {
 			this.rows = r.rows; this.total = r.total;
-			if (first && !Object.keys(st.open).length) {
+			if (!st.selected || !r.rows.some((x) => x.name === st.selected)) {
 				const hot = r.rows.find((x) => x.todo_level === "danger") || r.rows.find((x) => x.status !== "Hoàn thành") || r.rows[0];
-				if (hot) st.open[hot.name] = true;
+				st.selected = hot ? hot.name : null;
 			}
-			this.$root.find(".sd-count").html(`<span>Tổng số: <b>${r.total}</b> đơn điều phối</span>`);
+			this.$root.find(".sd-count").html(`<span>Hiển thị <b>${r.rows.length}</b> / <b>${r.total}</b> đơn điều phối</span>`);
 			this.renderRows();
+			this.renderDrawer();
 			const pages = [20, 50, 100].map((n) => `<a role="button" tabindex="0" data-act="page_len" data-v="${n}" class="${st.page_length === n ? "on" : ""}">${n}</a>`).join("");
 			const prev = st.start > 0 ? `<a role="button" tabindex="0" data-act="page_go" data-v="${Math.max(0, st.start - st.page_length)}">‹ Trước</a>` : "";
 			const next = st.start + st.page_length < r.total ? `<a role="button" tabindex="0" data-act="page_go" data-v="${st.start + st.page_length}">Sau ›</a>` : "";
@@ -358,19 +455,51 @@ dmx_crm_custom.Dispatch = class Dispatch {
 	}
 	renderRows() {
 		const html = (this.rows || []).map((o) => {
-			const open = this.state.open[o.name];
-			const sub = open ? `<tr class="sd-subrow"><td colspan="8">${this.batchTable(o)}</td></tr>` : "";
-			return `<tr class="sd-row ${open ? "open" : ""}" role="button" tabindex="0" data-act="toggle" data-n="${o.name}">
-				<td class="sd-chev">${open ? "⌄" : "›"}</td>
-				<td class="sd-code"><a role="button" tabindex="0" data-act="go" data-v="order" data-n="${o.name}">#${this.esc(o.order_code)}</a></td>
+			const sel = this.state.selected === o.name;
+			return `<tr class="sd-row ${sel ? "open" : ""}" role="button" tabindex="0" data-act="select" data-n="${o.name}">
+				<td class="sd-code"><a role="button" tabindex="0" data-act="go" data-v="order" data-n="${o.name}">#${this.esc(o.order_code)}</a><small>${o.done_count}/${o.total_count} đợt</small></td>
 				<td><div class="sd-cust">${this.avatar(o.customer_name)}<div><b>${this.esc(o.customer_name)}</b><small>${this.esc(o.phone)}</small></div></div></td>
 				<td>${this.esc(o.store)}</td>
-				<td class="sd-nowrap"><span class="sd-prog sd-prog-${o.done_count && o.done_count === o.total_count ? "ok" : o.todo_level === "danger" ? "bad" : "mid"}"></span>${o.done_count}/${o.total_count} đợt hoàn tất</td>
-				<td class="sd-nowrap">${o.nearest_at ? this.rel(o.nearest_at) : '<span class="sd-muted">Chưa chốt lịch</span>'}</td>
-				<td>${this.dot(o.todo_level, o.todo_text)}</td>
-				<td><button class="sd-btn" data-act="go" data-v="order" data-n="${o.name}">Chi tiết</button></td></tr>${sub}`;
+				<td class="sd-nowrap">${o.nearest_at ? this.rel(o.nearest_at) : '<span class="sd-muted">Chưa chốt</span>'}</td>
+				<td>${this.badge(o.status)}<div style="margin-top:3px">${this.dot(o.todo_level, o.todo_text)}</div></td>
+				<td><button class="sd-btn" data-act="go" data-v="order" data-n="${o.name}">Chi tiết</button></td></tr>`;
 		}).join("");
-		this.$root.find(".sd-rows").html(html || '<tr><td colspan="8" class="sd-empty">Không có đơn điều phối nào khớp bộ lọc.</td></tr>');
+		this.$root.find(".sd-rows").html(html || '<tr><td colspan="6" class="sd-empty">Không có đơn điều phối nào khớp bộ lọc.</td></tr>');
+	}
+	renderDrawer() {
+		const $d = this.$root.find(".sd-drawer");
+		const o = (this.rows || []).find((x) => x.name === this.state.selected);
+		if (!o) return $d.html('<div class="sd-empty" style="padding:24px">Chưa chọn đơn điều phối.</div>');
+		const stepIdx = { "Chờ điều phối": 0, "Đang xử lý": 1, "Đã chốt lịch": 2, "Chờ đối soát": 3, "Hoàn thành": 4, "Đã đóng": 4 }[o.status] ?? 1;
+		const steps = ["Tiếp nhận", "Chốt lịch", "Phân công", "Nghiệm thu"];
+		$d.html(`
+			<div class="sd-drawer-head">
+				<div><div class="sd-drawer-code">#${this.esc(o.order_code)}</div><div style="margin-top:4px">${this.badge(o.status)}</div></div>
+				<div class="sd-drawer-metric">${o.done_count}/${o.total_count} đợt<small>${this.esc(o.service_type || "Điều phối")}</small></div>
+			</div>
+			<div class="sd-drawer-box">
+				<div><b>${this.esc(o.customer_name)}</b> · <a class="sd-phone" data-act="noop" href="tel:${this.esc(o.phone)}">${this.esc(o.phone)}</a></div>
+				<div class="sd-muted" style="margin-top:4px">${this.esc(o.store)}${o.address ? " · " + this.esc(o.address) : ""}</div>
+				<div class="sd-muted" style="margin-top:4px">${this.dot(o.todo_level, o.todo_text)}</div>
+			</div>
+			<div class="sd-stepper">
+				${steps.map((s, i) => `<div class="sd-step ${i < stepIdx ? "is-done" : i === stepIdx ? "is-cur" : ""}">
+					<div class="sd-step-dot">${i < stepIdx ? "✓" : i + 1}</div><span>${s}</span></div>`).join("")}
+			</div>
+			<h3 style="margin-bottom:8px">Các đợt phục vụ (${o.batches.length})</h3>
+			${o.batches.map((b) => `<div class="sd-drawer-batch ${b.batch_status === "Kỹ thuật hết khung giờ" ? "bad" : ""}">
+				<div class="sd-drawer-batch-top"><b>Đợt ${String(b.idx).padStart(2, "0")} · ${this.esc(b.batch_type)}</b>${this.badge(b.batch_status)}</div>
+				<div class="sd-muted">${this.esc(b.items_desc)}</div>
+				<div class="sd-muted" style="margin-top:3px">Lịch: ${b.confirmed_at ? this.fslot(b.confirmed_at, b.confirmed_end) : this.fslot(b.requested_at) || "Chưa chốt"}</div>
+				<div class="sd-muted">Phụ trách: <b>${this.esc(b.assignee || b.next_owner || b.department || "Chưa gán")}</b></div>
+				<div class="sd-btns">${this.batchActions(o, b)}</div>
+			</div>`).join("")}
+			<div class="sd-drawer-foot">
+				<button class="sd-btn sd-btn-p" data-act="go" data-v="order" data-n="${o.name}">Mở chi tiết</button>
+				${o.status === "Chờ đối soát"
+					? `<button class="sd-btn sd-btn-g" data-act="go" data-v="reconcile" data-n="${o.name}">Đối soát</button>`
+					: `<a class="sd-btn" data-act="noop" href="tel:${this.esc(o.phone)}">Gọi khách</a>`}
+			</div>`);
 	}
 	batchTable(o) {
 		return `<div class="sd-sub"><div class="sd-sub-h">${this.svg("box", 15)}<span>Chi tiết các đợt phục vụ đơn #${this.esc(o.order_code)}</span></div>
@@ -622,9 +751,18 @@ dmx_crm_custom.Dispatch = class Dispatch {
 			const steps = allSteps.filter((_, i) => need.includes(["store", "transport", "tech"][i]));
 			const ok = ["Đã chốt lịch · Chờ phân công", "Đã phân công", "Đang điều phối"].includes(b.batch_status);
 			const sortByStore = (arr) => [...arr].sort((a, x) => ((x.store === o.store ? 1 : 0) - (a.store === o.store ? 1 : 0)));
+			const cStore = (res["Vận hành cửa hàng / Kho"] || []).length;
+			const cTrans = (res["Giao nhận"] || []).length;
+			const cTech = (res["Kỹ thuật giao lắp & dịch vụ"] || []).length;
 			this.$root.html(`
 				${this.crumbs([{ t: "Điều phối đơn dịch vụ", v: "" }, { t: "#" + o.order_code, v: "order", n: o.name }, { t: "Phân công thực hiện" }],
 					`<button class="sd-btn" data-act="go" data-v="order" data-n="${o.name}">← Quay lại Chi tiết đơn</button>`)}
+				<div class="sd-workspace">
+				<div class="sd-res-cards">
+					<div class="sd-res-card"><div><label style="margin:0">Kho xuất</label><div class="sd-muted">Vận hành cửa hàng / Kho</div></div><b>${cStore}</b></div>
+					<div class="sd-res-card"><div><label style="margin:0">Đội Giao nhận</label><div class="sd-muted">Vận chuyển thiết bị</div></div><b>${cTrans}</b></div>
+					<div class="sd-res-card"><div><label style="margin:0">KTV Tận Tâm</label><div class="sd-muted">Kỹ thuật giao lắp &amp; dịch vụ</div></div><b>${cTech}</b></div>
+				</div>
 				<div class="sd-card sd-4c">
 					<div><label>Đơn</label><b>#${this.esc(o.order_code)}</b><div class="sd-muted">Đợt ${String(b.idx).padStart(2, "0")} / ${o.batches.length}</div></div>
 					<div><label>Khách hàng</label><b>${this.esc(o.customer_name)}</b><div class="sd-muted">${this.esc(o.phone)}</div></div>
@@ -644,7 +782,7 @@ dmx_crm_custom.Dispatch = class Dispatch {
 				}).join("")}</tbody></table></div>
 				${Object.keys(res).length ? "" : '<div class="sd-note">Chưa có nguồn lực nào. Chạy lệnh seed hoặc thêm bản ghi "DMX Service Resource".</div>'}
 				<div class="sd-foot"><span class="sd-muted">Thay đổi sẽ được ghi vào đơn và gửi thông báo đến người phụ trách.</span>
-				<span><button class="sd-btn" data-act="reset_assign">Khôi phục đã lưu</button> <button class="sd-btn sd-btn-p" data-act="save_assign" ${ok ? "" : "disabled"}>Lưu phân công</button></span></div>`);
+				<span><button class="sd-btn" data-act="reset_assign">Khôi phục đã lưu</button> <button class="sd-btn sd-btn-p" data-act="save_assign" ${ok ? "" : "disabled"}>Lưu phân công</button></span></div></div>`);
 			this.cur.need = need;
 			this.cur.roles = roles;
 			this.cur.canAssign = ok;
@@ -752,7 +890,7 @@ dmx_crm_custom.Dispatch = class Dispatch {
 				${o.batches.map((b) => `<tr><td><b>Đợt ${String(b.idx).padStart(2, "0")}</b><div class="sd-muted">${this.esc(b.batch_type)}</div></td><td><span class="sd-ico">${this.icon(b.batch_type)}</span>${this.esc(b.items_desc)}</td>
 					<td>${b.handover_at ? "Hoàn tất lúc " + this.fdt(b.handover_at) : "—"}<div class="sd-muted">${this.esc(b.result_note || "")}${b.handover_doc ? " · Biên bản " + this.esc(b.handover_doc) : ""}</div></td><td>${this.esc(b.assignee || b.department || "—")}</td><td>${this.badge(b.batch_status)}</td></tr>`).join("")}</tbody></table></div>
 				<div class="sd-card"><label>Ghi chú đối soát (không bắt buộc)</label><textarea class="sd-input" name="note" rows="3" placeholder="Ghi nhận tình trạng nghiệm thu, chứng từ bàn giao hoặc phụ phí vật tư (nếu có)…" ${can ? "" : "disabled"}>${this.esc(o.reconcile_note || "")}</textarea></div>
-				${can ? `<div class="sd-foot"><span class="sd-muted">Hoàn thành đơn sẽ chuyển hồ sơ sang CSKH &amp; Bảo hành (dự kiến gọi D+3).</span><span><button class="sd-btn" data-act="go" data-v="order" data-n="${o.name}">← Quay lại Chi tiết đơn</button> <button class="sd-btn sd-btn-p" data-act="complete_order">Xác nhận hoàn thành</button></span></div>` : ""}
+				${can ? `<div class="sd-foot"><span class="sd-muted">Hoàn thành đơn sẽ chuyển hồ sơ sang CSKH &amp; Bảo hành (dự kiến gọi D+3).</span><span><button class="sd-btn" data-act="go" data-v="order" data-n="${o.name}">← Quay lại Chi tiết đơn</button> <button class="sd-btn sd-btn-g" data-act="complete_order">Xác nhận hoàn thành</button></span></div>` : ""}
 				${!can && !done ? `<div class="sd-note">Đơn chưa đủ điều kiện đối soát: còn ${o.total_count - o.done_count} đợt chưa hoàn tất.</div>` : ""}`);
 		}).catch((e) => this.fail(e));
 	}
@@ -894,5 +1032,354 @@ dmx_crm_custom.Dispatch = class Dispatch {
 		data.customer_signed = this.$root.find("[name=customer_signed]").is(":checked") ? 1 : 0;
 		data.materials = this.$root.find(".sd-mat tbody tr").map((_, tr) => { const r = {}; $(tr).find("[data-m]").each((__, el2) => (r[$(el2).data("m")] = $(el2).val())); return r; }).get();
 		this.callWrite(el, "save_survey", { name: c.name, batch_idx: c.idx, data: JSON.stringify(data) }).then((r) => { this.toast("Đã lưu kết quả khảo sát thành công! " + r.report_no); this.vSurvey(c.name, c.idx); });
+	}
+
+	/* ================================================================ 10. TƯƠNG TÁC MẠNG XÃ HỘI (FIGMA #1:653) */
+	vSocial() {
+		this.loading();
+		this._socFilter = this._socFilter || { channel: "", status: "", urgency: "" };
+		frappe.call({
+			method: "frappe.client.get_list",
+			args: {
+				doctype: "DMX Social Interaction",
+				fields: ["name", "channel", "interaction_time", "status", "urgency", "crm_lead", "crm_deal", "customer", "assigned_to", "message_content", "resolution_note"],
+				order_by: "interaction_time desc",
+				limit_page_length: 100,
+			},
+		}).then((r) => {
+			this._socRows = r.message || [];
+			if (!this._socSel || !this._socRows.some((x) => x.name === this._socSel)) {
+				this._socSel = (this._socRows.find((x) => x.urgency === "Khẩn cấp") || this._socRows[0] || {}).name || null;
+			}
+			const urg = this._socRows.filter((x) => x.urgency === "Khẩn cấp" && x.status !== "Đã giải quyết").length;
+			const open = this._socRows.filter((x) => x.status !== "Đã giải quyết").length;
+			const done = this._socRows.filter((x) => x.status === "Đã giải quyết").length;
+			const pills = `<span class="sd-kpi-pill is-red">Khẩn cấp <b>${urg}</b></span>
+				<span class="sd-kpi-pill is-blue">Đang mở <b>${open}</b></span>
+				<span class="sd-kpi-pill is-green">Đã giải quyết <b>${done}</b></span>`;
+			const f = this._socFilter;
+			const sel = (name, label, list, cur) => `<select data-live="${name}" class="sd-select">
+				<option value="">${label}</option>${list.map((x) => `<option ${cur === x ? "selected" : ""}>${this.esc(x)}</option>`).join("")}</select>`;
+			this.$root.html(`
+				${this.tabs("social", pills, "", `<button class="sd-btn sd-btn-y" data-act="social_new">+ Ghi nhận</button>`)}
+				<div class="sd-workspace">
+					<div class="sd-filters">
+						${sel("soc_channel", "Kênh tương tác", ["Zalo OA", "Facebook Fanpage", "TikTok", "Instagram"], f.channel)}
+						${sel("soc_status", "Trạng thái", ["Mới", "Đang xử lý", "Đã giải quyết"], f.status)}
+						${sel("soc_urgency", "Mức độ", ["Bình thường", "Khẩn cấp"], f.urgency)}
+						<span class="sd-count sd-soc-count" style="margin-left:auto"></span>
+					</div>
+					<div class="sd-split-3862">
+						<div class="sd-msg-list"></div>
+						<aside class="sd-drawer sd-soc-detail"></aside>
+					</div>
+				</div>`);
+			this.live = (el) => {
+				const k = el.data("live");
+				if (k === "soc_channel") this._socFilter.channel = el.val();
+				if (k === "soc_status") this._socFilter.status = el.val();
+				if (k === "soc_urgency") this._socFilter.urgency = el.val();
+				this.renderSocial();
+			};
+			this.renderSocial();
+		}).catch((e) => this.fail(e));
+	}
+	renderSocial() {
+		const f = this._socFilter || {};
+		const list = (this._socRows || []).filter((x) =>
+			(!f.channel || x.channel === f.channel) &&
+			(!f.status || x.status === f.status) &&
+			(!f.urgency || x.urgency === f.urgency)
+		);
+		this.$root.find(".sd-soc-count").html(`<span>Hiển thị <b>${list.length}</b> / <b>${(this._socRows || []).length}</b> tương tác</span>`);
+		if (!list.some((x) => x.name === this._socSel)) this._socSel = (list[0] || {}).name || null;
+		this.$root.find(".sd-msg-list").html(list.map((x) => {
+			const act = x.name === this._socSel;
+			const urg = x.urgency === "Khẩn cấp";
+			return `<div class="sd-msg-item ${act ? "is-active" : ""} ${urg ? "is-urgent" : ""}" role="button" tabindex="0" data-act="social_select" data-n="${this.esc(x.name)}">
+				<div class="sd-between"><b>${this.esc(x.customer || x.crm_deal || x.crm_lead || x.name)}</b><span class="sd-badge ${urg ? "sd-red" : "sd-blue"}"><i></i>${this.esc(x.channel)}</span></div>
+				<p class="sd-muted" style="margin:6px 0;color:var(--sd-text)">${this.esc((x.message_content || "").slice(0, 120))}</p>
+				<div class="sd-between"><span class="sd-badge ${x.status === "Đã giải quyết" ? "sd-green" : x.status === "Đang xử lý" ? "sd-amber" : "sd-blue"}"><i></i>${this.esc(x.status)}</span><span class="sd-muted">${this.fdt(x.interaction_time)}</span></div>
+			</div>`;
+		}).join("") || '<div class="sd-card sd-empty">Không có tương tác nào khớp bộ lọc.</div>');
+		const cur = list.find((x) => x.name === this._socSel);
+		const $d = this.$root.find(".sd-soc-detail");
+		if (!cur) return $d.html('<div class="sd-empty" style="padding:24px">Chọn một tương tác bên trái để xử lý.</div>');
+		$d.html(`
+			<div class="sd-drawer-head">
+				<div><div class="sd-drawer-code">${this.esc(cur.name)}</div>
+					<div style="margin-top:6px;display:flex;gap:6px;flex-wrap:wrap">
+						<span class="sd-badge sd-blue"><i></i>${this.esc(cur.channel)}</span>
+						<span class="sd-badge ${cur.urgency === "Khẩn cấp" ? "sd-red" : "sd-gray"}"><i></i>${this.esc(cur.urgency)}</span>
+						<span class="sd-badge ${cur.status === "Đã giải quyết" ? "sd-green" : cur.status === "Đang xử lý" ? "sd-amber" : "sd-blue"}"><i></i>${this.esc(cur.status)}</span>
+					</div>
+				</div>
+				<div class="sd-muted">${this.fdt(cur.interaction_time)}</div>
+			</div>
+			<div class="sd-drawer-box">
+				<div><b>Khách hàng:</b> ${this.esc(cur.customer || "—")}</div>
+				<div class="sd-muted" style="margin-top:4px">
+					${cur.crm_deal ? `Deal: <a href="/app/crm-deal/${encodeURIComponent(cur.crm_deal)}" data-act="noop" style="color:var(--dmx-blue);font-weight:600">${this.esc(cur.crm_deal)}</a>` : ""}
+					${cur.crm_lead ? ` · Lead: <a href="/app/crm-lead/${encodeURIComponent(cur.crm_lead)}" data-act="noop" style="color:var(--dmx-blue);font-weight:600">${this.esc(cur.crm_lead)}</a>` : ""}
+					${cur.assigned_to ? ` · Phụ trách: <b>${this.esc(cur.assigned_to)}</b>` : ""}
+				</div>
+			</div>
+			<label>Nội dung khách hàng</label>
+			<div class="sd-card" style="background:var(--sd-surface);margin-bottom:12px">${this.esc(cur.message_content || "—")}</div>
+			<label>Ghi chú xử lý</label>
+			<textarea class="sd-input" name="soc_note" rows="3" placeholder="Nhập ghi chú xử lý thực tế...">${this.esc(cur.resolution_note || "")}</textarea>
+			<div class="sd-btns">
+				<a class="sd-btn" data-act="noop" href="/app/dmx-social-interaction/${encodeURIComponent(cur.name)}">Mở Form</a>
+				${cur.status !== "Đang xử lý" ? `<button class="sd-btn sd-btn-p" data-act="social_status" data-n="${this.esc(cur.name)}" data-s="Đang xử lý">Đang xử lý</button>` : ""}
+				${cur.status !== "Đã giải quyết" ? `<button class="sd-btn sd-btn-g" data-act="social_status" data-n="${this.esc(cur.name)}" data-s="Đã giải quyết">Đã giải quyết</button>` : ""}
+			</div>`);
+	}
+	updateSocialStatus(name, status, el) {
+		const note = this.$root.find("[name=soc_note]").val() || "";
+		el.prop("disabled", true);
+		frappe.call({
+			method: "frappe.client.set_value",
+			args: { doctype: "DMX Social Interaction", name, fieldname: { status, resolution_note: note } },
+		}).then(() => { this.toast(`Đã cập nhật trạng thái: ${status}`); this.vSocial(); })
+			.finally(() => el.prop("disabled", false));
+	}
+	newSocialModal() {
+		const d = new frappe.ui.Dialog({
+			title: "Ghi nhận tương tác MXH",
+			fields: [
+				{ fieldname: "channel", label: "Kênh tương tác", fieldtype: "Select", options: "Zalo OA\nFacebook Fanpage\nTikTok\nInstagram", reqd: 1, default: "Zalo OA" },
+				{ fieldname: "urgency", label: "Mức độ", fieldtype: "Select", options: "Bình thường\nKhẩn cấp", reqd: 1, default: "Bình thường" },
+				{ fieldname: "status", label: "Trạng thái", fieldtype: "Select", options: "Mới\nĐang xử lý\nĐã giải quyết", reqd: 1, default: "Mới" },
+				{ fieldname: "customer", label: "Khách hàng", fieldtype: "Link", options: "Customer" },
+				{ fieldname: "message_content", label: "Nội dung tin nhắn", fieldtype: "Text", reqd: 1 },
+			],
+			primary_action_label: "Lưu tương tác",
+			primary_action: (v) => {
+				frappe.call({ method: "frappe.client.insert", args: { doc: { doctype: "DMX Social Interaction", ...v } } })
+					.then(() => { d.hide(); this.toast("Đã lưu tương tác mới"); this.vSocial(); });
+			},
+		});
+		d.show();
+	}
+
+	/* ================================================================ 11. QUY TẮC TỰ ĐỘNG HÓA (FIGMA #1:2111 & #1:2312) */
+	vAutomation() {
+		this.loading();
+		frappe.call({
+			method: "frappe.client.get_list",
+			args: {
+				doctype: "DMX Automation Rule",
+				fields: ["name", "rule_name", "target_doctype", "trigger_type", "enabled", "filter_field", "filter_operator", "filter_value", "trigger_count", "last_triggered_at"],
+				order_by: "enabled desc, modified desc",
+				limit_page_length: 100,
+			},
+		}).then((r) => {
+			this._ruleRows = r.message || [];
+			if (!this._ruleSel || !this._ruleRows.some((x) => x.name === this._ruleSel)) {
+				this._ruleSel = (this._ruleRows[0] || {}).name || null;
+			}
+			const on = this._ruleRows.filter((x) => x.enabled).length;
+			const off = this._ruleRows.length - on;
+			const pills = `<span class="sd-kpi-pill is-green">Đang bật <b>${on}</b></span>
+				<span class="sd-kpi-pill is-blue">Tổng quy tắc <b>${this._ruleRows.length}</b></span>
+				<span class="sd-kpi-pill">Đang tắt <b>${off}</b></span>`;
+			this.$root.html(`
+				${this.tabs("automation", pills, "", `<button class="sd-btn sd-btn-y" data-act="rule_new">+ Tạo quy tắc</button>`)}
+				<div class="sd-workspace">
+					<div class="sd-split-4555">
+						<div class="sd-rule-list"></div>
+						<aside class="sd-drawer sd-rule-detail"></aside>
+					</div>
+				</div>`);
+			this.renderAutomationList();
+			this.renderAutomationDetail();
+		}).catch((e) => this.fail(e));
+	}
+	renderAutomationList() {
+		this.$root.find(".sd-rule-list").html((this._ruleRows || []).map((x) => `
+			<div class="sd-rule-card ${x.name === this._ruleSel ? "is-active" : ""}" role="button" tabindex="0" data-act="rule_select" data-n="${this.esc(x.name)}">
+				<div class="sd-between"><b>${this.esc(x.rule_name || x.name)}</b><span class="sd-badge ${x.enabled ? "sd-green" : "sd-gray"}"><i></i>${x.enabled ? "Đang bật" : "Đang tắt"}</span></div>
+				<div class="sd-muted" style="margin-top:6px">${this.esc(x.target_doctype)} · <b>${this.esc(x.trigger_type)}</b></div>
+				<div class="sd-between" style="margin-top:6px"><span class="sd-muted">${x.filter_field ? `${this.esc(x.filter_field)} ${this.esc(x.filter_operator || "")} ${this.esc(x.filter_value || "")}` : "Không có bộ lọc"}</span><span class="sd-muted">Đã chạy: <b>${x.trigger_count || 0}</b></span></div>
+			</div>`).join("") || '<div class="sd-card sd-empty">Chưa có quy tắc tự động hóa nào.</div>');
+	}
+	renderAutomationDetail() {
+		this.renderAutomationList();
+		const $d = this.$root.find(".sd-rule-detail");
+		if (!this._ruleSel) return $d.html('<div class="sd-empty" style="padding:24px">Chọn một quy tắc bên trái để xem chi tiết.</div>');
+		$d.html('<div class="sd-loading" style="padding:24px">Đang tải quy tắc…</div>');
+		frappe.call({ method: "frappe.client.get", args: { doctype: "DMX Automation Rule", name: this._ruleSel } }).then((r) => {
+			const doc = r.message;
+			const acts = doc.actions || [];
+			$d.html(`
+				<div class="sd-drawer-head">
+					<div><div class="sd-drawer-code">${this.esc(doc.rule_name || doc.name)}</div>
+						<div style="margin-top:4px"><span class="sd-badge ${doc.enabled ? "sd-green" : "sd-gray"}"><i></i>${doc.enabled ? "Đang bật" : "Đang tắt"}</span></div>
+					</div>
+					<div class="sd-actions">
+						<button class="sd-btn ${doc.enabled ? "" : "sd-btn-g"}" data-act="rule_toggle" data-n="${this.esc(doc.name)}" data-en="${doc.enabled ? 0 : 1}">${doc.enabled ? "Tắt quy tắc" : "Bật quy tắc"}</button>
+						<a class="sd-btn sd-btn-p" data-act="noop" href="/app/dmx-automation-rule/${encodeURIComponent(doc.name)}">Chỉnh sửa</a>
+					</div>
+				</div>
+				<div class="sd-form" style="margin-bottom:14px">
+					<div><label>Đối tượng áp dụng</label><b>${this.esc(doc.target_doctype)}</b></div>
+					<div><label>Điều kiện kích hoạt</label><b>${this.esc(doc.trigger_type)}</b></div>
+					<div><label>Điều kiện lọc</label><b>${doc.filter_field ? `${this.esc(doc.filter_field)} ${this.esc(doc.filter_operator || "")} ${this.esc(doc.filter_value || "")}` : "Áp dụng tất cả"}</b></div>
+					<div><label>Số lần kích hoạt</label><b>${doc.trigger_count || 0}</b> <span class="sd-muted">${doc.last_triggered_at ? "· " + this.fdt(doc.last_triggered_at) : ""}</span></div>
+				</div>
+				<h3 style="margin-bottom:8px">Hành động thực thi (${acts.length})</h3>
+				<div class="sd-tablewrap"><table class="sd-table"><thead><tr><th>Loại hành động</th><th>Loại hoạt động</th><th>Trường / Nội dung</th></tr></thead><tbody>
+					${acts.map((a) => `<tr><td><b>${this.esc(a.action_type)}</b></td><td>${this.esc(a.activity_type || "—")}</td><td class="sd-muted">${this.esc(a.target_field || a.message_template || a.webhook_url || "—")}</td></tr>`).join("") || '<tr><td colspan="3" class="sd-empty" style="padding:16px">Chưa cấu hình hành động.</td></tr>'}
+				</tbody></table></div>`);
+		}).catch((e) => $d.html(`<div class="sd-empty">Không tải được quy tắc: ${this.esc((e && e.message) || "")}</div>`));
+	}
+	toggleRule(name, enabled, el) {
+		el.prop("disabled", true);
+		frappe.call({ method: "frappe.client.set_value", args: { doctype: "DMX Automation Rule", name, fieldname: "enabled", value: enabled } })
+			.then(() => { this.toast(enabled ? "Đã bật quy tắc" : "Đã tắt quy tắc"); this.vAutomation(); })
+			.finally(() => el.prop("disabled", false));
+	}
+	newRuleModal() {
+		const d = new frappe.ui.Dialog({
+			title: "Tạo quy tắc mới",
+			fields: [
+				{ fieldname: "rule_name", label: "Tên quy tắc", fieldtype: "Data", reqd: 1 },
+				{ fieldname: "target_doctype", label: "Đối tượng áp dụng", fieldtype: "Select", options: "CRM Lead\nCRM Deal", reqd: 1, default: "CRM Deal" },
+				{ fieldname: "trigger_type", label: "Điều kiện kích hoạt", fieldtype: "Select", options: "On create\nOn create and edit\nStage is set to\nAfter creation\nAfter last update\nBased on date field\nOn webhook", reqd: 1, default: "On create" },
+				{ fieldname: "filter_field", label: "Trường lọc", fieldtype: "Data" },
+				{ fieldname: "filter_operator", label: "Toán tử lọc", fieldtype: "Select", options: "contains\nequals\nnot equals\n>=\n<=\nin\nis set", default: "contains" },
+				{ fieldname: "filter_value", label: "Giá trị lọc", fieldtype: "Data" },
+				{ fieldname: "action_type", label: "Loại hành động đầu tiên", fieldtype: "Select", options: "Update Record\nCreate Activity\nSend Message\nAdd Followers\nCreate Record\nSend Webhook Notification", reqd: 1, default: "Create Activity" },
+				{ fieldname: "activity_type", label: "Loại hoạt động", fieldtype: "Select", options: "Call\nTo-Do\nMeeting", default: "Call", depends_on: "eval:doc.action_type=='Create Activity'" },
+			],
+			primary_action_label: "Tạo quy tắc",
+			primary_action: (v) => {
+				const doc = {
+					doctype: "DMX Automation Rule",
+					rule_name: v.rule_name,
+					target_doctype: v.target_doctype,
+					trigger_type: v.trigger_type,
+					filter_field: v.filter_field,
+					filter_operator: v.filter_operator,
+					filter_value: v.filter_value,
+					enabled: 1,
+					actions: [{ action_type: v.action_type, activity_type: v.activity_type }],
+				};
+				frappe.call({ method: "frappe.client.insert", args: { doc } })
+					.then((r) => { d.hide(); this.toast("Đã tạo quy tắc mới"); this._ruleSel = r.message && r.message.name; this.vAutomation(); });
+			},
+		});
+		d.show();
+	}
+
+	/* ================================================================ 12. NHÂN VIÊN ẢO AI AGENT (FIGMA #1:379) */
+	vAIAgent() {
+		this.loading();
+		Promise.all([
+			frappe.call({
+				method: "frappe.client.get_list",
+				args: {
+					doctype: "DMX AI Agent Log",
+					fields: ["name", "agent_role", "skill_executed", "reference_doctype", "reference_docname", "ai_score", "llm_provider", "executed_by", "analysis_summary", "suggested_script", "creation"],
+					order_by: "creation desc",
+					limit_page_length: 50,
+				},
+			}),
+			frappe.call({ method: "frappe.client.get_list", args: { doctype: "CRM Deal", fields: ["name", "organization", "status"], order_by: "modified desc", limit_page_length: 25 } }),
+			frappe.call({ method: "frappe.client.get_list", args: { doctype: "CRM Lead", fields: ["name", "first_name", "last_name", "status"], order_by: "modified desc", limit_page_length: 25 } }),
+		]).then(([logRes, dealRes, leadRes]) => {
+			this._aiLogs = logRes.message || [];
+			const deals = dealRes.message || [];
+			const leads = leadRes.message || [];
+			const lastAudit = this._aiLogs.find((x) => (x.agent_role || "").includes("Auditor"));
+			const pills = `<span class="sd-kpi-pill is-blue">Nhật ký AI <b>${this._aiLogs.length}</b></span>`;
+			this.$root.html(`
+				${this.tabs("ai_agent", pills, "", `<button class="sd-btn sd-btn-p" data-act="ai_run_auditor">Chạy AI Kiểm toán Pipeline &amp; SLA</button>`)}
+				<div class="sd-workspace">
+					<div class="sd-ai-grid">
+						<div class="sd-card">
+							<div class="sd-between" style="padding-bottom:10px;border-bottom:1px solid var(--sd-border);margin-bottom:12px">
+								<div><h3 style="margin:0">DMX Sales Copilot</h3><span class="sd-muted">Tư vấn &amp; Chấm điểm</span></div>
+								<span class="sd-badge sd-blue"><i></i>CRM Lead / Deal</span>
+							</div>
+							<div class="sd-form" style="margin-bottom:10px">
+								<div><label>Đối tượng</label>
+									<select class="sd-select" name="ai_ref_target">
+										${deals.map((d) => `<option value="CRM Deal::${this.esc(d.name)}">Deal: ${this.esc(d.name)}${d.organization ? " — " + this.esc(d.organization) : ""}</option>`).join("")}
+										${leads.map((l) => `<option value="CRM Lead::${this.esc(l.name)}">Lead: ${this.esc(l.name)}${l.first_name ? " — " + this.esc(l.first_name) : ""}</option>`).join("")}
+									</select>
+								</div>
+							</div>
+							<div class="sd-btns" style="justify-content:flex-start;margin-top:4px">
+								<button class="sd-btn sd-btn-p" data-act="ai_run_copilot">Trợ lý AI Tư vấn &amp; Chấm điểm</button>
+								<button class="sd-btn sd-btn-g" data-act="ai_apply_copilot">Lưu Kịch bản &amp; Tạo Lịch gọi</button>
+							</div>
+							<div class="sd-ai-box sd-copilot-out"><span class="sd-muted">Chọn một Lead/Deal và bấm chạy để xem kết quả phân tích &amp; kịch bản từ AI.</span></div>
+						</div>
+						<div class="sd-card">
+							<div class="sd-between" style="padding-bottom:10px;border-bottom:1px solid var(--sd-border);margin-bottom:12px">
+								<div><h3 style="margin:0">DMX Pipeline Auditor</h3><span class="sd-muted">Kiểm toán Pipeline &amp; SLA</span></div>
+								<button class="sd-btn sd-btn-p" data-act="ai_run_auditor">Chạy Kiểm toán</button>
+							</div>
+							<div class="sd-ai-box sd-auditor-out">
+								${lastAudit ? `<div><b>Lần kiểm toán gần nhất:</b> ${this.fdt(lastAudit.creation)}</div><div style="margin-top:8px">${lastAudit.analysis_summary || "—"}</div>` : '<span class="sd-muted">Chưa có bản kiểm toán nào. Bấm "Chạy Kiểm toán" để thực thi.</span>'}
+							</div>
+						</div>
+					</div>
+					<div class="sd-sec"><h2>Nhật ký AI</h2><span class="sd-pill">${this._aiLogs.length} bản ghi</span></div>
+					<div class="sd-tablewrap"><table class="sd-table"><thead><tr><th>Thời gian</th><th>Vai trò AI</th><th>Đối tượng</th><th>Điểm</th><th>Nguồn LLM</th><th>Thao tác</th></tr></thead><tbody>
+						${this._aiLogs.map((l) => `<tr>
+							<td class="sd-nowrap">${this.fdt(l.creation)}</td>
+							<td><b>${this.esc(l.agent_role)}</b><div class="sd-muted">${this.esc(l.skill_executed || "")}</div></td>
+							<td>${l.reference_doctype ? `${this.esc(l.reference_doctype)}: <b>${this.esc(l.reference_docname || "")}</b>` : "Toàn hệ thống"}</td>
+							<td>${l.ai_score ? `<span class="sd-ai-score">${l.ai_score}/100</span>` : "—"}</td>
+							<td class="sd-muted">${this.esc(l.llm_provider || "—")}</td>
+							<td><button class="sd-btn" data-act="ai_view_log" data-n="${this.esc(l.name)}">Xem</button></td>
+						</tr>`).join("") || '<tr><td colspan="6" class="sd-empty">Chưa có nhật ký AI.</td></tr>'}
+					</tbody></table></div>
+				</div>`);
+		}).catch((e) => this.fail(e));
+	}
+	runAICopilot(apply, el) {
+		const raw = this.$root.find("[name=ai_ref_target]").val() || "";
+		const [doctype, docname] = raw.split("::");
+		if (!doctype || !docname) return frappe.msgprint("Chưa có CRM Lead/Deal nào để phân tích.");
+		el.prop("disabled", true);
+		this.$root.find(".sd-copilot-out").html('<div class="sd-muted">Đang chạy DMX Sales Copilot…</div>');
+		frappe.call({
+			method: "dmx_crm_custom.api_ai_agent.run_sales_copilot",
+			args: { doctype, docname, apply_actions: apply },
+		}).then((r) => {
+			const res = r.message || {};
+			this.$root.find(".sd-copilot-out").html(`
+				<div class="sd-between" style="margin-bottom:8px"><b>${this.esc(doctype)}: ${this.esc(docname)}</b><span class="sd-ai-score">Điểm: ${res.score ?? "—"}/100</span></div>
+				<div>${res.analysis_html || this.esc(res.summary || "")}</div>
+				${res.script ? `<label style="margin-top:10px">Kịch bản đề xuất</label><div style="white-space:pre-wrap">${this.esc(res.script)}</div>` : ""}`);
+			if (apply) { this.toast("Đã lưu kịch bản & tạo lịch gọi"); this.vAIAgent(); }
+		}).catch((e) => {
+			this.$root.find(".sd-copilot-out").html(`<span class="sd-red">Lỗi: ${this.esc((e && e.message) || "Không gọi được AI")}</span>`);
+		}).finally(() => el.prop("disabled", false));
+	}
+	runAIAuditor(el) {
+		el.prop("disabled", true);
+		this.$root.find(".sd-auditor-out").html('<div class="sd-muted">Đang kiểm toán toàn bộ Pipeline &amp; SLA…</div>');
+		frappe.call({ method: "dmx_crm_custom.api_ai_agent.run_pipeline_auditor" })
+			.then(() => { this.toast("Đã hoàn tất kiểm toán Pipeline & SLA"); this.vAIAgent(); })
+			.catch((e) => this.$root.find(".sd-auditor-out").html(`<span class="sd-red">Lỗi: ${this.esc((e && e.message) || "")}</span>`))
+			.finally(() => el.prop("disabled", false));
+	}
+	viewAILog(name) {
+		const log = (this._aiLogs || []).find((x) => x.name === name);
+		if (!log) return;
+		const d = new frappe.ui.Dialog({
+			title: `${log.agent_role} (${log.name})`,
+			size: "large",
+			fields: [{ fieldtype: "HTML", fieldname: "body" }],
+		});
+		d.fields_dict.body.$wrapper.html(`
+			<div style="margin-bottom:10px"><b>Đối tượng:</b> ${this.esc(log.reference_doctype || "Toàn hệ thống")} ${this.esc(log.reference_docname || "")} · <b>Thời gian:</b> ${this.fdt(log.creation)}</div>
+			<div style="padding:12px;border:1px solid #E2E8F0;border-radius:8px;background:#F8FAFC">${log.analysis_summary || "—"}</div>
+			${log.suggested_script ? `<h4 style="margin-top:12px">Kịch bản</h4><pre style="white-space:pre-wrap;background:#fff;padding:12px;border:1px solid #E2E8F0;border-radius:8px">${this.esc(log.suggested_script)}</pre>` : ""}`);
+		d.show();
 	}
 };
