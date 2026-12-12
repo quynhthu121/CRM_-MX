@@ -7,7 +7,18 @@ import os
 import urllib.request
 
 import frappe
-from frappe.utils import add_days, add_to_date, cint, escape_html, flt, get_datetime, now_datetime, nowdate
+from frappe.utils import add_days, add_to_date, cint, escape_html, flt, get_datetime, now_datetime, nowdate, strip_html
+
+TELEGRAM_PREFIX = "Đã gửi chúc mừng Telegram"
+
+
+def _telegram_already_sent(deal_name):
+	contents = frappe.get_all(
+		"Comment",
+		filters={"reference_doctype": "CRM Deal", "reference_name": deal_name, "content": ["like", f"%{TELEGRAM_PREFIX}%"]},
+		pluck="content",
+	)
+	return any(strip_html(c or "").strip().startswith(TELEGRAM_PREFIX) for c in contents)
 
 
 def _get_doc_field_value(doc, fieldname):
@@ -164,20 +175,28 @@ def _execute_action(doc, rule, act):
 		url = (act.get("webhook_url") or "").strip() or os.environ.get("N8N_WON_WEBHOOK_URL") or frappe.conf.get("n8n_won_webhook_url")
 		if not url or not url.startswith(("http://", "https://")):
 			return
+		if doc.doctype == "CRM Deal" and _telegram_already_sent(doc.name):
+			return
 		owner_email = doc.get("deal_owner") or doc.get("lead_owner") or doc.get("owner") or frappe.session.user
 		sp_name = frappe.db.get_value("User", owner_email, "full_name") or owner_email
-		payload = {
-			"id": doc.name,
-			"name": doc.name,
-			"doctype": doc.doctype,
-			"organization": doc.get("organization") or doc.get("organization_name") or "",
-			"partner_name": doc.get("organization") or doc.get("lead_name") or doc.get("first_name") or "",
-			"expected_revenue": flt(doc.get("deal_value") or doc.get("expected_deal_value") or doc.get("annual_revenue") or 0),
-			"create_uid": owner_email,
-			"salesperson_name": sp_name,
-			"status": doc.get("status") or "",
-			"rule_name": rule.rule_name,
-		}
+		revenue = flt(doc.get("deal_value") or doc.get("expected_deal_value") or doc.get("annual_revenue") or 0)
+		if doc.doctype == "CRM Deal":
+			payload = {
+				"deal_name": doc.name,
+				"customer_name": doc.get("organization") or doc.get("lead_name") or doc.get("first_name") or doc.get("erpnext_customer") or doc.name,
+				"salesperson_name": sp_name,
+				"revenue": revenue,
+			}
+		else:
+			payload = {
+				"name": doc.name,
+				"doctype": doc.doctype,
+				"customer_name": doc.get("organization") or doc.get("lead_name") or doc.get("first_name") or doc.name,
+				"salesperson_name": sp_name,
+				"revenue": revenue,
+				"status": doc.get("status") or "",
+				"rule_name": rule.rule_name,
+			}
 		try:
 			req = urllib.request.Request(
 				url,
@@ -201,7 +220,10 @@ def _run_rule(rule, doc):
 		frappe.db.set_value(
 			"DMX Automation Rule",
 			rule.name,
-			{"last_triggered_at": now_datetime(), "trigger_count": cint(rule.trigger_count) + 1},
+			{
+				"last_triggered_at": now_datetime(),
+				"trigger_count": cint(frappe.db.get_value("DMX Automation Rule", rule.name, "trigger_count")) + 1,
+			},
 			update_modified=False,
 		)
 	finally:
@@ -272,30 +294,41 @@ def run_timed_automation_rules():
 			continue
 
 		open_statuses = ["not in", ["Hoàn tất", "Thất bại", "Qualified", "Không tiềm năng"]]
-		docs = frappe.get_all(dt, filters={"status": open_statuses}, pluck="name", limit=50)
-		for dname in docs:
-			doc = frappe.get_doc(dt, dname)
-			ref_val = doc.get(date_col)
-			if not ref_val:
-				continue
-			due_at = add_to_date(get_datetime(ref_val), hours=cint(rule.delay_hours))
-			if now < due_at:
-				continue
-			marker = f"[AUTO-TIMED:{rule.name}]"
-			already = frappe.db.exists(
-				"Comment",
-				{"reference_doctype": dt, "reference_name": dname, "content": ["like", f"%{marker}%"]},
-			)
-			if already or not _match_domain(doc, rule):
-				continue
-			_run_rule(rule, doc)
-			frappe.get_doc({
-				"doctype": "Comment",
-				"comment_type": "Info",
-				"reference_doctype": dt,
-				"reference_name": dname,
-				"content": f"{marker} Đã chạy quy tắc theo thời gian.",
-			}).insert(ignore_permissions=True)
+		# Lấy trọn danh sách ID trước khi chạy action (action làm đổi modified/status, phân trang theo offset sẽ sót)
+		names = frappe.get_all(
+			dt, filters={"status": open_statuses}, pluck="name", order_by="creation asc, name asc", limit_page_length=0
+		)
+		for dname in names:
+			try:
+				_run_timed_rule_on(rule, dt, dname, date_col, now)
+				frappe.db.commit()  # mỗi bản ghi một transaction, đồng thời nhả khóa
+			except Exception:
+				frappe.db.rollback()
+				frappe.log_error(title=f"DMX Timed Automation ({rname}) {dname}"[:140], message=frappe.get_traceback())
+
+
+def _run_timed_rule_on(rule, dt, dname, date_col, now):
+	# Khóa bản ghi trước khi kiểm tra marker để 2 job chạy chồng nhau không cùng thực thi
+	if not frappe.db.get_value(dt, dname, "name", for_update=True):
+		return
+	marker = f"[AUTO-TIMED:{rule.name}]"
+	if frappe.db.exists("Comment", {"reference_doctype": dt, "reference_name": dname, "content": ["like", f"%{marker}%"]}):
+		return
+	doc = frappe.get_doc(dt, dname)
+	ref_val = doc.get(date_col)
+	if not ref_val or now < add_to_date(get_datetime(ref_val), hours=cint(rule.delay_hours)):
+		return
+	if not _match_domain(doc, rule):
+		return
+	# Ghi marker TRƯỚC khi chạy action; nếu action lỗi, rollback sẽ gỡ cả marker để lần sau chạy lại
+	frappe.get_doc({
+		"doctype": "Comment",
+		"comment_type": "Info",
+		"reference_doctype": dt,
+		"reference_name": dname,
+		"content": f"{marker} Đã chạy quy tắc theo thời gian.",
+	}).insert(ignore_permissions=True)
+	_run_rule(rule, doc)
 
 
 @frappe.whitelist(allow_guest=True)
@@ -304,6 +337,8 @@ def trigger_webhook_rule():
 	from dmx_crm_custom.api_webhook import wp_lead_webhook
 
 	res = wp_lead_webhook()
+	if not (isinstance(res, dict) and res.get("status") == "ok"):
+		return res  # bị từ chối thì không tính lượt chạy
 	if frappe.db.exists("DocType", "DMX Automation Rule"):
 		for rname in frappe.get_all("DMX Automation Rule", filters={"enabled": 1, "trigger_type": "On webhook"}, pluck="name"):
 			cur = cint(frappe.db.get_value("DMX Automation Rule", rname, "trigger_count"))

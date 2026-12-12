@@ -7,10 +7,19 @@
 
 import json
 import os
+import urllib.error
 import urllib.request
 
 import frappe
 from frappe.utils import add_days, cint, escape_html, flt, nowdate
+
+
+def _log_llm_error(title, exc):
+	"""Chỉ ghi loại lỗi + mã HTTP: không ghi traceback/URL/header để tránh lộ API key trong Error Log."""
+	detail = type(exc).__name__
+	if isinstance(exc, urllib.error.HTTPError):
+		detail += f" (HTTP {exc.code})"
+	frappe.log_error(title=title, message=f"Gọi LLM thất bại: {detail}. Đã chuyển sang phương án dự phòng.")
 
 
 def _call_llm(system_prompt, user_prompt):
@@ -18,7 +27,7 @@ def _call_llm(system_prompt, user_prompt):
 	gemini_key = (os.environ.get("GEMINI_API_KEY") or frappe.conf.get("gemini_api_key") or "").strip()
 	if gemini_key:
 		try:
-			url = f"https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key={gemini_key}"
+			url = "https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent"
 			payload = {
 				"contents": [{"parts": [{"text": f"{system_prompt}\n\n{user_prompt}"}]}],
 				"generationConfig": {"temperature": 0.4, "maxOutputTokens": 900},
@@ -26,7 +35,7 @@ def _call_llm(system_prompt, user_prompt):
 			req = urllib.request.Request(
 				url,
 				data=json.dumps(payload).encode("utf-8"),
-				headers={"Content-Type": "application/json"},
+				headers={"Content-Type": "application/json", "x-goog-api-key": gemini_key},
 				method="POST",
 			)
 			with urllib.request.urlopen(req, timeout=12) as resp:
@@ -34,8 +43,8 @@ def _call_llm(system_prompt, user_prompt):
 				txt = data["candidates"][0]["content"]["parts"][0]["text"]
 				if txt:
 					return "Gemini 2.5 Flash (Google AI)", txt.strip()
-		except Exception:
-			frappe.log_error(frappe.get_traceback(), "DMX AI Agent Gemini Fallback")
+		except Exception as exc:
+			_log_llm_error("DMX AI Agent Gemini Fallback", exc)
 
 	openai_key = (os.environ.get("OPENAI_API_KEY") or frappe.conf.get("openai_api_key") or "").strip()
 	if openai_key:
@@ -59,8 +68,8 @@ def _call_llm(system_prompt, user_prompt):
 				txt = data["choices"][0]["message"]["content"]
 				if txt:
 					return "OpenAI GPT-4o-mini", txt.strip()
-		except Exception:
-			frappe.log_error(frappe.get_traceback(), "DMX AI Agent OpenAI Fallback")
+		except Exception as exc:
+			_log_llm_error("DMX AI Agent OpenAI Fallback", exc)
 
 	return "DMX Smart Engine (Local Fallback)", ""
 

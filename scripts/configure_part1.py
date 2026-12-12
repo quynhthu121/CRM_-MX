@@ -5,7 +5,7 @@ Phần 1 - Chuẩn hoá cấu hình hệ thống (A4.2.1). Idempotent, chạy l�
 
 Bao gồm: Territory 3 miền, Department, nhân viên @dmx.vn + Sales Team, Lead Source, Lost Reason,
 bỏ quyền xoá của vai trò nhân viên trên dữ liệu lõi, Assignment Rule (round robin), SLA (CRM + ERPNext),
-làm mới Print Format Báo giá / Hóa đơn.
+tạo/làm mới Print Format Báo giá / Hóa đơn, Number Card + Dashboard cho 4 KPI mục B1.
 """
 import os
 import sys
@@ -221,17 +221,87 @@ WARRANTY = """  <div class="dmx-terms"><b>Chính sách bảo hành:</b> Bảo h�
 
 
 def setup_print_formats():
-    log("Print Format Báo giá / Hóa đơn: thêm điều khoản bảo hành")
-    for fname, pf in (("print_format_bao_gia.html", "Báo giá Điện Máy Xanh"),
-                      ("print_format_hoa_don.html", "Hóa đơn Điện Máy Xanh")):
-        path = os.path.join(REPO, "scripts", fname)
-        html = open(path, encoding="utf-8").read()
-        if "Chính sách bảo hành" not in html:
-            marker = '  <div class="dmx-sign">'
-            html = html.replace(marker, WARRANTY + "\n" + marker, 1)
-            open(path, "w", encoding="utf-8", newline="\n").write(html)
+    """Tạo mới Print Format nếu chưa có, ngược lại cập nhật HTML. Chỉ đọc file trong repo, không ghi."""
+    log("Print Format Báo giá / Hóa đơn: tạo/cập nhật, có điều khoản bảo hành")
+    for fname, pf, doc_type, module in (
+        ("print_format_bao_gia.html", "Báo giá Điện Máy Xanh", "Quotation", "Selling"),
+        ("print_format_hoa_don.html", "Hóa đơn Điện Máy Xanh", "Sales Invoice", "Accounts"),
+    ):
+        with open(os.path.join(REPO, "scripts", fname), encoding="utf-8") as f:
+            html = f.read()
+        if "Chính sách bảo hành" not in html:  # chèn trên bản trong bộ nhớ
+            marker = '  <table class="dmx-sign-tbl">'
+            html = html.replace(marker, WARRANTY + "\n" + marker, 1) if marker in html else html + "\n" + WARRANTY
         if frappe.db.exists("Print Format", pf):
             frappe.db.set_value("Print Format", pf, "html", html)
+            continue
+        frappe.get_doc({
+            "doctype": "Print Format", "name": pf, "doc_type": doc_type, "module": module,
+            "custom_format": 1, "standard": "No", "print_format_type": "Jinja", "html": html,
+            "font_size": 12, "disabled": 0, "margin_top": 10, "margin_bottom": 10,
+            "margin_left": 10, "margin_right": 10,
+        }).insert(ignore_permissions=True)
+
+
+# ---------------------------------------------------------------- 7. Number Card + Dashboard cho 4 KPI mục B1
+KPI_DASHBOARD = "DMX KPI Mục tiêu B1"
+# label, method trong api_dashboard, DocType dùng để phân quyền xem card, là tỷ lệ/số (không phải tiền)
+KPI_CARDS = [
+    ("DMX - B1 P1 Thời gian phản hồi Lead (phút)", "kpi_lead_response_minutes", "CRM Lead"),
+    ("DMX - B1 P1 Chuyển đổi Lead sang Deal (%)", "kpi_conversion_rate", "CRM Lead"),
+    ("DMX - B1 P2 Win Rate (%)", "kpi_win_rate", "CRM Deal"),
+    ("DMX - B1 P3 Khách quay lại bảo dưỡng (%)", "kpi_maintenance_return_rate", "DMX Customer Appliance"),
+    ("DMX - B1 P4 Tương tác khẩn đúng SLA 2 giờ (%)", "kpi_urgent_sla_rate", "DMX Social Interaction"),
+]
+KPI_CHARTS = [("DMX - B1 Lead theo Trạng thái", "CRM Lead"), ("DMX - B1 Deal theo Trạng thái", "CRM Deal")]
+
+
+def setup_kpi_dashboard():
+    log("Number Card + Dashboard Chart cho 4 KPI mục B1 (lọc theo thời gian & sales team)")
+    teams = "\n".join([""] + list(TEAMS.values()))
+    filters_config = frappe.as_json([
+        {"fieldname": "from_date", "label": "Từ ngày", "fieldtype": "Date"},
+        {"fieldname": "to_date", "label": "Đến ngày", "fieldtype": "Date"},
+        {"fieldname": "sales_team", "label": "Sales Team", "fieldtype": "Select", "options": teams},
+    ])
+    cards = []
+    for label, method, doctype in KPI_CARDS:
+        if not frappe.db.exists("DocType", doctype):
+            log(f"  Bỏ qua '{label}': chưa có DocType {doctype} (chạy bench migrate trước)")
+            continue
+        values = {
+            "label": label, "type": "Custom", "method": f"dmx_crm_custom.api_dashboard.{method}",
+            "document_type": doctype, "filters_config": filters_config, "is_public": 1,
+            "show_percentage_stats": 0, "module": "DMX CRM Custom",
+        }
+        if frappe.db.exists("Number Card", label):
+            card = frappe.get_doc("Number Card", label)
+            card.update(values)  # giữ filters_json người dùng đã chọn
+            card.save(ignore_permissions=True)
+        else:
+            card = frappe.get_doc({"doctype": "Number Card", "filters_json": "{}", **values})
+            card.insert(ignore_permissions=True)
+        frappe.db.set_value("Number Card", card.name, "currency", "")
+        cards.append(card.name)
+
+    charts = []
+    for name, doctype in KPI_CHARTS:
+        if not frappe.db.exists("Dashboard Chart", name):
+            frappe.get_doc({
+                "doctype": "Dashboard Chart", "chart_name": name, "chart_type": "Group By",
+                "document_type": doctype, "group_by_type": "Count", "group_by_based_on": "status",
+                "number_of_groups": 10, "type": "Bar", "filters_json": "[]", "is_public": 1,
+                "module": "DMX CRM Custom",
+            }).insert(ignore_permissions=True)
+        charts.append(name)
+
+    if frappe.db.exists("Dashboard", KPI_DASHBOARD):
+        dash = frappe.get_doc("Dashboard", KPI_DASHBOARD)
+    else:
+        dash = frappe.get_doc({"doctype": "Dashboard", "dashboard_name": KPI_DASHBOARD, "module": "DMX CRM Custom"})
+    dash.set("cards", [{"card": c} for c in cards])
+    dash.set("charts", [{"chart": c, "width": "Half"} for c in charts])
+    dash.save(ignore_permissions=True)
 
 
 def main():
@@ -240,7 +310,8 @@ def main():
     frappe.connect()
     frappe.set_user("Administrator")
     try:
-        for step in (setup_meta, setup_org, setup_permissions, setup_assignment_rules, setup_sla, setup_print_formats):
+        for step in (setup_meta, setup_org, setup_permissions, setup_assignment_rules, setup_sla, setup_print_formats,
+                     setup_kpi_dashboard):
             step()
             frappe.db.commit()
         frappe.clear_cache()

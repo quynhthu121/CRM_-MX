@@ -114,11 +114,20 @@ def ensure_crm_org_and_contact(customer_name, phone="", email="", territory="TP.
 		primary_c = frappe.db.get_value("Customer", cust_name, "customer_primary_contact")
 		if primary_c and frappe.db.exists("Contact", primary_c):
 			contact_name = primary_c
+	if not contact_name and phone:
+		contact_name = frappe.db.get_value("Contact", {"mobile_no": phone}, "name")
 	if not contact_name:
-		contact_name = (
-			(phone and frappe.db.get_value("Contact", {"mobile_no": phone}, "name"))
-			or frappe.db.get_value("Contact", {"first_name": cust_name}, "name")
-		)
+		# Trùng tên chỉ được gộp khi email/SĐT không mâu thuẫn
+		for cand in frappe.get_all("Contact", filters={"first_name": cust_name}, fields=["name", "email_id", "mobile_no"]):
+			cand_email = (cand.email_id or "").strip().lower()
+			if cand_email.startswith("khach.") and cand_email.endswith("@example.com"):
+				cand_email = ""
+			if email and cand_email and cand_email != email.lower():
+				continue
+			if phone and cand.mobile_no and _normalize_phone(cand.mobile_no) != _normalize_phone(phone):
+				continue
+			contact_name = cand.name
+			break
 
 	if contact_name:
 		c_doc = frappe.get_doc("Contact", contact_name)

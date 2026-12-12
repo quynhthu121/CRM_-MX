@@ -104,7 +104,7 @@ bash scripts/setup_wordpress.sh
 ```
 - Cửa hàng WordPress: <http://localhost:8085> (cùng mạng Docker `crm-dmx-net` với Frappe nên gọi được `http://frappe:8000`).
 - Cổng Frappe lấy từ biến `HTTP_PORT` trong `.env` (mặc định `8088` → <http://dmx.localhost:8088> hoặc <http://localhost:8088>).
-- Bật xác thực webhook (tuỳ chọn): đặt `dmx_webhook_secret` trong `site_config.json`; khi đã đặt, webhook phải gửi header `X-DMX-Webhook-Token` hoặc chữ ký `X-WC-Webhook-Signature`.
+- Xác thực webhook (**bắt buộc** với request chưa đăng nhập): đặt cùng một secret ở Frappe (`bench --site dmx.localhost set-config dmx_webhook_secret "<secret>"`) và WordPress (biến môi trường `DMX_WEBHOOK_SECRET` khi chạy `scripts/setup_wordpress.sh`). Request phải gửi header `X-DMX-Webhook-Token` hoặc chữ ký `X-WC-Webhook-Signature`; chưa cấu hình secret thì bị từ chối (401).
 
 ## 5. Tự động hoá (thư mục `scripts/`)
 

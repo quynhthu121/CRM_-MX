@@ -463,8 +463,8 @@ def step_a4_a8_master_and_dedup():
 			frappe.db.set_value("CRM Lead", wp_lead.name, "source", "Website WordPress")
 
 	if not frappe.db.exists("Sales Order", {"po_no": ["like", "WC-%"]}):
-		from dmx_crm_custom.api_webhook import _find_or_create_org_and_customer, _find_or_create_woo_sales_order
-		_, cust_wc = _find_or_create_org_and_customer("Lê Minh Tuấn", "0919333444", "minhtuan.wc@dmx.example.com")
+		from dmx_crm_custom.api_webhook import _find_or_create_customer, _find_or_create_woo_sales_order
+		cust_wc = _find_or_create_customer("Lê Minh Tuấn", "0919333444", "minhtuan.wc@dmx.example.com")
 		_find_or_create_woo_sales_order(
 			order_id="10088",
 			cust_name=cust_wc,
@@ -473,7 +473,6 @@ def step_a4_a8_master_and_dedup():
 				{"sku": "DV-LAPDAT", "qty": 1, "total": 350_000},
 			],
 			woo_status="completed",
-			grand_total=10_840_000,
 			owner="sales01@dmx.vn",
 		)
 

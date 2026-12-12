@@ -17,7 +17,7 @@
     {
       "parameters": {
         "chatId": "={{ $env.TELEGRAM_CHAT_ID || 'REPLACE_WITH_CHAT_ID' }}",
-        "text": "=Chúc mừng {{ $json.body.salesperson_name || $json.salesperson_name || 'Nhân viên Kinh doanh' }} đã chốt thành công cơ hội {{ $json.body.name || $json.name }}, khách hàng {{ $json.body.partner_name || $json.partner_name }}, doanh thu {{ $json.body.expected_revenue || $json.expected_revenue }} VND!",
+        "text": "=Chúc mừng {{ $json.body.salesperson_name }} đã chốt thành công cơ hội {{ $json.body.deal_name }}, khách hàng {{ $json.body.customer_name }}, doanh thu {{ Number($json.body.revenue).toLocaleString('vi-VN') }} VND!",
         "additionalFields": {}
       },
       "id": "node-telegram-send",
@@ -49,7 +49,7 @@
         },
         "sendBody": true,
         "specifyBody": "json",
-        "jsonBody": "={{ JSON.stringify({ deal_name: $('1. Webhook Won Deal (POST)').item.json.body.name || $('1. Webhook Won Deal (POST)').item.json.name, body: 'Đã gửi chúc mừng Telegram: Chúc mừng ' + ($('1. Webhook Won Deal (POST)').item.json.body.salesperson_name || 'NVKD') + ' chốt thành công cơ hội ' + ($('1. Webhook Won Deal (POST)').item.json.body.name || '') + '!' }) }}",
+        "jsonBody": "={{ JSON.stringify({ deal_name: $('1. Webhook Won Deal (POST)').item.json.body.deal_name, body: 'Đã gửi chúc mừng Telegram: Chúc mừng ' + $('1. Webhook Won Deal (POST)').item.json.body.salesperson_name + ' đã chốt thành công cơ hội ' + $('1. Webhook Won Deal (POST)').item.json.body.deal_name + ', khách hàng ' + $('1. Webhook Won Deal (POST)').item.json.body.customer_name + ', doanh thu ' + Number($('1. Webhook Won Deal (POST)').item.json.body.revenue).toLocaleString('vi-VN') + ' VND!' }) }}",
         "options": {}
       },
       "id": "node-frappe-log-note",
