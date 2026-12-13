@@ -9,7 +9,7 @@ frappe.listview_settings["DMX Customer Appliance"] = {
 	},
 	onload(listview) {
 		if (!new URLSearchParams(window.location.search).get("raw")) {
-			frappe.set_route("dmx-dispatch", "appliances");
+			setTimeout(() => frappe.set_route("dmx-dispatch", "appliances"), 0);
 			return;
 		}
 		listview.page.add_inner_button(__("Đồng bộ từ Hóa đơn"), () => {
