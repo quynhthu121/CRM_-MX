@@ -45,7 +45,8 @@ def main():
     user.language = "vi"
     user.time_zone = "Asia/Ho_Chi_Minh"
     user.user_type = "System User"
-    user.enabled = 1
+    if user.is_new():  # không bật lại tài khoản đã bị tắt
+        user.enabled = 1
     user.save(ignore_permissions=True)
     user.add_roles(*ADMIN_ROLES)
     update_password(email, password)
