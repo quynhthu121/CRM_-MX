@@ -20,7 +20,8 @@ window.dmx_crm.open_sales_copilot = function (frm) {
 					{
 						fieldtype: "HTML",
 						fieldname: "ai_html",
-						options: `<div style="line-height:1.6">${d.analysis_html || ""}</div>`,
+						options: `<div style="line-height:1.6">${d.analysis_html || ""}</div>`
+							+ (String(d.provider || "").startsWith("Google Gemini") ? "" : `<div class="text-muted small" style="margin-top:6px">${frappe.utils.escape_html(d.provider || "")}</div>`),
 					},
 					{
 						fieldtype: "Small Text",
@@ -31,9 +32,16 @@ window.dmx_crm.open_sales_copilot = function (frm) {
 				],
 				primary_action_label: __("Lưu Kịch bản & Tạo Lịch gọi"),
 				primary_action() {
+					// Lưu đúng kết quả AI đang hiển thị (không gọi AI lại); gửi kèm kịch bản người dùng đã sửa.
 					frappe.call({
 						method: "dmx_crm_custom.api_ai_agent.run_sales_copilot",
-						args: { doctype: frm.doctype, docname: frm.doc.name, apply_actions: 1 },
+						args: {
+							doctype: frm.doctype,
+							docname: frm.doc.name,
+							apply_actions: 1,
+							log_name: d.log_name,
+							script: dlg.get_value("script") || "",
+						},
 						freeze: true,
 						callback() {
 							dlg.hide();
