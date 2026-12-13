@@ -1819,15 +1819,20 @@ dmx_crm_custom.Dispatch = class Dispatch {
 		if (!doctype || !docname) return frappe.msgprint("Chưa có CRM Lead/Deal nào để phân tích.");
 		el.prop("disabled", true);
 		this.$root.find(".sd-copilot-out").html('<div class="sd-muted">Đang chạy DMX Sales Copilot…</div>');
+		// Nếu vừa chạy AI cho đúng hồ sơ này thì lưu lại chính kết quả đó (không gọi AI lần 2).
+		const last = this._lastCopilot;
+		const args = { doctype, docname, apply_actions: apply };
+		if (apply && last && last.doctype === doctype && last.docname === docname) args.log_name = last.log_name;
 		frappe.call({
 			method: "dmx_crm_custom.api_ai_agent.run_sales_copilot",
-			args: { doctype, docname, apply_actions: apply },
+			args,
 		}).then((r) => {
 			const res = r.message || {};
+			if (!apply && res.log_name) this._lastCopilot = { doctype, docname, log_name: res.log_name };
 			this.$root.find(".sd-copilot-out").html(`
 				<div class="sd-between" style="margin-bottom:8px"><b>${this.esc(doctype)}: ${this.esc(docname)}</b><span class="sd-ai-score">Điểm: ${res.score ?? "—"}/100</span></div>
 				<div>${res.analysis_html || this.esc(res.summary || "")}</div>
-				${res.script ? `<label style="margin-top:10px">Kịch bản đề xuất</label><div style="white-space:pre-wrap">${this.esc(res.script)}</div>` : ""}`);
+				${res.suggested_script ? `<label style="margin-top:10px">Kịch bản đề xuất</label><div style="white-space:pre-wrap">${this.esc(res.suggested_script)}</div>` : ""}`);
 			if (apply) { this.toast("Đã lưu kịch bản & tạo lịch gọi"); this.vAIAgent(); }
 		}).catch((e) => {
 			this.$root.find(".sd-copilot-out").html(`<span class="sd-red">Lỗi: ${this.esc((e && e.message) || "Không gọi được AI")}</span>`);
