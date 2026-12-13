@@ -272,12 +272,12 @@ def run_pipeline_auditor():
 	analysis_html = (
 		f"<p><b>Chỉ số Sức khỏe Pipeline tổng hợp:</b> <b>{health}%</b> <i>({escape_html(provider)})</i></p>"
 		f"<ul>"
-		f"<li><b>Cơ hội đang mở có bước tiếp theo (Next Activity):</b> {with_next}/{total_open} (<b>{pct_next}%</b> — ngưỡng chuẩn ≥ 80%)</li>"
+		f"<li><b>Đơn/Deal mở đã lên lịch bước tiếp theo:</b> {with_next}/{total_open} (<b>{pct_next}%</b> — ngưỡng chuẩn ≥ 80%)</li>"
 		f"<li><b>Công việc quá hạn &gt; 7 ngày:</b> <b>{overdue_7d}</b> (ngưỡng chuẩn = 0)</li>"
-		f"<li><b>Tỷ lệ đạt SLA toàn hệ thống:</b> <b>{sla_pct}%</b></li>"
-		f"<li><b>Top nguyên nhân thất bại:</b> {escape_html(', '.join(f'{x.r} ({x.c})' for x in lost_top) or 'Chưa có')}</li>"
+		f"<li><b>Tỷ lệ đạt đúng hạn (SLA):</b> <b>{sla_pct}%</b></li>"
+		f"<li><b>Lý do mất đơn nhiều nhất:</b> {escape_html(', '.join(f'{x.r} ({x.c})' for x in lost_top) or 'Chưa có')}</li>"
 		f"</ul>"
-		f"<p><b>Doanh thu chốt đơn (Won) theo Đội bán hàng:</b></p><ul>{team_rows}</ul>"
+		f"<p><b>Doanh thu chốt đơn theo Đội bán hàng:</b></p><ul>{team_rows}</ul>"
 	)
 	if llm_text:
 		analysis_html += f"<hr><pre style='white-space:pre-wrap;font-family:inherit;margin:0'>{escape_html(llm_text)}</pre>"

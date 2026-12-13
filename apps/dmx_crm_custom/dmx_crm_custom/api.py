@@ -298,7 +298,7 @@ def create_order(customer_name, phone, store, items_desc, batch_type="Nhận t�
 	"""Tạo đơn điều phối mới (1 đợt) từ form 'Tạo đơn mới'."""
 	_check()
 	if not (customer_name and phone and store and items_desc):
-		frappe.throw(_("Vui lòng nhập đủ Khách hàng, Số điện thoại, Cửa hàng và Thiết bị / Sản phẩm."))
+		frappe.throw(_("Vui lòng nhập Tên khách hàng, Số điện thoại, Cửa hàng và Sản phẩm."))
 	doc = frappe.get_doc({
 		"doctype": ORDER, "customer_name": customer_name.strip(), "phone": phone.strip(), "email": email,
 		"store": store, "store_code": store_code, "address": address, "creator_name": _full_name(),
@@ -339,11 +339,11 @@ def get_feasibility(doc, b):
 	rows.append({
 		"dept": "Vận hành cửa hàng / Kho", "icon": "store", "check": "Hàng và điểm bàn giao",
 		"result": b.store_check or "Chưa kiểm tra", "ok": b.store_check == "Có hàng",
-		"note": b.store_note or (f"Hàng tại {doc.store}" if b.store_check == "Có hàng" else "Chờ kho xác nhận tồn"),
+		"note": b.store_note or (f"Hàng tại {doc.store}" if b.store_check == "Có hàng" else "Chờ kho xác nhận còn hàng"),
 	})
 	for dept, icon, check, label_ok, label_bad in (
 		("Giao nhận", "truck", "Tuyến và khung giờ giao", "Có thể giao trong khung giờ yêu cầu", "Hết xe trong khung giờ yêu cầu"),
-		("Kỹ thuật giao lắp & dịch vụ", "wrench", "Lịch kỹ thuật và vật tư", "Đủ kỹ thuật viên", "Hết khung giờ kỹ thuật"),
+		("Kỹ thuật giao lắp & dịch vụ", "wrench", "Lịch kỹ thuật và vật tư", "Đủ kỹ thuật viên", "Kỹ thuật viên đã kín lịch"),
 	):
 		if b.batch_type in ("Nhận tại cửa hàng",) or (b.batch_type == "Chỉ giao tận nơi" and dept.startswith("Kỹ thuật")) \
 				or (b.batch_type == "Chỉ dịch vụ tại nhà" and dept == "Giao nhận"):
@@ -368,7 +368,7 @@ def get_feasibility(doc, b):
 		rows.append({
 			"dept": dept, "icon": icon, "check": check, "ok": ok,
 			"result": label_ok if ok else label_bad,
-			"note": note or (f"{busy}/{cap} ca đã chốt trong khung giờ này" if cap else "Chưa khai báo nguồn lực"),
+			"note": note or (f"Đã nhận {busy}/{cap} ca trong khung giờ này" if cap else "Chưa khai báo nhân sự"),
 		})
 	return {"rows": rows, "updated_at": str(now_datetime())}
 
@@ -424,7 +424,7 @@ def propose_schedule(name, batch_idx, start, end, message=None, channel="Zalo ZN
 	doc = _load(name)
 	b = _batch(doc, batch_idx)
 	if not start or not end:
-		frappe.throw(_("Vui lòng chọn một khung giờ đề xuất."))
+		frappe.throw(_("Vui lòng chọn một khung giờ."))
 	if get_datetime(end) <= get_datetime(start):
 		frappe.throw(_("Thời gian kết thúc phải lớn hơn thời gian bắt đầu."))
 	b.proposed_slot = _fmt_slot(start, end)
@@ -446,7 +446,7 @@ def respond_schedule(name, batch_idx, result, reason=None, action=None):
 	if result == "agree":
 		start, end = b.proposed_start, b.proposed_end
 		if not start or not end:
-			frappe.throw(_("Chưa có phương án nào được gửi cho khách ở đợt này."))
+			frappe.throw(_("Chưa có lịch hẹn nào được gửi cho khách."))
 		b.confirmed_at, b.confirmed_end = start, end
 		b.batch_status = "Đã chốt lịch · Chờ phân công"
 		b.blocker_reason, b.blocker_dept, b.next_owner = None, None, "Giao nhận / Kỹ thuật"
@@ -487,7 +487,7 @@ def save_assignment(name, batch_idx, assign_store=None, assign_transport=None, a
 	doc = _load(name)
 	b = _batch(doc, batch_idx)
 	if b.batch_status not in ("Đã chốt lịch · Chờ phân công", "Đã phân công", "Đang điều phối"):
-		frappe.throw(_("Chỉ phân công được khi đợt đã chốt lịch với khách."))
+		frappe.throw(_("Chỉ giao việc được khi đã chốt lịch với khách."))
 	needs = {"Nhận tại cửa hàng": ("store",), "Chỉ giao tận nơi": ("store", "transport"),
 			 "Giao kèm lắp": ("store", "transport", "tech"), "Chỉ dịch vụ tại nhà": ("tech",)}[b.batch_type]
 	vals = {"store": assign_store, "transport": assign_transport, "tech": assign_tech}
@@ -517,7 +517,7 @@ def save_assignment(name, batch_idx, assign_store=None, assign_transport=None, a
 			)[0][0]
 			if cint(busy) >= max(cap, 1):
 				frappe.throw(
-					_("Nguồn lực '{0}' đã được phân công kín lịch trong khung giờ {1} ({2}/{3} ca).").format(
+					_("'{0}' đã kín lịch trong khung giờ {1} ({2}/{3} ca).").format(
 						res_name, _fmt_slot(start, end), cint(busy), max(cap, 1)
 					)
 				)
@@ -553,7 +553,7 @@ def save_handover(name, batch_idx, handover_at=None, note=None):
 	doc = _load(name)
 	b = _batch(doc, batch_idx)
 	if b.batch_type == "Nhận tại cửa hàng" and not b.ready_at:
-		frappe.throw(_("Kho chưa xác nhận sẵn sàng (Bước 1)."))
+		frappe.throw(_("Kho chưa xác nhận sẵn sàng ở Bước 1."))
 	b.handover_at = handover_at or now_datetime()
 	b.result_note = (note or "").strip()
 	b.handover_doc = b.handover_doc or f"BG-SHOP-{doc.order_code.split('-')[-1]}-D{b.idx}"
