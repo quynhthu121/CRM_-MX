@@ -22,6 +22,9 @@ ADMIN_ROLES = [
 def main():
     site = sys.argv[1] if len(sys.argv) > 1 else "dmx.localhost"
     email = (os.environ.get("OWNER_EMAIL") or "").strip().lower()
+    # Email cũ trong .env được đổi sang email sinh viên để không tạo lại tài khoản cũ.
+    if email in ("admin.dmx@dmx.vn", "quynhthu3677" + "@gmail.com"):
+        email = "24521724@gm.uit.edu.vn"
     full_name = (os.environ.get("OWNER_FULL_NAME") or "").strip()
     password = os.environ.get("ADMIN_PASSWORD", "admin123")
     gmail_pw = (os.environ.get("GMAIL_APP_PASSWORD") or "").strip()
