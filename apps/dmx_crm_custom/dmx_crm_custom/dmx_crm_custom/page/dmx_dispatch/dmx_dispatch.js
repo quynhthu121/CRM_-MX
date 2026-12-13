@@ -1500,8 +1500,23 @@ dmx_crm_custom.Dispatch = class Dispatch {
 		if (d.length === 10) return `${d.slice(0, 4)} ${d.slice(4, 7)} ${d.slice(7)}`;
 		return p || "—";
 	}
+	isAppliancesRoute() {
+		const route = frappe.get_route();
+		return route[0] === "dmx-dispatch" && route[1] === "appliances";
+	}
+	applianceTabs(disabled = false) {
+		const attr = disabled ? " disabled" : "";
+		return this.tabs("appliances", "", "", `
+			<button type="button" class="sd-app-btn" data-act="app_sync"${attr}>${this.svg("refresh", 16)}<span>Đồng bộ từ Hóa đơn</span></button>
+			<button type="button" class="sd-app-btn is-soft" data-act="app_scan"${attr}>${this.svg("bell", 16)}<span>Quét nhắc bảo dưỡng 90/180 ngày</span></button>
+			<button type="button" class="sd-app-btn is-primary" data-act="app_new"${attr}>+ Thêm thiết bị</button>`);
+	}
 	vAppliances() {
-		this.loading();
+		if (!this.isAppliancesRoute()) return;
+		const request = this._appRequest = (this._appRequest || 0) + 1;
+		const isCurrent = () => this.isAppliancesRoute() && this._appRequest === request;
+		this.live = null;
+		this.$root.html(`${this.applianceTabs(true)}<div class="sd-loading" role="status">Đang tải dữ liệu…</div>`);
 		if (!this._appFilter) this._appFilter = { search: "", cycle: "", status: "", sort: "asc" };
 		frappe.call({
 			method: "frappe.client.get_list",
@@ -1512,6 +1527,7 @@ dmx_crm_custom.Dispatch = class Dispatch {
 				limit_page_length: 500,
 			},
 		}).then((r) => {
+			if (!isCurrent()) return;
 			this._appRows = r.message || [];
 			const total = this._appRows.length;
 			const pending = this._appRows.filter((x) => x.reminder_status === "Chờ đến hạn").length;
@@ -1521,24 +1537,9 @@ dmx_crm_custom.Dispatch = class Dispatch {
 			const f = this._appFilter;
 
 			this.$root.html(`
-				<div class="sd-accent-bar"></div>
-				<div class="sd-app-head">
-					<div class="sd-app-head-l">
-						<nav class="sd-app-crumb" aria-label="Breadcrumb">
-							<a role="button" tabindex="0" data-act="go" data-v="">Điều phối DMX</a>
-							${this.svg("chevron_right", 14)}
-							<span class="is-cur">Thiết bị &amp; Bảo dưỡng KH</span>
-						</nav>
-						<h1 class="sd-app-title">Thiết bị &amp; Bảo dưỡng KH</h1>
-						<p class="sd-app-sub">Theo dõi chu kỳ vệ sinh máy lạnh (180 ngày) và thay lõi lọc nước (90 ngày) tự động từ Hóa đơn.</p>
-					</div>
-					<div class="sd-app-actions">
-						<button type="button" class="sd-app-btn" data-act="app_sync">${this.svg("refresh", 16)}<span>Đồng bộ từ Hóa đơn</span></button>
-						<button type="button" class="sd-app-btn is-soft" data-act="app_scan">${this.svg("bell", 16)}<span>Quét nhắc bảo dưỡng 90/180 ngày</span></button>
-						<button type="button" class="sd-app-btn is-primary" data-act="app_new">+ Thêm thiết bị</button>
-					</div>
-				</div>
+				${this.applianceTabs()}
 				<div class="sd-workspace">
+					<p class="sd-app-sub" style="margin:0 0 16px">Theo dõi chu kỳ vệ sinh máy lạnh (180 ngày) và thay lõi lọc nước (90 ngày) tự động từ Hóa đơn.</p>
 					<section class="sd-app-kpis" aria-label="Chỉ số tổng quan thiết bị và bảo dưỡng">
 						<article class="sd-app-kpi">
 							<div class="sd-app-kpi-l">
@@ -1630,7 +1631,10 @@ dmx_crm_custom.Dispatch = class Dispatch {
 				this.renderAppliancesTable();
 			};
 			this.renderAppliancesTable();
-		}).catch((e) => this.fail(e));
+		}).catch((e) => {
+			if (!isCurrent()) return;
+			this.$root.html(`${this.applianceTabs(true)}<div class="sd-empty" role="alert">Không tải được danh sách thiết bị. ${this.esc((e && e.message) || "")}</div>`);
+		});
 	}
 	renderAppliancesTable() {
 		const f = this._appFilter || {};
