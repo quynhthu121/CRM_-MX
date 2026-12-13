@@ -13,7 +13,7 @@
  "is_hidden": 0,
  "label": "\u0110i\u1ec1u ph\u1ed1i DMX",
  "links": [],
- "modified": "2026-12-10 22:29:35.225401",
+ "modified": "2026-12-13 14:25:00.000000",
  "modified_by": "Administrator",
  "module": "DMX CRM Custom",
  "name": "\u0110i\u1ec1u ph\u1ed1i DMX",
@@ -34,8 +34,8 @@
   {
    "doc_view": "",
    "label": "Thi\u1ebft b\u1ecb & B\u1ea3o d\u01b0\u1ee1ng KH",
-   "link_to": "DMX Customer Appliance",
-   "type": "DocType"
+   "type": "URL",
+   "url": "/app/dmx-dispatch/appliances"
   },
   {
    "doc_view": "",

@@ -8,6 +8,10 @@ frappe.listview_settings["DMX Customer Appliance"] = {
 		return [__(doc.reminder_status), m[doc.reminder_status] || "gray", "reminder_status,=," + doc.reminder_status];
 	},
 	onload(listview) {
+		if (!new URLSearchParams(window.location.search).get("raw")) {
+			frappe.set_route("dmx-dispatch", "appliances");
+			return;
+		}
 		listview.page.add_inner_button(__("Đồng bộ từ Hóa đơn"), () => {
 			frappe.confirm(
 				__("Đồng bộ danh sách thiết bị từ các Hóa đơn bán hàng (Sales Invoice) đã xác nhận?"),

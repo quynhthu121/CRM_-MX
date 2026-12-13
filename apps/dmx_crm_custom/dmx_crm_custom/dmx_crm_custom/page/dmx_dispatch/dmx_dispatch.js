@@ -4,11 +4,18 @@
 
 frappe.pages["dmx-dispatch"].on_page_load = function (wrapper) {
 	$(wrapper).addClass("dmx-sd-page");
+	if (!document.getElementById("dmx-font-bevietnam")) {
+		const fontLink = document.createElement("link");
+		fontLink.id = "dmx-font-bevietnam";
+		fontLink.rel = "stylesheet";
+		fontLink.href = "https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700&display=swap";
+		document.head.appendChild(fontLink);
+	}
 	if (!document.getElementById("dmx-dispatch-css-live")) {
 		const link = document.createElement("link");
 		link.id = "dmx-dispatch-css-live";
 		link.rel = "stylesheet";
-		link.href = "/assets/dmx_crm_custom/css/dmx_dispatch.css?v=20261210_5";
+		link.href = "/assets/dmx_crm_custom/css/dmx_dispatch.css?v=20261213_2";
 		document.head.appendChild(link);
 	}
 	const page = frappe.ui.make_app_page({
@@ -120,6 +127,14 @@ dmx_crm_custom.Dispatch = class Dispatch {
 			check: '<polyline points="20 6 9 17 4 12"/>',
 			clock: '<circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/>',
 			print: '<polyline points="6 9 6 2 18 2 18 9"/><path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"/><rect x="6" y="14" width="12" height="8"/>',
+			code: '<polyline points="16 18 22 12 16 6"/><polyline points="8 6 2 12 8 18"/>',
+			close: '<line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/>',
+			trash: '<polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/><path d="M10 11v6"/><path d="M14 11v6"/><path d="M9 6V4a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2"/>',
+			bell: '<path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 0 1-3.46 0"/>',
+			monitor: '<rect x="2" y="3" width="20" height="14" rx="2" ry="2"/><line x1="8" y1="21" x2="16" y2="21"/><line x1="12" y1="17" x2="12" y2="21"/>',
+			file_check: '<path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><path d="M9 15l2 2 4-4"/>',
+			check_circle: '<path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/><polyline points="22 4 12 14.01 9 11.01"/>',
+			chevron_right: '<polyline points="9 18 15 12 9 6"/>',
 		};
 		const d = paths[key] || paths.box;
 		return `<svg width="${size}" height="${size}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${d}</svg>`;
@@ -177,6 +192,7 @@ dmx_crm_custom.Dispatch = class Dispatch {
 					<a role="tab" tabindex="0" data-act="go" data-v="" class="${active === "list" ? "on" : ""}">Danh sách điều phối</a>
 					<a role="tab" tabindex="0" data-act="go" data-v="social" class="${active === "social" ? "on" : ""}">Tương tác MXH</a>
 					<a role="tab" tabindex="0" data-act="go" data-v="automation" class="${active === "automation" ? "on" : ""}">Quy tắc tự động</a>
+					<a role="tab" tabindex="0" data-act="go" data-v="appliances" class="${active === "appliances" ? "on" : ""}">Thiết bị &amp; Bảo dưỡng</a>
 					<a role="tab" tabindex="0" data-act="go" data-v="ai_agent" class="${active === "ai_agent" ? "on" : ""}">AI Agent</a>
 				</div>
 			</div>
@@ -226,7 +242,7 @@ dmx_crm_custom.Dispatch = class Dispatch {
 			reschedule: () => this.vReschedule(name, idx), assign: () => this.vAssign(name, idx),
 			handover: () => this.vHandover(name, idx), reconcile: () => this.vReconcile(name),
 			aftersales: () => this.vAfterSales(name), survey: () => this.vSurvey(name, idx),
-			social: () => this.vSocial(), automation: () => this.vAutomation(), ai_agent: () => this.vAIAgent(),
+			social: () => this.vSocial(), automation: () => this.vAutomation(name), appliances: () => this.vAppliances(), ai_agent: () => this.vAIAgent(),
 		};
 		const titles = {
 			list: "Điều phối đơn dịch vụ",
@@ -240,6 +256,7 @@ dmx_crm_custom.Dispatch = class Dispatch {
 			survey: "Khảo sát hiện trường",
 			social: "Tương tác Mạng xã hội",
 			automation: "Quy tắc Tự động hóa",
+			appliances: "Thiết bị & Bảo dưỡng KH",
 			ai_agent: "Nhân viên ảo AI Agent",
 		};
 		this.page.set_title(titles[view] || "Điều phối đơn dịch vụ");
@@ -288,6 +305,21 @@ dmx_crm_custom.Dispatch = class Dispatch {
 			rule_select: (el) => { this._ruleSel = el.data("n"); this.renderAutomationDetail(); },
 			rule_toggle: (el) => this.toggleRule(el.data("n"), +el.data("en"), el),
 			rule_new: () => this.newRuleModal(),
+			rule_modal_close: () => this.closeModal(),
+			rule_modal_toggle: (el) => {
+				const on = !el.hasClass("is-on");
+				el.toggleClass("is-on", on).attr("aria-checked", on ? "true" : "false").data("enabled", on ? 1 : 0);
+			},
+			rule_modal_add_act: () => this.addRuleModalActionRow(),
+			rule_modal_del_act: (el) => {
+				const $tb = el.closest("tbody");
+				if ($tb.find("tr").length <= 1) return this.toast("Cần tối thiểu 1 hành động", "orange");
+				el.closest("tr").remove();
+			},
+			rule_modal_save: (el) => this.saveRuleModal(el),
+			app_sync: (el) => this.syncAppliances(el),
+			app_scan: (el) => this.scanAppliances(el),
+			app_new: () => this.newApplianceModal(),
 			ai_run_copilot: (el) => this.runAICopilot(0, el),
 			ai_apply_copilot: (el) => this.runAICopilot(1, el),
 			ai_run_auditor: (el) => this.runAIAuditor(el),
@@ -1162,14 +1194,14 @@ dmx_crm_custom.Dispatch = class Dispatch {
 		d.show();
 	}
 
-	/* ================================================================ 11. QUY TẮC TỰ ĐỘNG HÓA (FIGMA #1:2111 & #1:2312) */
-	vAutomation() {
+	/* ================================================================ 11. QUY TẮC TỰ ĐỘNG HÓA (FIGMA #9:2) */
+	vAutomation(sub) {
 		this.loading();
 		frappe.call({
 			method: "frappe.client.get_list",
 			args: {
 				doctype: "DMX Automation Rule",
-				fields: ["name", "rule_name", "target_doctype", "trigger_type", "enabled", "filter_field", "filter_operator", "filter_value", "trigger_count", "last_triggered_at"],
+				fields: ["name", "rule_name", "target_doctype", "trigger_type", "target_stage", "delay_hours", "enabled", "filter_field", "filter_operator", "filter_value", "trigger_count", "last_triggered_at"],
 				order_by: "enabled desc, modified desc",
 				limit_page_length: 100,
 			},
@@ -1179,12 +1211,10 @@ dmx_crm_custom.Dispatch = class Dispatch {
 				this._ruleSel = (this._ruleRows[0] || {}).name || null;
 			}
 			const on = this._ruleRows.filter((x) => x.enabled).length;
-			const off = this._ruleRows.length - on;
-			const pills = `<span class="sd-kpi-pill is-green">Đang bật <b>${on}</b></span>
-				<span class="sd-kpi-pill is-blue">Tổng quy tắc <b>${this._ruleRows.length}</b></span>
-				<span class="sd-kpi-pill">Đang tắt <b>${off}</b></span>`;
+			const total = this._ruleRows.length;
+			const pills = `<span class="sd-kpi-pill is-green">${on}/${total} đang bật</span>`;
 			this.$root.html(`
-				${this.tabs("automation", pills, "", `<button class="sd-btn sd-btn-y" data-act="rule_new">+ Tạo quy tắc</button>`)}
+				${this.tabs("automation", pills, "", `<button class="sd-btn sd-btn-p" data-act="rule_new">+ Tạo quy tắc</button>`)}
 				<div class="sd-workspace">
 					<div class="sd-split-4555">
 						<div class="sd-rule-list"></div>
@@ -1193,15 +1223,26 @@ dmx_crm_custom.Dispatch = class Dispatch {
 				</div>`);
 			this.renderAutomationList();
 			this.renderAutomationDetail();
+			if (sub === "new") this.newRuleModal();
 		}).catch((e) => this.fail(e));
 	}
 	renderAutomationList() {
-		this.$root.find(".sd-rule-list").html((this._ruleRows || []).map((x) => `
+		const cards = (this._ruleRows || []).map((x) => {
+			const trig = x.delay_hours && ["After creation", "After last update", "Based on date field"].includes(x.trigger_type)
+				? `${x.trigger_type} ${x.delay_hours}h`
+				: x.trigger_type;
+			return `
 			<div class="sd-rule-card ${x.name === this._ruleSel ? "is-active" : ""}" role="button" tabindex="0" data-act="rule_select" data-n="${this.esc(x.name)}">
-				<div class="sd-between"><b>${this.esc(x.rule_name || x.name)}</b><span class="sd-badge ${x.enabled ? "sd-green" : "sd-gray"}"><i></i>${x.enabled ? "Đang bật" : "Đang tắt"}</span></div>
-				<div class="sd-muted" style="margin-top:6px">${this.esc(x.target_doctype)} · <b>${this.esc(x.trigger_type)}</b></div>
-				<div class="sd-between" style="margin-top:6px"><span class="sd-muted">${x.filter_field ? `${this.esc(x.filter_field)} ${this.esc(x.filter_operator || "")} ${this.esc(x.filter_value || "")}` : "Không có bộ lọc"}</span><span class="sd-muted">Đã chạy: <b>${x.trigger_count || 0}</b></span></div>
-			</div>`).join("") || '<div class="sd-card sd-empty">Chưa có quy tắc tự động hóa nào.</div>');
+				<div class="sd-between"><b>${this.esc(x.rule_name || x.name)}</b>${x.enabled ? "" : '<span class="sd-badge sd-gray"><i></i>Đang tắt</span>'}</div>
+				<div class="sd-rule-tags">
+					<span class="sd-rule-tag is-blue">${this.esc(trig || "—")}</span>
+					<span class="sd-rule-tag">${this.esc(x.target_doctype || "—")}</span>
+				</div>
+			</div>`;
+		}).join("");
+		this.$root.find(".sd-rule-list").html(`
+			<h2 class="sd-rule-sec-title">Quy tắc đang bật</h2>
+			${cards || '<div class="sd-card sd-empty">Chưa có quy tắc tự động hóa nào.</div>'}`);
 	}
 	renderAutomationDetail() {
 		this.renderAutomationList();
@@ -1229,7 +1270,7 @@ dmx_crm_custom.Dispatch = class Dispatch {
 				</div>
 				<h3 style="margin-bottom:8px">Hành động thực thi (${acts.length})</h3>
 				<div class="sd-tablewrap"><table class="sd-table"><thead><tr><th>Loại hành động</th><th>Loại hoạt động</th><th>Trường / Nội dung</th></tr></thead><tbody>
-					${acts.map((a) => `<tr><td><b>${this.esc(a.action_type)}</b></td><td>${this.esc(a.activity_type || "—")}</td><td class="sd-muted">${this.esc(a.target_field || a.message_template || a.webhook_url || "—")}</td></tr>`).join("") || '<tr><td colspan="3" class="sd-empty" style="padding:16px">Chưa cấu hình hành động.</td></tr>'}
+					${acts.map((a) => `<tr><td><b>${this.esc(a.action_type)}</b></td><td>${this.esc(a.activity_type || "—")}</td><td class="sd-muted">${this.esc(a.activity_summary || a.target_field || a.message_template || a.webhook_url || "—")}</td></tr>`).join("") || '<tr><td colspan="3" class="sd-empty" style="padding:16px">Chưa cấu hình hành động.</td></tr>'}
 				</tbody></table></div>`);
 		}).catch((e) => $d.html(`<div class="sd-empty">Không tải được quy tắc: ${this.esc((e && e.message) || "")}</div>`));
 	}
@@ -1239,34 +1280,466 @@ dmx_crm_custom.Dispatch = class Dispatch {
 			.then(() => { this.toast(enabled ? "Đã bật quy tắc" : "Đã tắt quy tắc"); this.vAutomation(); })
 			.finally(() => el.prop("disabled", false));
 	}
+	closeModal() {
+		this.$root.find(".sd-modal-backdrop").remove();
+		$(document).off("keydown.dmxModal");
+	}
+	ruleActionRowHtml(row = {}) {
+		const types = ["Create Activity", "Send Message", "Update Record", "Add Followers", "Create Record", "Send Webhook Notification"];
+		const cur = row.action_type || "Create Activity";
+		return `<tr>
+			<td style="width:192px">
+				<select class="sd-mselect sd-mselect-sm" name="act_type">
+					${types.map((t) => `<option value="${this.esc(t)}" ${t === cur ? "selected" : ""}>${this.esc(t)}</option>`).join("")}
+				</select>
+			</td>
+			<td><input type="text" class="sd-minput sd-minput-sm" name="act_summary" value="${this.esc(row.summary || "")}" placeholder="Nhập tóm tắt / nội dung hành động..." /></td>
+			<td style="width:224px"><input type="text" class="sd-minput sd-minput-sm" name="act_due_assign" value="${this.esc(row.due_assign || "")}" placeholder="VD: 3 ngày • NV phụ trách" /></td>
+			<td class="r"><button type="button" class="sd-mact-del" title="Xóa hành động" aria-label="Xóa hành động" data-act="rule_modal_del_act">${this.svg("trash", 16)}</button></td>
+		</tr>`;
+	}
+	addRuleModalActionRow() {
+		const $tb = this.$root.find(".sd-mact-table tbody");
+		if ($tb.length) $tb.append(this.ruleActionRowHtml({ action_type: "Create Activity", summary: "", due_assign: "1 ngày • NV phụ trách" }));
+	}
 	newRuleModal() {
+		this.closeModal();
+		const fields = ["deal_value", "status", "source", "territory", "lead_name", "organization", "annual_revenue", "email", "mobile_no", ""];
+		const ops = [">=", "<=", "contains", "equals", "not equals", "in", "is set"];
+		const triggers = ["Stage is set to", "On create", "On create and edit", "After creation", "After last update", "Based on date field", "On webhook"];
+		const html = `
+		<div class="sd-modal-backdrop" data-act="rule_modal_close" role="dialog" aria-modal="true" aria-labelledby="sd-rule-modal-title">
+			<div class="sd-modal" data-act="noop">
+				<div class="sd-modal-head">
+					<div class="sd-modal-head-l">
+						<span class="sd-modal-ico">${this.svg("code", 20)}</span>
+						<h3 id="sd-rule-modal-title" class="sd-modal-title">Tạo quy tắc mới</h3>
+					</div>
+					<button type="button" class="sd-modal-close" aria-label="Đóng" data-act="rule_modal_close">${this.svg("close", 16)}</button>
+				</div>
+				<div class="sd-modal-body">
+					<div class="sd-modal-grid2">
+						<div class="sd-modal-col">
+							<div class="sd-mfield">
+								<label class="sd-mlabel" for="sd-r-name">Tên quy tắc <span class="req">*</span></label>
+								<input id="sd-r-name" type="text" class="sd-minput" name="rule_name" placeholder="VD: Nhắc gọi lead - 24521756" />
+							</div>
+							<div class="sd-mfield">
+								<label class="sd-mlabel" for="sd-r-model">Model áp dụng <span class="req">*</span></label>
+								<select id="sd-r-model" class="sd-mselect" name="target_doctype">
+									<option value="CRM Lead" selected>CRM Lead</option>
+									<option value="CRM Deal">CRM Deal</option>
+								</select>
+							</div>
+							<div class="sd-mfield">
+								<label class="sd-mlabel" for="sd-r-trig">Loại Trigger <span class="req">*</span></label>
+								<select id="sd-r-trig" class="sd-mselect" name="trigger_type">
+									${triggers.map((t) => `<option value="${this.esc(t)}">${this.esc(t)}</option>`).join("")}
+								</select>
+							</div>
+							<div class="sd-mfield">
+								<label class="sd-mlabel" for="sd-r-delay">Giai đoạn / Độ trễ (giờ)</label>
+								<input id="sd-r-delay" type="text" class="sd-minput" name="stage_or_delay" value="24" placeholder="VD: 24 hoặc Báo giá" />
+							</div>
+						</div>
+						<div class="sd-modal-col">
+							<div class="sd-mfield">
+								<span class="sd-mlabel">Điều kiện lọc (Domain)</span>
+								<div class="sd-mdomain-row">
+									<div class="sd-mdomain-cell">
+										<label class="sd-msublabel" for="sd-r-ff">Trường</label>
+										<select id="sd-r-ff" class="sd-mselect sd-mselect-sm" name="filter_field">
+											${fields.map((f) => `<option value="${this.esc(f)}">${this.esc(f || "Không lọc")}</option>`).join("")}
+										</select>
+									</div>
+									<div class="sd-mdomain-cell">
+										<label class="sd-msublabel" for="sd-r-fo">Toán tử</label>
+										<select id="sd-r-fo" class="sd-mselect sd-mselect-sm" name="filter_operator">
+											${ops.map((o) => `<option value="${this.esc(o)}">${this.esc(o)}</option>`).join("")}
+										</select>
+									</div>
+									<div class="sd-mdomain-cell">
+										<label class="sd-msublabel" for="sd-r-fv">Giá trị</label>
+										<input id="sd-r-fv" type="text" class="sd-minput sd-minput-sm" name="filter_value" value="1.000.000" />
+									</div>
+								</div>
+							</div>
+							<div class="sd-mfield">
+								<label class="sd-mlabel" for="sd-r-pp">Pain Point (B1/B9)</label>
+								<input id="sd-r-pp" type="text" class="sd-minput" name="pain_point" value="B1 — Tránh bỏ sót lead nóng quá 24h" placeholder="B1 — Tránh bỏ sót lead nóng quá 24h" />
+							</div>
+							<div class="sd-mtoggle-wrap">
+								<div class="sd-mtoggle-card">
+									<span class="sd-mlabel">Đang bật</span>
+									<button type="button" class="sd-switch is-on" role="switch" aria-checked="true" aria-label="Đang bật" data-act="rule_modal_toggle" data-enabled="1">
+										<span class="sd-switch-thumb"></span>
+									</button>
+								</div>
+							</div>
+						</div>
+					</div>
+					<div class="sd-mact-sec">
+						<div class="sd-mact-head">
+							<h4>Danh sách hành động</h4>
+							<button type="button" class="sd-mact-add" data-act="rule_modal_add_act">+ Thêm hành động</button>
+						</div>
+						<div class="sd-mact-box">
+							<table class="sd-mact-table">
+								<thead>
+									<tr>
+										<th style="width:192px">Loại hành động</th>
+										<th>Tham số / Tóm tắt</th>
+										<th style="width:224px">Hạn (ngày) / Người nhận</th>
+										<th class="r">Xóa</th>
+									</tr>
+								</thead>
+								<tbody>
+									${this.ruleActionRowHtml({ action_type: "Create Activity", summary: "Gọi nhắc khách hàng chốt đơn", due_assign: "3 ngày • NV phụ trách" })}
+									${this.ruleActionRowHtml({ action_type: "Send Message", summary: "Gửi tin Zalo OA kèm mã giảm", due_assign: "0 ngày • SĐT khách" })}
+								</tbody>
+							</table>
+						</div>
+					</div>
+					<div class="sd-modal-foot">
+						<button type="button" class="sd-modal-btn" data-act="rule_modal_close">Hủy</button>
+						<button type="button" class="sd-modal-btn is-primary" data-act="rule_modal_save">${this.svg("check", 16)}<span>Lưu quy tắc</span></button>
+					</div>
+				</div>
+			</div>
+		</div>`;
+		this.$root.append(html);
+		$(document).on("keydown.dmxModal", (e) => { if (e.key === "Escape") this.closeModal(); });
+	}
+	saveRuleModal(el) {
+		const $m = this.$root.find(".sd-modal");
+		const rule_name = ($m.find("[name=rule_name]").val() || "").trim();
+		if (!rule_name) {
+			this.toast("Vui lòng nhập Tên quy tắc", "orange");
+			return $m.find("[name=rule_name]").trigger("focus");
+		}
+		const target_doctype = $m.find("[name=target_doctype]").val() || "CRM Lead";
+		const trigger_type = $m.find("[name=trigger_type]").val() || "Stage is set to";
+		const stageOrDelay = ($m.find("[name=stage_or_delay]").val() || "").trim();
+		const filter_field = ($m.find("[name=filter_field]").val() || "").trim();
+		const filter_operator = $m.find("[name=filter_operator]").val() || ">=";
+		let filter_value = ($m.find("[name=filter_value]").val() || "").trim();
+		if (filter_field && [">=", "<="].includes(filter_operator) && /^[\d.,\s]+$/.test(filter_value)) {
+			filter_value = filter_value.replace(/\./g, "").replace(/,/g, ".").replace(/\s+/g, "");
+		}
+		const pain_point = ($m.find("[name=pain_point]").val() || "").trim();
+		const enabled = $m.find(".sd-switch").hasClass("is-on") ? 1 : 0;
+
+		const actions = [];
+		$m.find(".sd-mact-table tbody tr").each((_, tr) => {
+			const $tr = $(tr);
+			const action_type = $tr.find("[name=act_type]").val() || "Create Activity";
+			const summary = ($tr.find("[name=act_summary]").val() || "").trim();
+			const dueRaw = ($tr.find("[name=act_due_assign]").val() || "").trim();
+			const dueMatch = dueRaw.match(/-?\d+/);
+			const emailMatch = dueRaw.match(/[A-Z0-9._%+-]+@[A-Z0-9.-]+\.[A-Z]{2,}/i);
+			const act = { action_type };
+			if (action_type === "Create Activity") {
+				act.activity_type = "Call";
+				act.activity_summary = summary || `Theo dõi ${rule_name}`;
+				act.due_in_days = dueMatch ? parseInt(dueMatch[0], 10) : 1;
+				if (emailMatch) act.assign_to_user = emailMatch[0];
+			} else if (action_type === "Send Message") {
+				act.message_template = summary;
+			} else if (action_type === "Update Record" || action_type === "Create Record") {
+				const parts = summary.split("=");
+				act.target_field = parts.length > 1 ? parts[0].trim() : "tag";
+				act.target_value = parts.length > 1 ? parts.slice(1).join("=").trim() : summary;
+			} else if (action_type === "Send Webhook Notification") {
+				if (/^https?:\/\//i.test(summary)) act.webhook_url = summary;
+				else act.message_template = summary;
+			} else if (action_type === "Add Followers" && emailMatch) {
+				act.assign_to_user = emailMatch[0];
+			}
+			actions.push(act);
+		});
+		if (!actions.length) return this.toast("Vui lòng thêm ít nhất 1 hành động", "orange");
+
+		const doc = {
+			doctype: "DMX Automation Rule",
+			rule_name,
+			target_doctype,
+			trigger_type,
+			enabled,
+			filter_field,
+			filter_operator: filter_field ? filter_operator : "",
+			filter_value: filter_field ? filter_value : "",
+			pain_point,
+			actions,
+		};
+		if (trigger_type === "Stage is set to" && stageOrDelay && !/^-?\d+$/.test(stageOrDelay)) {
+			doc.target_stage = stageOrDelay;
+		} else if (stageOrDelay && /^-?\d+$/.test(stageOrDelay)) {
+			doc.delay_hours = parseInt(stageOrDelay, 10);
+		} else if (stageOrDelay) {
+			doc.target_stage = stageOrDelay;
+		}
+
+		el.prop("disabled", true);
+		frappe.call({ method: "frappe.client.insert", args: { doc } })
+			.then((r) => {
+				this.closeModal();
+				this.toast("Đã tạo quy tắc mới");
+				this._ruleSel = r.message && r.message.name;
+				this.vAutomation();
+			})
+			.catch((e) => {
+				const msg = (e && e.message) || "Không lưu được quy tắc, vui lòng kiểm tra lại.";
+				this.toast(msg, "red");
+			})
+			.finally(() => el.prop("disabled", false));
+	}
+
+	/* ================================================================ 11B. THIẾT BỊ & BẢO DƯỠNG KH (FIGMA #9:205) */
+	formatPhone(p) {
+		const d = String(p || "").replace(/\D+/g, "");
+		if (d.length === 10) return `${d.slice(0, 4)} ${d.slice(4, 7)} ${d.slice(7)}`;
+		return p || "—";
+	}
+	vAppliances() {
+		this.loading();
+		if (!this._appFilter) this._appFilter = { search: "", cycle: "", status: "", sort: "asc" };
+		frappe.call({
+			method: "frappe.client.get_list",
+			args: {
+				doctype: "DMX Customer Appliance",
+				fields: ["name", "customer", "customer_phone", "customer_email", "item_code", "item_name", "sales_invoice", "purchase_date", "maintenance_cycle", "cycle_days", "next_due_date", "warranty_expiry_date", "reminder_status", "linked_deal"],
+				order_by: "next_due_date asc",
+				limit_page_length: 500,
+			},
+		}).then((r) => {
+			this._appRows = r.message || [];
+			const total = this._appRows.length;
+			const pending = this._appRows.filter((x) => x.reminder_status === "Chờ đến hạn").length;
+			const dealCount = this._appRows.filter((x) => x.linked_deal || x.reminder_status === "Đã tạo Deal & Gửi mail").length;
+			const covered = this._appRows.filter((x) => x.linked_deal || ["Đã tạo Deal & Gửi mail", "Đã hoàn tất"].includes(x.reminder_status)).length;
+			const pct = total ? ((covered / total) * 100).toFixed(1).replace(".", ",") : "0,0";
+			const f = this._appFilter;
+
+			this.$root.html(`
+				<div class="sd-accent-bar"></div>
+				<div class="sd-app-head">
+					<div class="sd-app-head-l">
+						<nav class="sd-app-crumb" aria-label="Breadcrumb">
+							<a role="button" tabindex="0" data-act="go" data-v="">Điều phối DMX</a>
+							${this.svg("chevron_right", 14)}
+							<span class="is-cur">Thiết bị &amp; Bảo dưỡng KH</span>
+						</nav>
+						<h1 class="sd-app-title">Thiết bị &amp; Bảo dưỡng KH</h1>
+						<p class="sd-app-sub">Theo dõi chu kỳ vệ sinh máy lạnh (180 ngày) và thay lõi lọc nước (90 ngày) tự động từ Hóa đơn.</p>
+					</div>
+					<div class="sd-app-actions">
+						<button type="button" class="sd-app-btn" data-act="app_sync">${this.svg("refresh", 16)}<span>Đồng bộ từ Hóa đơn</span></button>
+						<button type="button" class="sd-app-btn is-soft" data-act="app_scan">${this.svg("bell", 16)}<span>Quét nhắc bảo dưỡng 90/180 ngày</span></button>
+						<button type="button" class="sd-app-btn is-primary" data-act="app_new">+ Thêm thiết bị</button>
+					</div>
+				</div>
+				<div class="sd-workspace">
+					<section class="sd-app-kpis" aria-label="Chỉ số tổng quan thiết bị và bảo dưỡng">
+						<article class="sd-app-kpi">
+							<div class="sd-app-kpi-l">
+								<span class="sd-app-kpi-lbl">Tổng thiết bị theo dõi</span>
+								<div class="sd-app-kpi-valrow"><span class="sd-app-kpi-val">${total}</span></div>
+							</div>
+							<span class="sd-app-kpi-ico is-blue">${this.svg("monitor", 20)}</span>
+						</article>
+						<article class="sd-app-kpi">
+							<div class="sd-app-kpi-l">
+								<span class="sd-app-kpi-lbl">Sắp / Chờ đến hạn</span>
+								<div class="sd-app-kpi-valrow">
+									<span class="sd-app-kpi-val is-amber">${pending}</span>
+									<span class="sd-app-kpi-pill is-amber">Cần nhắc</span>
+								</div>
+							</div>
+							<span class="sd-app-kpi-ico is-amber">${this.svg("clock", 20)}</span>
+						</article>
+						<article class="sd-app-kpi">
+							<div class="sd-app-kpi-l">
+								<span class="sd-app-kpi-lbl">Đã tạo Deal bảo dưỡng</span>
+								<div class="sd-app-kpi-valrow">
+									<span class="sd-app-kpi-val is-blue">${dealCount}</span>
+									<span class="sd-app-kpi-pill is-blue">Đang xử lý</span>
+								</div>
+							</div>
+							<span class="sd-app-kpi-ico is-blue">${this.svg("file_check", 20)}</span>
+						</article>
+						<article class="sd-app-kpi">
+							<div class="sd-app-kpi-l">
+								<span class="sd-app-kpi-lbl">Tỷ lệ phủ nhắc lịch</span>
+								<div class="sd-app-kpi-valrow">
+									<span class="sd-app-kpi-val is-green">${pct}%</span>
+									<span class="sd-app-kpi-pill is-green">Đạt chuẩn</span>
+								</div>
+							</div>
+							<span class="sd-app-kpi-ico is-green">${this.svg("check_circle", 20)}</span>
+						</article>
+					</section>
+					<section class="sd-app-card" aria-label="Danh sách thiết bị và lịch bảo dưỡng">
+						<div class="sd-app-toolbar">
+							<div class="sd-app-search">
+								<span class="sd-app-search-ico">${this.svg("search", 16)}</span>
+								<input type="search" data-live="1" name="app_search" value="${this.esc(f.search)}" placeholder="Tìm theo tên thiết bị, khách hàng, mã hồ sơ..." />
+							</div>
+							<div class="sd-app-filters">
+								<select class="sd-app-select" data-live="1" name="app_cycle" aria-label="Lọc theo chu kỳ">
+									<option value="" ${!f.cycle ? "selected" : ""}>Chu kỳ: Tất cả</option>
+									<option value="90" ${f.cycle === "90" ? "selected" : ""}>Chu kỳ: 90 ngày</option>
+									<option value="180" ${f.cycle === "180" ? "selected" : ""}>Chu kỳ: 180 ngày</option>
+								</select>
+								<select class="sd-app-select" data-live="1" name="app_status" aria-label="Lọc theo trạng thái">
+									<option value="" ${!f.status ? "selected" : ""}>Trạng thái: Tất cả</option>
+									<option value="Chờ đến hạn" ${f.status === "Chờ đến hạn" ? "selected" : ""}>Trạng thái: Chờ đến hạn</option>
+									<option value="Đã tạo Deal & Gửi mail" ${f.status === "Đã tạo Deal & Gửi mail" ? "selected" : ""}>Trạng thái: Đã tạo Deal</option>
+									<option value="Đã hoàn tất" ${f.status === "Đã hoàn tất" ? "selected" : ""}>Trạng thái: Đã hoàn tất</option>
+									<option value="Đã thu hồi / Đổi trả" ${f.status === "Đã thu hồi / Đổi trả" ? "selected" : ""}>Trạng thái: Đã thu hồi</option>
+								</select>
+								<select class="sd-app-select" data-live="1" name="app_sort" aria-label="Sắp xếp theo ngày đến hạn">
+									<option value="asc" ${f.sort === "asc" ? "selected" : ""}>Sắp xếp: Ngày đến hạn gần nhất</option>
+									<option value="desc" ${f.sort === "desc" ? "selected" : ""}>Sắp xếp: Ngày đến hạn xa nhất</option>
+									<option value="name" ${f.sort === "name" ? "selected" : ""}>Sắp xếp: Mã hồ sơ mới nhất</option>
+								</select>
+							</div>
+						</div>
+						<div class="sd-app-tablewrap">
+							<table class="sd-app-table">
+								<thead>
+									<tr>
+										<th>Mã &amp; Thiết bị</th>
+										<th>Khách hàng</th>
+										<th>Chu kỳ</th>
+										<th>Ngày đến hạn tiếp theo</th>
+										<th>Trạng thái nhắc</th>
+										<th class="r">Deal liên kết / Thao tác</th>
+									</tr>
+								</thead>
+								<tbody class="sd-app-tbody"></tbody>
+							</table>
+						</div>
+					</section>
+				</div>`);
+			this.live = ($el) => {
+				const nm = $el.attr("name");
+				if (nm === "app_search") this._appFilter.search = $el.val() || "";
+				if (nm === "app_cycle") this._appFilter.cycle = $el.val() || "";
+				if (nm === "app_status") this._appFilter.status = $el.val() || "";
+				if (nm === "app_sort") this._appFilter.sort = $el.val() || "asc";
+				this.renderAppliancesTable();
+			};
+			this.renderAppliancesTable();
+		}).catch((e) => this.fail(e));
+	}
+	renderAppliancesTable() {
+		const f = this._appFilter || {};
+		const q = (f.search || "").trim().toLowerCase();
+		const today = new Date();
+		today.setHours(0, 0, 0, 0);
+
+		let rows = (this._appRows || []).filter((x) => {
+			const cDays = String(x.cycle_days || ((x.maintenance_cycle || "").includes("90") ? 90 : 180));
+			if (f.cycle && cDays !== f.cycle) return false;
+			if (f.status && x.reminder_status !== f.status) return false;
+			if (q) {
+				const hay = `${x.name || ""} ${x.item_name || ""} ${x.item_code || ""} ${x.customer || ""} ${x.customer_phone || ""} ${x.linked_deal || ""}`.toLowerCase();
+				if (!hay.includes(q)) return false;
+			}
+			return true;
+		});
+
+		rows = rows.slice().sort((a, b) => {
+			if (f.sort === "desc") return String(b.next_due_date || "").localeCompare(String(a.next_due_date || ""));
+			if (f.sort === "name") return String(b.name || "").localeCompare(String(a.name || ""));
+			return String(a.next_due_date || "").localeCompare(String(b.next_due_date || ""));
+		});
+
+		const statusMeta = (s) => {
+			if (s === "Chờ đến hạn") return { cls: "is-wait", text: "Chờ đến hạn" };
+			if (s === "Đã tạo Deal & Gửi mail") return { cls: "is-deal", text: "Đã tạo Deal" };
+			if (s === "Đã hoàn tất") return { cls: "is-done", text: "Đã hoàn tất" };
+			return { cls: "is-revoked", text: s || "Khác" };
+		};
+
+		const html = rows.map((x) => {
+			const is90 = Number(x.cycle_days) === 90 || (x.maintenance_cycle || "").includes("90");
+			const cat = is90 ? "Máy lọc nước" : "Máy lạnh";
+			const dueDate = this.parse(x.next_due_date);
+			const diffDays = dueDate ? Math.round((dueDate - today) / 86400000) : 999;
+			const isSoon = diffDays <= 10;
+			const st = statusMeta(x.reminder_status);
+			const actionCell = x.linked_deal
+				? `<a class="sd-app-deal-link" data-act="noop" href="/app/crm-deal/${encodeURIComponent(x.linked_deal)}">${this.esc(x.linked_deal)}</a>`
+				: `<a class="sd-app-detail-btn" data-act="noop" href="/app/dmx-customer-appliance/${encodeURIComponent(x.name)}">Xem chi tiết</a>`;
+			return `<tr>
+				<td>
+					<div class="sd-app-name">${this.esc(x.item_name || x.item_code || x.name)}</div>
+					<div class="sd-app-meta">${this.esc(x.name)} · ${cat}</div>
+				</td>
+				<td>
+					<div class="sd-app-cust">${this.esc(x.customer || "—")}</div>
+					<div class="sd-app-meta">${this.esc(this.formatPhone(x.customer_phone))}</div>
+				</td>
+				<td><span class="sd-app-pill ${is90 ? "is-90" : "is-180"}">${is90 ? "90 ngày" : "180 ngày"}</span></td>
+				<td><span class="sd-app-due ${isSoon ? "is-soon" : ""}">${this.esc(this.fdate(x.next_due_date) || "—")}</span></td>
+				<td><span class="sd-app-pill ${st.cls}">${this.esc(st.text)}</span></td>
+				<td class="r">${actionCell}</td>
+			</tr>`;
+		}).join("");
+
+		this.$root.find(".sd-app-tbody").html(
+			html || '<tr><td colspan="6" class="sd-empty" style="padding:32px">Chưa có thiết bị nào khớp bộ lọc.</td></tr>'
+		);
+	}
+	syncAppliances(el) {
+		el.prop("disabled", true);
+		frappe.call({ method: "dmx_crm_custom.api_a49.sync_existing_invoices_to_appliances" })
+			.then((r) => {
+				const cnt = (r.message && r.message.synced_count) || 0;
+				this.toast(cnt ? `Đã đồng bộ thêm ${cnt} thiết bị từ Hóa đơn.` : "Tất cả hóa đơn đã được đồng bộ.");
+				this.vAppliances();
+			})
+			.catch((e) => this.toast((e && e.message) || "Đồng bộ hóa đơn thất bại.", "red"))
+			.finally(() => el.prop("disabled", false));
+	}
+	scanAppliances(el) {
+		el.prop("disabled", true);
+		frappe.call({ method: "dmx_crm_custom.api_a49.run_maintenance_reminder_job" })
+			.then((r) => {
+				const cnt = (r.message && r.message.processed_count) || 0;
+				this.toast(cnt ? `Đã quét và tạo ${cnt} Deal nhắc bảo dưỡng.` : "Không có thiết bị mới đến hạn trong 7 ngày tới.");
+				this.vAppliances();
+			})
+			.catch((e) => this.toast((e && e.message) || "Quét nhắc bảo dưỡng thất bại.", "red"))
+			.finally(() => el.prop("disabled", false));
+	}
+	newApplianceModal() {
 		const d = new frappe.ui.Dialog({
-			title: "Tạo quy tắc mới",
+			title: "Thêm thiết bị theo dõi bảo dưỡng",
 			fields: [
-				{ fieldname: "rule_name", label: "Tên quy tắc", fieldtype: "Data", reqd: 1 },
-				{ fieldname: "target_doctype", label: "Đối tượng áp dụng", fieldtype: "Select", options: "CRM Lead\nCRM Deal", reqd: 1, default: "CRM Deal" },
-				{ fieldname: "trigger_type", label: "Điều kiện kích hoạt", fieldtype: "Select", options: "On create\nOn create and edit\nStage is set to\nAfter creation\nAfter last update\nBased on date field\nOn webhook", reqd: 1, default: "On create" },
-				{ fieldname: "filter_field", label: "Trường lọc", fieldtype: "Data" },
-				{ fieldname: "filter_operator", label: "Toán tử lọc", fieldtype: "Select", options: "contains\nequals\nnot equals\n>=\n<=\nin\nis set", default: "contains" },
-				{ fieldname: "filter_value", label: "Giá trị lọc", fieldtype: "Data" },
-				{ fieldname: "action_type", label: "Loại hành động đầu tiên", fieldtype: "Select", options: "Update Record\nCreate Activity\nSend Message\nAdd Followers\nCreate Record\nSend Webhook Notification", reqd: 1, default: "Create Activity" },
-				{ fieldname: "activity_type", label: "Loại hoạt động", fieldtype: "Select", options: "Call\nTo-Do\nMeeting", default: "Call", depends_on: "eval:doc.action_type=='Create Activity'" },
+				{ fieldname: "customer", label: "Khách hàng", fieldtype: "Link", options: "Customer", reqd: 1 },
+				{ fieldname: "item_code", label: "Sản phẩm", fieldtype: "Link", options: "Item", reqd: 1 },
+				{ fieldname: "purchase_date", label: "Ngày mua / Lắp đặt", fieldtype: "Date", default: frappe.datetime.get_today(), reqd: 1 },
+				{ fieldname: "maintenance_cycle", label: "Chu kỳ bảo dưỡng", fieldtype: "Select", options: "90 ngày - Thay lõi lọc nước\n180 ngày - Vệ sinh máy lạnh", default: "90 ngày - Thay lõi lọc nước", reqd: 1 },
+				{ fieldname: "notes", label: "Ghi chú kỹ thuật", fieldtype: "Small Text" },
 			],
-			primary_action_label: "Tạo quy tắc",
+			primary_action_label: "Lưu thiết bị",
 			primary_action: (v) => {
-				const doc = {
-					doctype: "DMX Automation Rule",
-					rule_name: v.rule_name,
-					target_doctype: v.target_doctype,
-					trigger_type: v.trigger_type,
-					filter_field: v.filter_field,
-					filter_operator: v.filter_operator,
-					filter_value: v.filter_value,
-					enabled: 1,
-					actions: [{ action_type: v.action_type, activity_type: v.activity_type }],
-				};
-				frappe.call({ method: "frappe.client.insert", args: { doc } })
-					.then((r) => { d.hide(); this.toast("Đã tạo quy tắc mới"); this._ruleSel = r.message && r.message.name; this.vAutomation(); });
+				const cycle_days = (v.maintenance_cycle || "").includes("90") ? 90 : 180;
+				const next_due_date = frappe.datetime.add_days(v.purchase_date, cycle_days);
+				frappe.call({
+					method: "frappe.client.insert",
+					args: {
+						doc: {
+							doctype: "DMX Customer Appliance",
+							...v,
+							cycle_days,
+							next_due_date,
+							reminder_status: "Chờ đến hạn",
+						},
+					},
+				}).then(() => { d.hide(); this.toast("Đã thêm thiết bị theo dõi mới"); this.vAppliances(); });
 			},
 		});
 		d.show();
