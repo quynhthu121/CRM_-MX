@@ -13,6 +13,8 @@ import os
 import random
 from datetime import date, timedelta
 
+from staff_identity import GIA_HAN_EMAIL, GIA_HAN_FULL_NAME
+
 REPO = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 OUT_DIR = os.path.join(REPO, "data", "csv_a422")
 WOO_CSV = os.path.join(REPO, "wordpress", "woocommerce_10_products.csv")
@@ -25,7 +27,7 @@ ABBR = "DMX"
 MEMBERS = [
     ("24521756@gm.uit.edu.vn", "Thạch Thanh Thủy"),
     ("24521724@gm.uit.edu.vn", "Đinh Thị Quỳnh Thư"),
-    ("24520449@gm.uit.edu.vn", "Ngô Gia Hân"),
+    (GIA_HAN_EMAIL, GIA_HAN_FULL_NAME),
     ("24521415@gm.uit.edu.vn", "Nguyễn Châu Hoàng Phương"),
 ]
 OWNER_EMAILS = [m[0] for m in MEMBERS]

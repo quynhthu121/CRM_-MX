@@ -21,6 +21,11 @@ from datetime import datetime
 import frappe
 from frappe.utils import add_days, cint, flt, getdate, nowdate
 
+from staff_identity import (
+	GIA_HAN_EMAIL, GIA_HAN_FIRST_NAME, GIA_HAN_FULL_NAME, GIA_HAN_LAST_NAME,
+	normalize_gia_han_sales_person,
+)
+
 SITE = sys.argv[1] if len(sys.argv) > 1 else "dmx.localhost"
 REPO = os.environ.get("REPO_DIR", os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 PASSWORD = os.environ.get("ADMIN_PASSWORD", "admin123")
@@ -65,10 +70,10 @@ UIT_MEMBERS = [
 		],
 	},
 	{
-		"email": "24520449@gm.uit.edu.vn",
-		"first_name": "Ngô Gia",
-		"last_name": "Hân",
-		"full_name": "Ngô Gia Hân",
+		"email": GIA_HAN_EMAIL,
+		"first_name": GIA_HAN_FIRST_NAME,
+		"last_name": GIA_HAN_LAST_NAME,
+		"full_name": GIA_HAN_FULL_NAME,
 		"dept": "Phòng Kinh doanh Cửa hàng",
 		"desig": "Chuyên viên Kinh doanh Cửa hàng",
 		"team": "Đội Kinh doanh Cửa hàng",
@@ -121,21 +126,8 @@ def attach_avatar(filename, user_email):
 
 
 def step_a1_users_and_avatars():
-	log("A1: Chuẩn hóa 4 user @gm.uit.edu.vn, avatar, chữ ký email, sửa tên Ngô Gia Hân & tắt 4 email giả cũ")
+	log("A1: Chuẩn hóa 4 user @gm.uit.edu.vn, avatar, chữ ký email, đồng bộ tên Nguyễn Ngô Gia Hân & tắt 4 email giả cũ")
 	from frappe.utils.password import update_password
-
-	# Sửa tên Sales Person 'Nguyễn Ngô Gia Hân' -> 'Ngô Gia Hân' nếu tồn tại
-	if frappe.db.exists("Sales Person", "Nguyễn Ngô Gia Hân"):
-		if frappe.db.exists("Sales Person", "Ngô Gia Hân"):
-			try:
-				frappe.rename_doc("Sales Person", "Nguyễn Ngô Gia Hân", "Ngô Gia Hân", merge=True, force=True)
-			except Exception:
-				frappe.db.set_value("Sales Person", "Nguyễn Ngô Gia Hân", "sales_person_name", "Ngô Gia Hân")
-		else:
-			try:
-				frappe.rename_doc("Sales Person", "Nguyễn Ngô Gia Hân", "Ngô Gia Hân", force=True)
-			except Exception:
-				frappe.db.set_value("Sales Person", "Nguyễn Ngô Gia Hân", "sales_person_name", "Ngô Gia Hân")
 
 	parent_dept = frappe.db.get_value("Department", {"company": COMPANY, "is_group": 1}, "name") or "All Departments"
 	for m in UIT_MEMBERS:
@@ -230,6 +222,12 @@ def step_a1_users_and_avatars():
 		if frappe.db.exists("User", old_email):
 			frappe.db.set_value("User", old_email, "enabled", 0)
 
+	normalize_gia_han_sales_person(frappe)
+	if frappe.db.exists("DocType", "CRM Sales Hierarchy"):
+		hierarchy = frappe.db.get_value("CRM Sales Hierarchy", {"user": GIA_HAN_EMAIL}, "name")
+		if hierarchy:
+			frappe.db.set_value("CRM Sales Hierarchy", hierarchy, "full_name", GIA_HAN_FULL_NAME)
+
 	# Đảm bảo MỌI System User còn lại đang bật (sales01..04, cskh02, Administrator) đều có avatar + timezone
 	for u in frappe.get_all(
 		"User",
@@ -263,7 +261,7 @@ def step_a2_sales_teams_and_tags():
 			"alias": f"cuahang@{CRM_DOMAIN}",
 			"email_acc": "Đội Kinh doanh Cửa hàng DMX",
 			"target": 5_500_000_000,
-			"members": ["Đinh Thị Quỳnh Thư", "Ngô Gia Hân", "Lê Quốc Huy", "Phạm Thu Hà"],
+			"members": ["Đinh Thị Quỳnh Thư", GIA_HAN_FULL_NAME, "Lê Quốc Huy", "Phạm Thu Hà"],
 		},
 		{
 			"name": "Đội CSKH & Bảo hành",
