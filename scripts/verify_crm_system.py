@@ -107,7 +107,13 @@ def main():
                OR IFNULL(deal_owner,'')='' OR IFNULL(deal_value,0)<=0
                OR (status='Thất bại' AND IFNULL(lost_reason,'')='')
         """)[0][0]
-        item_bad = db.sql("SELECT COUNT(*) FROM tabItem WHERE disabled=0 AND (IFNULL(standard_rate,0)<=0 OR IFNULL(valuation_rate,0)<=0)")[0][0]
+        item_bad = db.sql("""
+            SELECT COUNT(*) FROM tabItem
+            WHERE disabled=0 AND (
+                (is_stock_item=1 AND (IFNULL(standard_rate,0)<=0 OR IFNULL(valuation_rate,0)<=0))
+                OR (is_stock_item=0 AND (IFNULL(standard_rate,0)<0 OR IFNULL(valuation_rate,0)<0))
+            )
+        """)[0][0]
         lead_months = len(db.sql("SELECT DISTINCT DATE_FORMAT(creation,'%Y-%m') FROM `tabCRM Lead`"))
         deal_months = len(db.sql("SELECT DISTINCT DATE_FORMAT(creation,'%Y-%m') FROM `tabCRM Deal`"))
         check("P2. 0 Lead/Deal/Item thiếu trường bắt buộc",

@@ -105,37 +105,37 @@ SUPPLIER_GROUPS_AND_SUPPLIERS = {
 # (item_code, item_name, item_group, is_stock_item, standard_rate, valuation_rate, warranty_days, description)
 NEW_ITEMS = [
     # Điện thoại & Laptop (cho trade-in & bảo hiểm rơi vỡ)
-    ("EXT-IP16-128", "Điện thoại iPhone 16 128GB Chính hãng", "Điện tử - Điện máy", 1, 20990000, 17500000, 365, "Điện thoại iPhone đời mới, hỗ trợ thu cũ đổi mới & bảo hiểm rơi vỡ."),
-    ("EXT-IP13-OLD", "Điện thoại iPhone 13 128GB (Máy thu cũ)", "Điện tử - Điện máy", 1, 8500000, 6500000, 180, "Model thu cũ đổi mới / tân trang bán lại."),
-    ("EXT-SS-A55", "Điện thoại Samsung Galaxy A55 5G 128GB", "Điện tử - Điện máy", 1, 9990000, 7800000, 365, "Smartphone tầm trung Samsung, hỗ trợ trả góp 0% và ví trả sau."),
-    ("EXT-LT-ASUS15", "Laptop ASUS Vivobook 15 i5 16GB/512GB", "Điện tử - Điện máy", 1, 15490000, 12800000, 730, "Laptop văn phòng bảo hành chính hãng 24 tháng."),
+    ("EXT-IP16-128", "Điện thoại iPhone 16 128GB Chính hãng", "Điện thoại & Tablet", 1, 20990000, 17500000, 365, "Điện thoại iPhone đời mới, hỗ trợ thu cũ đổi mới & bảo hiểm rơi vỡ."),
+    ("EXT-IP13-OLD", "Điện thoại iPhone 13 128GB (Máy thu cũ)", "Điện thoại & Tablet", 1, 8500000, 6500000, 180, "Model thu cũ đổi mới / tân trang bán lại."),
+    ("EXT-SS-A55", "Điện thoại Samsung Galaxy A55 5G 128GB", "Điện thoại & Tablet", 1, 9990000, 7800000, 365, "Smartphone tầm trung Samsung, hỗ trợ trả góp 0% và ví trả sau."),
+    ("EXT-LT-ASUS15", "Laptop ASUS Vivobook 15 i5 16GB/512GB", "Laptop & Thiết bị văn phòng", 1, 15490000, 12800000, 730, "Laptop văn phòng bảo hành chính hãng 24 tháng."),
     # Phụ kiện (stock)
-    ("EXT-PK-GIATREO", "Giá treo Tivi nghiêng đa năng 43-75 inch", "Gia dụng", 1, 450000, 240000, 180, "Phụ kiện treo tường chịu lực cho tivi 43-75 inch."),
-    ("EXT-PK-LOATHANH", "Loa thanh Soundbar Samsung 2.1CH 300W", "Điện tử - Điện máy", 1, 3490000, 2450000, 365, "Loa thanh kết nối Bluetooth/HDMI ARC đi kèm tivi."),
-    ("EXT-PK-OCAM", "Ổ cắm điện chống sét Lioa 6 lỗ 3m", "Gia dụng", 1, 290000, 165000, 365, "Ổ cắm bảo vệ quá áp cho thiết bị điện máy."),
-    ("EXT-PK-OPLUNG", "Ốp lưng chống sốc MagSafe iPhone", "Gia dụng", 1, 250000, 110000, 90, "Phụ kiện ốp lưng bảo vệ điện thoại."),
-    ("EXT-PK-CUONGLUC", "Kính cường lực full màn hình 9H", "Gia dụng", 1, 190000, 75000, 30, "Kính cường lực chống trầy xước màn hình."),
-    ("EXT-PK-SACDP", "Pin sạc dự phòng 10.000mAh sạc nhanh 20W", "Gia dụng", 1, 690000, 420000, 365, "Sạc dự phòng chính hãng kèm cáp USB-C."),
-    ("EXT-PK-ONGTHOAT", "Bộ ống cấp & thoát nước máy giặt 2.5m", "Gia dụng", 1, 150000, 80000, 90, "Phụ kiện lắp đặt máy giặt."),
+    ("EXT-PK-GIATREO", "Giá treo Tivi nghiêng đa năng 43-75 inch", "Phụ kiện & Vật tư lắp đặt", 1, 450000, 240000, 180, "Phụ kiện treo tường chịu lực cho tivi 43-75 inch."),
+    ("EXT-PK-LOATHANH", "Loa thanh Soundbar Samsung 2.1CH 300W", "Điện tử - Nghe nhìn", 1, 3490000, 2450000, 365, "Loa thanh kết nối Bluetooth/HDMI ARC đi kèm tivi."),
+    ("EXT-PK-OCAM", "Ổ cắm điện chống sét Lioa 6 lỗ 3m", "Phụ kiện & Vật tư lắp đặt", 1, 290000, 165000, 365, "Ổ cắm bảo vệ quá áp cho thiết bị điện máy."),
+    ("EXT-PK-OPLUNG", "Ốp lưng chống sốc MagSafe iPhone", "Phụ kiện & Vật tư lắp đặt", 1, 250000, 110000, 90, "Phụ kiện ốp lưng bảo vệ điện thoại."),
+    ("EXT-PK-CUONGLUC", "Kính cường lực full màn hình 9H", "Phụ kiện & Vật tư lắp đặt", 1, 190000, 75000, 30, "Kính cường lực chống trầy xước màn hình."),
+    ("EXT-PK-SACDP", "Pin sạc dự phòng 10.000mAh sạc nhanh 20W", "Phụ kiện & Vật tư lắp đặt", 1, 690000, 420000, 365, "Sạc dự phòng chính hãng kèm cáp USB-C."),
+    ("EXT-PK-ONGTHOAT", "Bộ ống cấp & thoát nước máy giặt 2.5m", "Phụ kiện & Vật tư lắp đặt", 1, 150000, 80000, 90, "Phụ kiện lắp đặt máy giặt."),
     # Vật tư lắp đặt (stock)
-    ("EXT-VT-ONGDONG", "Ống đồng máy lạnh Thái Lan (tính theo mét)", "Gia dụng", 1, 180000, 115000, 0, "Vật tư ống đồng + bảo ôn lắp đặt máy lạnh."),
-    ("EXT-VT-DAYDIEN", "Dây điện Cadivi 2x2.5mm (tính theo mét)", "Gia dụng", 1, 35000, 20000, 0, "Vật tư dây nguồn lắp đặt điện lạnh."),
-    ("EXT-VT-CB", "CB chống giật Panasonic 20A", "Gia dụng", 1, 120000, 70000, 180, "Thiết bị đóng ngắt an toàn cho máy lạnh."),
-    ("EXT-VT-GIADO", "Cặp giá đỡ dàn nóng máy lạnh sơn tĩnh điện", "Gia dụng", 1, 180000, 95000, 180, "Giá đỡ thép chữ L cho dàn nóng 1-2 HP."),
-    # Dịch vụ (non-stock, lưu ý standard_rate > 0 & valuation_rate > 0 để qua verify_crm_system)
-    ("EXT-DV-BHMR12", "Gói bảo hành mở rộng 12 tháng", "Gia dụng", 0, 590000, 220000, 365, "Gia hạn bảo hành thêm 12 tháng, mua kèm trong 30 ngày."),
-    ("EXT-DV-BH1D1", "Gói bảo hành 1 đổi 1 (11 tháng)", "Gia dụng", 0, 790000, 310000, 330, "Kích hoạt sau 30 ngày đầu 1 đổi 1 của ĐMX; mua kèm trong 7 ngày."),
-    ("EXT-DV-BHRV6", "Gói bảo hiểm rơi vỡ 6 tháng", "Gia dụng", 0, 690000, 280000, 180, "Bảo hiểm rơi vỡ, vào nước cho điện thoại/laptop (6 tháng)."),
-    ("EXT-DV-BHRV12", "Gói bảo hiểm rơi vỡ 12 tháng", "Gia dụng", 0, 1190000, 480000, 365, "Bảo hiểm rơi vỡ, vào nước cho điện thoại/laptop (12 tháng)."),
-    ("EXT-DV-VSMG", "Dịch vụ vệ sinh lồng giặt Thợ ĐMX", "Gia dụng", 0, 350000, 150000, 0, "Tháo lồng vệ sinh máy giặt cửa trước/cửa trên tại nhà."),
-    ("EXT-DV-LAPML", "Dịch vụ lắp đặt máy lạnh cơ bản", "Gia dụng", 0, 400000, 180000, 90, "Công lắp đặt dàn nóng/dàn lạnh chuẩn kỹ thuật ĐMX."),
-    ("EXT-DV-TREOTV", "Dịch vụ treo Tivi tường", "Gia dụng", 0, 250000, 110000, 90, "Khoan bắt giá treo tường và cân chỉnh Tivi."),
-    ("EXT-DV-THAODO", "Dịch vụ tháo dỡ máy cũ", "Gia dụng", 0, 200000, 90000, 0, "Tháo dỡ máy lạnh/máy giặt cũ an toàn trước khi lắp máy mới."),
-    ("EXT-DV-THUGOM", "Dịch vụ thu gom máy cũ tái chế", "Gia dụng", 0, 100000, 50000, 0, "Thu gom tận nhà thiết bị điện tử cũ để tái chế."),
-    ("EXT-DV-SUACHUA", "Dịch vụ sửa chữa ngoài bảo hành (tính phí)", "Gia dụng", 0, 1200000, 650000, 90, "Sửa chữa thay linh kiện cho thiết bị lỗi người dùng hoặc hết hạn BH."),
-    ("EXT-TI-TRU-GIA", "Trừ giá trị thu cũ đổi mới (Trade-in)", "Gia dụng", 0, 1, 1, 0, "Dòng bù trừ giá trị thu cũ trên Báo giá / Đơn hàng / Hóa đơn (nhập đơn giá âm)."),
-    ("EXT-TI-VOUCHER", "Trợ giá / Voucher thu cũ đổi mới", "Gia dụng", 0, 1, 1, 0, "Dòng trợ giá / voucher khuyến mãi thu cũ đổi mới (nhập đơn giá âm)."),
-    ("EXT-COMBO-TV-GIA-DINH", "Combo Gia đình Tivi 55 QLED + Loa thanh + Giá treo", "Điện tử - Điện máy", 0, 17990000, 14500000, 730, "Product Bundle bán chéo dành cho khách hàng thân thiết."),
+    ("EXT-VT-ONGDONG", "Ống đồng máy lạnh Thái Lan (tính theo mét)", "Phụ kiện & Vật tư lắp đặt", 1, 180000, 115000, 0, "Vật tư ống đồng + bảo ôn lắp đặt máy lạnh."),
+    ("EXT-VT-DAYDIEN", "Dây điện Cadivi 2x2.5mm (tính theo mét)", "Phụ kiện & Vật tư lắp đặt", 1, 35000, 20000, 0, "Vật tư dây nguồn lắp đặt điện lạnh."),
+    ("EXT-VT-CB", "CB chống giật Panasonic 20A", "Phụ kiện & Vật tư lắp đặt", 1, 120000, 70000, 180, "Thiết bị đóng ngắt an toàn cho máy lạnh."),
+    ("EXT-VT-GIADO", "Cặp giá đỡ dàn nóng máy lạnh sơn tĩnh điện", "Phụ kiện & Vật tư lắp đặt", 1, 180000, 95000, 180, "Giá đỡ thép chữ L cho dàn nóng 1-2 HP."),
+    # Dịch vụ (non-stock: phân biệt dịch vụ miễn phí 0đ và dịch vụ tính phí)
+    ("EXT-DV-BHMR12", "Gói bảo hành mở rộng 12 tháng", "Dịch vụ & Bảo hành Tận Tâm", 0, 590000, 220000, 365, "Gia hạn bảo hành thêm 12 tháng, mua kèm trong 30 ngày."),
+    ("EXT-DV-BH1D1", "Gói bảo hành 1 đổi 1 (11 tháng)", "Dịch vụ & Bảo hành Tận Tâm", 0, 790000, 310000, 330, "Kích hoạt sau 30 ngày đầu 1 đổi 1 của ĐMX; mua kèm trong 7 ngày."),
+    ("EXT-DV-BHRV6", "Gói bảo hiểm rơi vỡ 6 tháng", "Dịch vụ & Bảo hành Tận Tâm", 0, 690000, 280000, 180, "Bảo hiểm rơi vỡ, vào nước cho điện thoại/laptop (6 tháng)."),
+    ("EXT-DV-BHRV12", "Gói bảo hiểm rơi vỡ 12 tháng", "Dịch vụ & Bảo hành Tận Tâm", 0, 1190000, 480000, 365, "Bảo hiểm rơi vỡ, vào nước cho điện thoại/laptop (12 tháng)."),
+    ("EXT-DV-VSMG", "Dịch vụ vệ sinh lồng giặt Thợ ĐMX", "Dịch vụ & Bảo hành Tận Tâm", 0, 350000, 150000, 0, "Tháo lồng vệ sinh máy giặt cửa trước/cửa trên tại nhà."),
+    ("EXT-DV-LAPML", "Công lắp đặt máy lạnh cơ bản (Kèm máy mới)", "Dịch vụ & Bảo hành Tận Tâm", 0, 0, 0, 90, "Miễn phí công lắp đặt dàn nóng/dàn lạnh chuẩn kỹ thuật ĐMX khi mua máy mới (vật tư ống đồng/dây điện tính riêng)."),
+    ("EXT-DV-TREOTV", "Công lắp đặt / treo Tivi tường cơ bản", "Dịch vụ & Bảo hành Tận Tâm", 0, 0, 0, 90, "Miễn phí công khoan bắt giá treo tường và cân chỉnh Tivi khi mua tại ĐMX (giá treo tính riêng)."),
+    ("EXT-DV-THAODO", "Dịch vụ tháo dỡ / di dời máy cũ", "Dịch vụ & Bảo hành Tận Tâm", 0, 250000, 110000, 0, "Tháo dỡ, thu hồi gas máy lạnh/máy giặt cũ an toàn trước khi lắp máy mới."),
+    ("EXT-DV-THUGOM", "Dịch vụ thu gom thiết bị cũ tái chế", "Dịch vụ & Bảo hành Tận Tâm", 0, 0, 0, 0, "Miễn phí thu gom tận nhà thiết bị điện tử cũ để tái chế hoặc thu cũ đổi mới."),
+    ("EXT-DV-SUACHUA", "Dịch vụ sửa chữa ngoài bảo hành (tính phí)", "Dịch vụ & Bảo hành Tận Tâm", 0, 1200000, 650000, 90, "Sửa chữa thay linh kiện cho thiết bị lỗi người dùng hoặc hết hạn BH."),
+    ("EXT-TI-TRU-GIA", "Trừ giá trị thu cũ đổi mới (Trade-in)", "Dịch vụ & Bảo hành Tận Tâm", 0, 1, 1, 0, "Dòng bù trừ giá trị thu cũ trên Báo giá / Đơn hàng / Hóa đơn (nhập đơn giá âm)."),
+    ("EXT-TI-VOUCHER", "Trợ giá / Voucher thu cũ đổi mới", "Dịch vụ & Bảo hành Tận Tâm", 0, 1, 1, 0, "Dòng trợ giá / voucher khuyến mãi thu cũ đổi mới (nhập đơn giá âm)."),
+    ("EXT-COMBO-TV-GIA-DINH", "Combo Gia đình Tivi 55 QLED + Loa thanh + Giá treo", "Điện tử - Nghe nhìn", 0, 17990000, 14500000, 730, "Product Bundle bán chéo dành cho khách hàng thân thiết."),
 ]
 
 INSTALLMENT_PLANS = [
@@ -401,6 +401,19 @@ def run_master(site, dry_run=False):
         log("10_master", f"Supplier SRM mới: +{sup_created}")
 
         # 8. Items & Item Price
+        root_ig = frappe.db.get_value("Item Group", {"is_group": 1, "parent_item_group": ["in", ["", None]]}, "name") or "All Item Groups"
+        for ig in (
+            "Điện tử - Nghe nhìn",
+            "Điện lạnh & Điều hòa",
+            "Gia dụng & Lọc nước",
+            "Điện thoại & Tablet",
+            "Laptop & Thiết bị văn phòng",
+            "Phụ kiện & Vật tư lắp đặt",
+            "Dịch vụ & Bảo hành Tận Tâm",
+        ):
+            if not frappe.db.exists("Item Group", ig):
+                frappe.get_doc({"doctype": "Item Group", "item_group_name": ig, "parent_item_group": root_ig}).insert(ignore_permissions=True)
+
         item_created = 0
         for code, name, ig, is_stock, rate, val_rate, w_days, desc in NEW_ITEMS:
             if not frappe.db.exists("Item", code):
@@ -420,7 +433,16 @@ def run_master(site, dry_run=False):
                 })
                 doc.insert(ignore_permissions=True)
                 item_created += 1
-            if not frappe.db.exists("Item Price", {"item_code": code, "price_list": PRICE_LIST}):
+            else:
+                frappe.db.set_value("Item", code, {
+                    "item_name": name,
+                    "item_group": ig,
+                    "standard_rate": rate,
+                    "valuation_rate": val_rate,
+                    "description": desc,
+                })
+            ip_name = frappe.db.get_value("Item Price", {"item_code": code, "price_list": PRICE_LIST}, "name")
+            if not ip_name:
                 frappe.get_doc({
                     "doctype": "Item Price",
                     "item_code": code,
@@ -428,6 +450,8 @@ def run_master(site, dry_run=False):
                     "currency": CURRENCY,
                     "price_list_rate": rate,
                 }).insert(ignore_permissions=True)
+            else:
+                frappe.db.set_value("Item Price", ip_name, "price_list_rate", rate)
         log("10_master", f"Item mới: +{item_created}")
 
         # 9. Product Bundle (BC-13), Pricing Rule (BC-03), Coupon Codes (TI-18, TG-19, KN-01)

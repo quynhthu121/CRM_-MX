@@ -36,7 +36,15 @@ def import_01_items():
     rows = read_csv("01_items.csv")
     created = skipped = 0
     root_ig = frappe.db.get_value("Item Group", {"is_group": 1, "parent_item_group": ("is", "not set")}, "name") or "All Item Groups"
-    for g in ("Điện tử - Điện máy", "Gia dụng"):
+    for g in (
+        "Điện tử - Nghe nhìn",
+        "Điện lạnh & Điều hòa",
+        "Gia dụng & Lọc nước",
+        "Điện thoại & Tablet",
+        "Laptop & Thiết bị văn phòng",
+        "Phụ kiện & Vật tư lắp đặt",
+        "Dịch vụ & Bảo hành Tận Tâm",
+    ):
         if not frappe.db.exists("Item Group", g):
             frappe.get_doc({
                 "doctype": "Item Group",
@@ -47,31 +55,44 @@ def import_01_items():
     for r in rows:
         code = r["item_code"].strip()
         rate = flt(r["standard_rate"])
+        name = r["item_name"].strip()
+        ig = r["item_group"].strip()
+        desc = r["description"].strip()
         if not frappe.db.exists("Item", code):
+            is_stock = int(r["is_stock_item"])
             frappe.get_doc({
                 "doctype": "Item",
                 "item_code": code,
-                "item_name": r["item_name"].strip(),
-                "item_group": r["item_group"].strip(),
+                "item_name": name,
+                "item_group": ig,
                 "stock_uom": r["stock_uom"].strip() or "Nos",
-                "is_stock_item": int(r["is_stock_item"]),
+                "is_stock_item": is_stock,
                 "standard_rate": rate,
-                "description": r["description"].strip(),
+                "valuation_rate": round(rate * 0.75) if is_stock else 0,
+                "description": desc,
             }).insert(ignore_permissions=True)
             created += 1
         else:
+            frappe.db.set_value("Item", code, {
+                "item_name": name,
+                "item_group": ig,
+                "standard_rate": rate,
+                "description": desc,
+            })
             skipped += 1
 
-        if frappe.db.exists("Price List", "Standard Selling") and not frappe.db.exists(
-            "Item Price", {"item_code": code, "price_list": "Standard Selling"}
-        ):
-            frappe.get_doc({
-                "doctype": "Item Price",
-                "item_code": code,
-                "price_list": "Standard Selling",
-                "currency": "VND",
-                "price_list_rate": rate,
-            }).insert(ignore_permissions=True)
+        if frappe.db.exists("Price List", "Standard Selling"):
+            ip_name = frappe.db.get_value("Item Price", {"item_code": code, "price_list": "Standard Selling"}, "name")
+            if not ip_name:
+                frappe.get_doc({
+                    "doctype": "Item Price",
+                    "item_code": code,
+                    "price_list": "Standard Selling",
+                    "currency": "VND",
+                    "price_list_rate": rate,
+                }).insert(ignore_permissions=True)
+            else:
+                frappe.db.set_value("Item Price", ip_name, "price_list_rate", rate)
 
         if frappe.db.exists("DocType", "CRM Product") and not frappe.db.exists("CRM Product", code):
             try:

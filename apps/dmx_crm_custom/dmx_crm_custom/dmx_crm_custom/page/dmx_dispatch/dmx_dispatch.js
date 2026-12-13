@@ -55,9 +55,9 @@ dmx_crm_custom.Dispatch = class Dispatch {
 
 	/* ---------------------------------------------------------------- tiện ích */
 	api(method, args) {
-		return frappe
-			.call({ method: "dmx_crm_custom.api." + method, args: args || {}, freeze: false })
-			.then((r) => r.message);
+		return Promise.resolve(
+			frappe.call({ method: "dmx_crm_custom.api." + method, args: args || {}, freeze: false })
+		).then((r) => r.message);
 	}
 	callWrite(el, method, args) {
 		const $btn = el && el.length ? el : null;
@@ -1169,10 +1169,10 @@ dmx_crm_custom.Dispatch = class Dispatch {
 	updateSocialStatus(name, status, el) {
 		const note = this.$root.find("[name=soc_note]").val() || "";
 		el.prop("disabled", true);
-		frappe.call({
+		Promise.resolve(frappe.call({
 			method: "frappe.client.set_value",
 			args: { doctype: "DMX Social Interaction", name, fieldname: { status, resolution_note: note } },
-		}).then(() => { this.toast(`Đã cập nhật trạng thái: ${status}`); this.vSocial(); })
+		})).then(() => { this.toast(`Đã cập nhật trạng thái: ${status}`); this.vSocial(); })
 			.finally(() => el.prop("disabled", false));
 	}
 	newSocialModal() {
@@ -1267,6 +1267,7 @@ dmx_crm_custom.Dispatch = class Dispatch {
 					<div><label>Điều kiện kích hoạt</label><b>${this.esc(doc.trigger_type)}</b></div>
 					<div><label>Điều kiện lọc</label><b>${doc.filter_field ? `${this.esc(doc.filter_field)} ${this.esc(doc.filter_operator || "")} ${this.esc(doc.filter_value || "")}` : "Áp dụng tất cả"}</b></div>
 					<div><label>Số lần kích hoạt</label><b>${doc.trigger_count || 0}</b> <span class="sd-muted">${doc.last_triggered_at ? "· " + this.fdt(doc.last_triggered_at) : ""}</span></div>
+					${doc.pain_point ? `<div class="sd-span2"><label>Pain Point (B1/B9)</label><b>${this.esc(doc.pain_point)}</b></div>` : ""}
 				</div>
 				<h3 style="margin-bottom:8px">Hành động thực thi (${acts.length})</h3>
 				<div class="sd-tablewrap"><table class="sd-table"><thead><tr><th>Loại hành động</th><th>Loại hoạt động</th><th>Trường / Nội dung</th></tr></thead><tbody>
@@ -1276,7 +1277,7 @@ dmx_crm_custom.Dispatch = class Dispatch {
 	}
 	toggleRule(name, enabled, el) {
 		el.prop("disabled", true);
-		frappe.call({ method: "frappe.client.set_value", args: { doctype: "DMX Automation Rule", name, fieldname: "enabled", value: enabled } })
+		Promise.resolve(frappe.call({ method: "frappe.client.set_value", args: { doctype: "DMX Automation Rule", name, fieldname: "enabled", value: enabled } }))
 			.then(() => { this.toast(enabled ? "Đã bật quy tắc" : "Đã tắt quy tắc"); this.vAutomation(); })
 			.finally(() => el.prop("disabled", false));
 	}
@@ -1307,6 +1308,18 @@ dmx_crm_custom.Dispatch = class Dispatch {
 		const fields = ["deal_value", "status", "source", "territory", "lead_name", "organization", "annual_revenue", "email", "mobile_no", ""];
 		const ops = [">=", "<=", "contains", "equals", "not equals", "in", "is set"];
 		const triggers = ["Stage is set to", "On create", "On create and edit", "After creation", "After last update", "Based on date field", "On webhook"];
+		const painPoints = [
+			"PP1 — Lead đa kênh dễ bị bỏ sót nếu không gọi nhắc trong 24h",
+			"PP1 — Khách hàng cân nhắc báo giá nhưng sales quên gọi bám sát sau 3 ngày",
+			"PP2 — Thời gian phản hồi đầu tiên vượt SLA 30 phút làm giảm tỷ lệ chuyển đổi",
+			"PP2 — Đơn dự án B2B / VIP giá trị lớn cần Trưởng nhóm hỗ trợ duyệt giá & công nợ sớm",
+			"PP3 — Cơ hội bị treo lâu ngày (14 ngày) không chăm sóc gây sai lệch dự báo doanh thu",
+			"PP3 — Cơ hội quá hạn dự kiến chốt (Expected Closing) làm báo cáo Forecast thiếu tin cậy",
+			"B1/C7 — Tự động tạo lịch gọi nhắc Lead cá nhân theo MSSV trong 24h",
+			"B6/A8 — Đồng bộ tức thời khách đăng ký tư vấn từ WordPress về CRM Lead",
+			"B5/A7 — Ghi nhận tức thời thành tích chốt đơn lên nhóm Telegram & phản hồi log về CRM",
+			"B10 — Nhắc lịch bảo dưỡng định kỳ 90/180 ngày & chăm sóc sau bán để tăng tỷ lệ quay lại",
+		];
 		const html = `
 		<div class="sd-modal-backdrop" data-act="rule_modal_close" role="dialog" aria-modal="true" aria-labelledby="sd-rule-modal-title">
 			<div class="sd-modal" data-act="noop">
@@ -1366,7 +1379,11 @@ dmx_crm_custom.Dispatch = class Dispatch {
 							</div>
 							<div class="sd-mfield">
 								<label class="sd-mlabel" for="sd-r-pp">Pain Point (B1/B9)</label>
-								<input id="sd-r-pp" type="text" class="sd-minput" name="pain_point" value="B1 — Tránh bỏ sót lead nóng quá 24h" placeholder="B1 — Tránh bỏ sót lead nóng quá 24h" />
+								<select id="sd-r-pp" class="sd-mselect" name="pain_point">
+									${painPoints.map((p) => `<option value="${this.esc(p)}">${this.esc(p)}</option>`).join("")}
+									<option value="__custom__">Khác (tự nhập mô tả Pain Point)...</option>
+								</select>
+								<input id="sd-r-pp-custom" type="text" class="sd-minput" name="pain_point_custom" placeholder="Nhập mô tả Pain Point tùy chỉnh..." style="display:none;margin-top:6px" />
 							</div>
 							<div class="sd-mtoggle-wrap">
 								<div class="sd-mtoggle-card">
@@ -1408,6 +1425,11 @@ dmx_crm_custom.Dispatch = class Dispatch {
 			</div>
 		</div>`;
 		this.$root.append(html);
+		this.$root.find("#sd-r-pp").on("change", function () {
+			const isCustom = $(this).val() === "__custom__";
+			const $inp = $("#sd-r-pp-custom").toggle(isCustom);
+			if (isCustom) $inp.trigger("focus");
+		});
 		$(document).on("keydown.dmxModal", (e) => { if (e.key === "Escape") this.closeModal(); });
 	}
 	saveRuleModal(el) {
@@ -1426,7 +1448,8 @@ dmx_crm_custom.Dispatch = class Dispatch {
 		if (filter_field && [">=", "<="].includes(filter_operator) && /^[\d.,\s]+$/.test(filter_value)) {
 			filter_value = filter_value.replace(/\./g, "").replace(/,/g, ".").replace(/\s+/g, "");
 		}
-		const pain_point = ($m.find("[name=pain_point]").val() || "").trim();
+		const ppSel = ($m.find("[name=pain_point]").val() || "").trim();
+		const pain_point = ppSel === "__custom__" ? ($m.find("[name=pain_point_custom]").val() || "").trim() : ppSel;
 		const enabled = $m.find(".sd-switch").hasClass("is-on") ? 1 : 0;
 
 		const actions = [];
@@ -1480,7 +1503,7 @@ dmx_crm_custom.Dispatch = class Dispatch {
 		}
 
 		el.prop("disabled", true);
-		frappe.call({ method: "frappe.client.insert", args: { doc } })
+		Promise.resolve(frappe.call({ method: "frappe.client.insert", args: { doc } }))
 			.then((r) => {
 				this.closeModal();
 				this.toast("Đã tạo quy tắc mới");
@@ -1698,7 +1721,7 @@ dmx_crm_custom.Dispatch = class Dispatch {
 	}
 	syncAppliances(el) {
 		el.prop("disabled", true);
-		frappe.call({ method: "dmx_crm_custom.api_a49.sync_existing_invoices_to_appliances" })
+		Promise.resolve(frappe.call({ method: "dmx_crm_custom.api_a49.sync_existing_invoices_to_appliances" }))
 			.then((r) => {
 				const cnt = (r.message && r.message.synced_count) || 0;
 				this.toast(cnt ? `Đã đồng bộ thêm ${cnt} thiết bị từ Hóa đơn.` : "Tất cả hóa đơn đã được đồng bộ.");
@@ -1709,7 +1732,7 @@ dmx_crm_custom.Dispatch = class Dispatch {
 	}
 	scanAppliances(el) {
 		el.prop("disabled", true);
-		frappe.call({ method: "dmx_crm_custom.api_a49.run_maintenance_reminder_job" })
+		Promise.resolve(frappe.call({ method: "dmx_crm_custom.api_a49.run_maintenance_reminder_job" }))
 			.then((r) => {
 				const cnt = (r.message && r.message.processed_count) || 0;
 				this.toast(cnt ? `Đã quét và tạo ${cnt} Deal nhắc bảo dưỡng.` : "Không có thiết bị mới đến hạn trong 7 ngày tới.");
@@ -1769,6 +1792,7 @@ dmx_crm_custom.Dispatch = class Dispatch {
 			const deals = dealRes.message || [];
 			const leads = leadRes.message || [];
 			const lastAudit = this._aiLogs.find((x) => (x.agent_role || "").includes("Auditor"));
+			const curTarget = this._aiTarget || "";
 			const pills = `<span class="sd-kpi-pill is-blue">Nhật ký AI <b>${this._aiLogs.length}</b></span>`;
 			this.$root.html(`
 				${this.tabs("ai_agent", pills, "", `<button class="sd-btn sd-btn-p" data-act="ai_run_auditor">Chạy AI Kiểm toán Pipeline &amp; SLA</button>`)}
@@ -1781,9 +1805,9 @@ dmx_crm_custom.Dispatch = class Dispatch {
 							</div>
 							<div class="sd-form" style="margin-bottom:10px">
 								<div><label>Đối tượng</label>
-									<select class="sd-select" name="ai_ref_target">
-										${deals.map((d) => `<option value="CRM Deal::${this.esc(d.name)}">Deal: ${this.esc(d.name)}${d.organization ? " — " + this.esc(d.organization) : ""}</option>`).join("")}
-										${leads.map((l) => `<option value="CRM Lead::${this.esc(l.name)}">Lead: ${this.esc(l.name)}${l.first_name ? " — " + this.esc(l.first_name) : ""}</option>`).join("")}
+									<select class="sd-select" name="ai_ref_target" data-live="ai_ref_target">
+										${deals.map((d) => `<option value="CRM Deal::${this.esc(d.name)}" ${("CRM Deal::" + d.name) === curTarget ? "selected" : ""}>Deal: ${this.esc(d.name)}${d.organization ? " — " + this.esc(d.organization) : ""}</option>`).join("")}
+										${leads.map((l) => `<option value="CRM Lead::${this.esc(l.name)}" ${("CRM Lead::" + l.name) === curTarget ? "selected" : ""}>Lead: ${this.esc(l.name)}${l.first_name ? " — " + this.esc(l.first_name) : ""}</option>`).join("")}
 									</select>
 								</div>
 							</div>
@@ -1815,10 +1839,17 @@ dmx_crm_custom.Dispatch = class Dispatch {
 						</tr>`).join("") || '<tr><td colspan="6" class="sd-empty">Chưa có nhật ký AI.</td></tr>'}
 					</tbody></table></div>
 				</div>`);
+			this.live = (el) => {
+				if (el.data("live") === "ai_ref_target") {
+					this._aiTarget = el.val() || "";
+					this.$root.find(".sd-copilot-out").html('<span class="sd-muted">Chọn một Lead/Deal và bấm chạy để xem kết quả phân tích &amp; kịch bản từ AI.</span>');
+				}
+			};
 		}).catch((e) => this.fail(e));
 	}
 	runAICopilot(apply, el) {
 		const raw = this.$root.find("[name=ai_ref_target]").val() || "";
+		this._aiTarget = raw;
 		const [doctype, docname] = raw.split("::");
 		if (!doctype || !docname) return frappe.msgprint("Chưa có CRM Lead/Deal nào để phân tích.");
 		el.prop("disabled", true);
@@ -1827,10 +1858,10 @@ dmx_crm_custom.Dispatch = class Dispatch {
 		const last = this._lastCopilot;
 		const args = { doctype, docname, apply_actions: apply };
 		if (apply && last && last.doctype === doctype && last.docname === docname) args.log_name = last.log_name;
-		frappe.call({
+		Promise.resolve(frappe.call({
 			method: "dmx_crm_custom.api_ai_agent.run_sales_copilot",
 			args,
-		}).then((r) => {
+		})).then((r) => {
 			const res = r.message || {};
 			if (!apply && res.log_name) this._lastCopilot = { doctype, docname, log_name: res.log_name };
 			this.$root.find(".sd-copilot-out").html(`
@@ -1845,7 +1876,7 @@ dmx_crm_custom.Dispatch = class Dispatch {
 	runAIAuditor(el) {
 		el.prop("disabled", true);
 		this.$root.find(".sd-auditor-out").html('<div class="sd-muted">Đang kiểm toán toàn bộ Pipeline &amp; SLA…</div>');
-		frappe.call({ method: "dmx_crm_custom.api_ai_agent.run_pipeline_auditor" })
+		Promise.resolve(frappe.call({ method: "dmx_crm_custom.api_ai_agent.run_pipeline_auditor" }))
 			.then(() => { this.toast("Đã hoàn tất kiểm toán Pipeline & SLA"); this.vAIAgent(); })
 			.catch((e) => this.$root.find(".sd-auditor-out").html(`<span class="sd-red">Lỗi: ${this.esc((e && e.message) || "")}</span>`))
 			.finally(() => el.prop("disabled", false));

@@ -106,65 +106,85 @@ def write_csv(filename, headers, rows):
 
 
 def build_items():
-    """45 sản phẩm & dịch vụ: giữ nguyên 10 SKU từ WooCommerce/A4.2.1 + 35 mã bổ sung."""
+    """Danh mục sản phẩm & dịch vụ chuẩn đầy đủ ngành hàng Điện Máy Xanh (có phân biệt dịch vụ 0đ miễn phí và dịch vụ tính phí)."""
     base_10 = [
-        ("TV-SS-55QLED", "Smart Tivi Samsung QLED 4K 55 inch", "Điện tử - Điện máy", 14990000, 1, "Màn hình QLED 4K sắc nét, bảo hành chính hãng 24 tháng tại Điện Máy Xanh."),
-        ("ML-DK-1HP", "Máy lạnh Daikin Inverter 1 HP", "Điện tử - Điện máy", 10490000, 1, "Công nghệ Inverter tiết kiệm điện, hỗ trợ giao hàng và lắp đặt Tận Tâm."),
-        ("ML-PN-15HP", "Máy lạnh Panasonic Inverter 1.5 HP", "Điện tử - Điện máy", 13490000, 1, "Lọc khí Nanoe-X, bảo dưỡng vệ sinh định kỳ 180 ngày."),
-        ("TL-PN-322L", "Tủ lạnh Panasonic Inverter 322 lít", "Điện tử - Điện máy", 11290000, 1, "Ngăn đông mềm Prime Fresh+, tiết kiệm điện năng."),
-        ("MG-LG-10KG", "Máy giặt LG Inverter 10 kg", "Điện tử - Điện máy", 9890000, 1, "Động cơ truyền động trực tiếp êm ái, giặt hơi nước diệt khuẩn."),
-        ("MLN-KR-10LOI", "Máy lọc nước RO Karofi 10 lõi", "Gia dụng", 6490000, 1, "Màng RO chuẩn quốc tế, nhắc lịch thay lõi lọc nước định kỳ 90 ngày."),
-        ("NCKD-PL-6L2", "Nồi chiên không dầu Philips 6.2 lít", "Gia dụng", 3290000, 1, "Công nghệ Rapid Air giảm đến 90% dầu mỡ, dung tích lớn cho gia đình."),
-        ("NCD-SH-1L8", "Nồi cơm điện tử Sharp 1.8 lít", "Gia dụng", 1890000, 1, "Lòng nồi chống dính dày, nhiều chế độ nấu tự động."),
-        ("LVS-SS-23L", "Lò vi sóng Samsung 23 lít", "Gia dụng", 2490000, 1, "Khoang lò tráng men Ceramic bền bỉ, rã đông nhanh."),
-        ("DV-LAPDAT", "Dịch vụ giao hàng và lắp đặt Tận Tâm", "Gia dụng", 350000, 0, "Gói giao nhận và lắp đặt chuẩn kỹ thuật bởi đội ngũ Thợ Điện Máy Xanh."),
+        ("TV-SS-55QLED", "Smart Tivi Samsung QLED 4K 55 inch", "Điện tử - Nghe nhìn", 14990000, 1, "Màn hình QLED 4K sắc nét, bảo hành chính hãng 24 tháng tại Điện Máy Xanh."),
+        ("ML-DK-1HP", "Máy lạnh Daikin Inverter 1 HP", "Điện lạnh & Điều hòa", 10490000, 1, "Công nghệ Inverter tiết kiệm điện, miễn phí công lắp đặt cơ bản Tận Tâm."),
+        ("ML-PN-15HP", "Máy lạnh Panasonic Inverter 1.5 HP", "Điện lạnh & Điều hòa", 13490000, 1, "Lọc khí Nanoe-X, bảo dưỡng vệ sinh định kỳ 180 ngày."),
+        ("TL-PN-322L", "Tủ lạnh Panasonic Inverter 322 lít", "Điện lạnh & Điều hòa", 11290000, 1, "Ngăn đông mềm Prime Fresh+, tiết kiệm điện năng."),
+        ("MG-LG-10KG", "Máy giặt LG Inverter 10 kg", "Điện lạnh & Điều hòa", 9890000, 1, "Động cơ truyền động trực tiếp êm ái, giặt hơi nước diệt khuẩn."),
+        ("MLN-KR-10LOI", "Máy lọc nước RO Karofi 10 lõi", "Gia dụng & Lọc nước", 6490000, 1, "Màng RO chuẩn quốc tế, nhắc lịch thay lõi lọc nước định kỳ 90 ngày."),
+        ("NCKD-PL-6L2", "Nồi chiên không dầu Philips 6.2 lít", "Gia dụng & Lọc nước", 3290000, 1, "Công nghệ Rapid Air giảm đến 90% dầu mỡ, dung tích lớn cho gia đình."),
+        ("NCD-SH-1L8", "Nồi cơm điện tử Sharp 1.8 lít", "Gia dụng & Lọc nước", 1890000, 1, "Lòng nồi chống dính dày, nhiều chế độ nấu tự động."),
+        ("LVS-SS-23L", "Lò vi sóng Samsung 23 lít", "Gia dụng & Lọc nước", 2490000, 1, "Khoang lò tráng men Ceramic bền bỉ, rã đông nhanh."),
+        ("DV-LAPDAT", "Dịch vụ giao hàng và lắp đặt cơ bản Tận Tâm", "Dịch vụ & Bảo hành Tận Tâm", 0, 0, "Miễn phí công giao hàng & lắp đặt cơ bản khi mua thiết bị tại ĐMX (vật tư phát sinh tính riêng theo bảng giá)."),
     ]
-    extra_35 = [
-        # Tivi (6)
-        ("TV-LG-65OLED", "Smart Tivi OLED LG 4K 65 inch", "Điện tử - Điện máy", 32990000, 1, "Tấm nền OLED evo tự phát sáng, Dolby Vision IQ & Atmos."),
-        ("TV-SN-55BRV", "Google Tivi Sony 4K 55 inch Bravia", "Điện tử - Điện máy", 17490000, 1, "Bộ xử lý X1 4K HDR, tìm kiếm giọng nói tiếng Việt rảnh tay."),
-        ("TV-SS-75QLED", "Smart Tivi Samsung QLED 4K 75 inch", "Điện tử - Điện máy", 28990000, 1, "Màn hình cực đại 75 inch cho phòng khách & phòng họp B2B."),
-        ("TV-TCL-50QLED", "Google Tivi TCL QLED 4K 50 inch", "Điện tử - Điện máy", 9490000, 1, "Tầm giá phổ thông, tần số quét 120Hz DLG mượt mà."),
-        ("TV-CS-43FHD", "Smart Tivi Casper Full HD 43 inch", "Điện tử - Điện máy", 5990000, 1, "Thiết kế tràn viền mỏng nhẹ, phù hợp phòng ngủ."),
-        ("TV-LG-55QNED", "Smart Tivi QNED LG 4K 55 inch", "Điện tử - Điện máy", 15990000, 1, "Kết hợp Quantum Dot và NanoCell cho màu sắc sống động."),
-        # Máy lạnh (6)
-        ("ML-DK-15HP", "Máy lạnh Daikin Inverter 1.5 HP", "Điện tử - Điện máy", 12990000, 1, "Luồng gió Coanda dễ chịu, phin lọc Enzyme Blue khử mùi."),
-        ("ML-DK-2HP", "Máy lạnh Daikin Inverter 2 HP", "Điện tử - Điện máy", 19990000, 1, "Công suất lớn cho phòng khách 25-30m2 và văn phòng."),
-        ("ML-PN-1HP", "Máy lạnh Panasonic Inverter 1 HP", "Điện tử - Điện máy", 10990000, 1, "Nanoe-G lọc bụi mịn PM2.5, chế độ ECO tích hợp AI."),
-        ("ML-LG-15HP", "Máy lạnh LG Inverter 1.5 HP Dual Cool", "Điện tử - Điện máy", 10790000, 1, "Làm lạnh nhanh hơn 40%, điều khiển qua ứng dụng LG ThinQ."),
-        ("ML-CS-1HP", "Máy lạnh Casper Inverter 1 HP", "Điện tử - Điện máy", 6990000, 1, "Giá cạnh tranh, tự làm sạch dàn lạnh iClean."),
-        ("ML-TS-2HP", "Máy lạnh Toshiba Inverter 2 HP", "Điện tử - Điện máy", 17490000, 1, "Công nghệ chống bám bẩn Magic Coil, vận hành siêu êm."),
-        # Tủ lạnh (5)
-        ("TL-SS-635SBS", "Tủ lạnh Samsung Inverter 635 lít Side by Side", "Điện tử - Điện máy", 19990000, 1, "Không gian lưu trữ cực lớn SpaceMax, lấy nước ngoài."),
-        ("TL-LG-470MD", "Tủ lạnh LG Inverter 470 lít Multi Door", "Điện tử - Điện máy", 18490000, 1, "4 cửa sang trọng, làm lạnh từ cánh cửa DoorCooling+."),
-        ("TL-AQ-312L", "Tủ lạnh Aqua Inverter 312 lít", "Điện tử - Điện máy", 9490000, 1, "Ngăn Magic Room điều chỉnh nhiệt độ linh hoạt."),
-        ("TL-SH-401L", "Tủ lạnh Sharp Inverter 401 lít 4 cửa", "Điện tử - Điện máy", 13990000, 1, "Công nghệ khử mùi diệt khuẩn Plasmacluster Ion."),
-        ("TL-PN-550MD", "Tủ lạnh Panasonic Inverter 550 lít 4 cửa", "Điện tử - Điện máy", 27990000, 1, "Ngăn đông mềm siêu tốc Prime Fresh, cấp đông Prime Freeze."),
-        # Máy giặt & Máy sấy (5)
-        ("MG-EL-10KG", "Máy giặt Electrolux Inverter 10 kg", "Điện tử - Điện máy", 11490000, 1, "Công nghệ UltraMix hòa tan chất giặt tẩy, giảm phai màu."),
-        ("MG-SS-12KG", "Máy giặt Samsung AI Inverter 12 kg", "Điện tử - Điện máy", 12990000, 1, "Tự động phân bổ nước giặt AI Dispenser, bong bóng siêu mịn."),
-        ("MG-AQ-9KG", "Máy giặt Aqua Inverter 9 kg", "Điện tử - Điện máy", 7490000, 1, "Lồng giặt lớn 525mm, vòng đệm kháng khuẩn ABT."),
-        ("MS-LG-9KGHP", "Máy sấy bơm nhiệt LG Inverter 9 kg", "Điện tử - Điện máy", 16990000, 1, "Công nghệ Heatpump tiết kiệm 50% điện, bảo vệ sợi vải."),
-        ("MS-EL-85KG", "Máy sấy thông hơi Electrolux 8.5 kg", "Điện tử - Điện máy", 8990000, 1, "Sấy đảo chiều giảm nhăn 32%, cảm biến thông minh Smart Sensor."),
-        # Máy lọc nước (4)
-        ("MLN-KG-10LOI", "Máy lọc nước RO nóng lạnh Kangaroo 10 lõi", "Gia dụng", 7990000, 1, "Tạo nước Hydrogen giàu khoáng, nhắc thay lõi 90 ngày."),
-        ("MLN-AO-G1", "Máy lọc nước RO A.O.Smith G1", "Gia dụng", 8490000, 1, "Màng RO-Side Stream bản quyền Mỹ, tuổi thọ lõi 3 năm."),
-        ("MLN-SN-10LOI", "Máy lọc nước RO Sunhouse 10 lõi", "Gia dụng", 5490000, 1, "Tủ kính cường lực tràn viền, tự động sục rửa màng RO."),
-        ("MLN-KR-NL11", "Máy lọc nước RO nóng nguội lạnh Karofi 11 lõi", "Gia dụng", 9490000, 1, "Công nghệ làm lạnh Block sâu, nhắc bảo dưỡng định kỳ 90 ngày."),
-        # Gia dụng nhà bếp & khác (5)
-        ("NCD-CJ-1L8", "Nồi cơm điện cao tần Cuckoo 1.8 lít", "Gia dụng", 5490000, 1, "Áp suất cao tần IH Hàn Quốc, cơm chín dẻo giữ nhiệt 24h."),
-        ("NCKD-LK-5L5", "Nồi chiên không dầu Lock&Lock 5.5 lít", "Gia dụng", 2490000, 1, "Bảng điều khiển cảm ứng LED, rổ chiên chống dính dễ vệ sinh."),
-        ("LVS-EL-20L", "Lò vi sóng có nướng Electrolux 20 lít", "Gia dụng", 2290000, 1, "Kết hợp chức năng nướng tiện lợi, 5 mức công suất."),
-        ("BT-SN-DOI", "Bếp từ đôi lắp âm Sunhouse Mama", "Gia dụng", 6990000, 1, "Mặt kính Schott Ceran chịu nhiệt, tự ngắt khi quá tải."),
-        ("MRB-BS-13BO", "Máy rửa chén độc lập Bosch 13 bộ", "Gia dụng", 16490000, 1, "6 chương trình rửa, sấy hé cửa tự động EfficientDry."),
-        # Dịch vụ Tận Tâm & Bảo dưỡng (4)
-        ("DV-VESINH-ML", "Dịch vụ vệ sinh & bơm gas máy lạnh Tận Tâm", "Gia dụng", 250000, 0, "Vệ sinh dàn nóng/lạnh, kiểm tra áp suất gas định kỳ 180 ngày."),
-        ("DV-THAYLOI-LN", "Dịch vụ thay bộ lõi lọc nước RO 1-2-3", "Gia dụng", 450000, 0, "Thay lõi lọc thô chính hãng định kỳ 90 ngày tận nhà."),
-        ("DV-KHAOSAT", "Dịch vụ khảo sát & thiết kế lắp đặt công trình", "Gia dụng", 300000, 0, "Kỹ thuật viên khảo sát đường ống âm tường cho biệt thự/B2B."),
-        ("DV-BAOHANH", "Gói bảo hành mở rộng 1 đổi 1 (24 tháng)", "Gia dụng", 990000, 0, "Bảo vệ toàn diện sản phẩm điện máy trong 24 tháng."),
+    extra_items = [
+        # Điện tử - Nghe nhìn: Tivi & Âm thanh
+        ("TV-LG-65OLED", "Smart Tivi OLED LG 4K 65 inch", "Điện tử - Nghe nhìn", 32990000, 1, "Tấm nền OLED evo tự phát sáng, Dolby Vision IQ & Atmos."),
+        ("TV-SN-55BRV", "Google Tivi Sony 4K 55 inch Bravia", "Điện tử - Nghe nhìn", 17490000, 1, "Bộ xử lý X1 4K HDR, tìm kiếm giọng nói tiếng Việt rảnh tay."),
+        ("TV-SS-75QLED", "Smart Tivi Samsung QLED 4K 75 inch", "Điện tử - Nghe nhìn", 28990000, 1, "Màn hình cực đại 75 inch cho phòng khách & phòng họp B2B."),
+        ("TV-TCL-50QLED", "Google Tivi TCL QLED 4K 50 inch", "Điện tử - Nghe nhìn", 9490000, 1, "Tầm giá phổ thông, tần số quét 120Hz DLG mượt mà."),
+        ("TV-CS-43FHD", "Smart Tivi Casper Full HD 43 inch", "Điện tử - Nghe nhìn", 5990000, 1, "Thiết kế tràn viền mỏng nhẹ, phù hợp phòng ngủ."),
+        ("TV-LG-55QNED", "Smart Tivi QNED LG 4K 55 inch", "Điện tử - Nghe nhìn", 15990000, 1, "Kết hợp Quantum Dot và NanoCell cho màu sắc sống động."),
+        ("LOA-SN-HT40R", "Loa thanh Soundbar Sony 5.1ch HT-S40R 600W", "Điện tử - Nghe nhìn", 6490000, 1, "Âm thanh vòm 5.1 kênh thực thụ, kết nối Bluetooth/HDMI ARC."),
+        ("LOA-JBL-PB110", "Loa Bluetooth JBL PartyBox Encore Essential", "Điện tử - Nghe nhìn", 7990000, 1, "Công suất 100W mạnh mẽ, đèn LED đồng bộ nhạc, chống nước IPX4."),
+        # Điện lạnh & Điều hòa: Máy lạnh, Tủ lạnh, Tủ đông, Máy giặt, Máy sấy
+        ("ML-DK-15HP", "Máy lạnh Daikin Inverter 1.5 HP", "Điện lạnh & Điều hòa", 12990000, 1, "Luồng gió Coanda dễ chịu, phin lọc Enzyme Blue khử mùi."),
+        ("ML-DK-2HP", "Máy lạnh Daikin Inverter 2 HP", "Điện lạnh & Điều hòa", 19990000, 1, "Công suất lớn cho phòng khách 25-30m2 và văn phòng."),
+        ("ML-PN-1HP", "Máy lạnh Panasonic Inverter 1 HP", "Điện lạnh & Điều hòa", 10990000, 1, "Nanoe-G lọc bụi mịn PM2.5, chế độ ECO tích hợp AI."),
+        ("ML-LG-15HP", "Máy lạnh LG Inverter 1.5 HP Dual Cool", "Điện lạnh & Điều hòa", 10790000, 1, "Làm lạnh nhanh hơn 40%, điều khiển qua ứng dụng LG ThinQ."),
+        ("ML-CS-1HP", "Máy lạnh Casper Inverter 1 HP", "Điện lạnh & Điều hòa", 6990000, 1, "Giá cạnh tranh, tự làm sạch dàn lạnh iClean."),
+        ("ML-TS-2HP", "Máy lạnh Toshiba Inverter 2 HP", "Điện lạnh & Điều hòa", 17490000, 1, "Công nghệ chống bám bẩn Magic Coil, vận hành siêu êm."),
+        ("TL-SS-635SBS", "Tủ lạnh Samsung Inverter 635 lít Side by Side", "Điện lạnh & Điều hòa", 19990000, 1, "Không gian lưu trữ cực lớn SpaceMax, lấy nước ngoài."),
+        ("TL-LG-470MD", "Tủ lạnh LG Inverter 470 lít Multi Door", "Điện lạnh & Điều hòa", 18490000, 1, "4 cửa sang trọng, làm lạnh từ cánh cửa DoorCooling+."),
+        ("TL-AQ-312L", "Tủ lạnh Aqua Inverter 312 lít", "Điện lạnh & Điều hòa", 9490000, 1, "Ngăn Magic Room điều chỉnh nhiệt độ linh hoạt."),
+        ("TL-SH-401L", "Tủ lạnh Sharp Inverter 401 lít 4 cửa", "Điện lạnh & Điều hòa", 13990000, 1, "Công nghệ khử mùi diệt khuẩn Plasmacluster Ion."),
+        ("TL-PN-550MD", "Tủ lạnh Panasonic Inverter 550 lít 4 cửa", "Điện lạnh & Điều hòa", 27990000, 1, "Ngăn đông mềm siêu tốc Prime Fresh, cấp đông Prime Freeze."),
+        ("TD-SN-280L", "Tủ đông Sanaky Inverter 280 lít 2 ngăn", "Điện lạnh & Điều hòa", 7290000, 1, "Dàn lạnh đồng nguyên chất, vừa cấp đông vừa làm mát."),
+        ("MG-EL-10KG", "Máy giặt Electrolux Inverter 10 kg", "Điện lạnh & Điều hòa", 11490000, 1, "Công nghệ UltraMix hòa tan chất giặt tẩy, giảm phai màu."),
+        ("MG-SS-12KG", "Máy giặt Samsung AI Inverter 12 kg", "Điện lạnh & Điều hòa", 12990000, 1, "Tự động phân bổ nước giặt AI Dispenser, bong bóng siêu mịn."),
+        ("MG-AQ-9KG", "Máy giặt Aqua Inverter 9 kg", "Điện lạnh & Điều hòa", 7490000, 1, "Lồng giặt lớn 525mm, vòng đệm kháng khuẩn ABT."),
+        ("MS-LG-9KGHP", "Máy sấy bơm nhiệt LG Inverter 9 kg", "Điện lạnh & Điều hòa", 16990000, 1, "Công nghệ Heatpump tiết kiệm 50% điện, bảo vệ sợi vải."),
+        ("MS-EL-85KG", "Máy sấy thông hơi Electrolux 8.5 kg", "Điện lạnh & Điều hòa", 8990000, 1, "Sấy đảo chiều giảm nhăn 32%, cảm biến thông minh Smart Sensor."),
+        # Gia dụng & Lọc nước
+        ("MLN-KG-10LOI", "Máy lọc nước RO nóng lạnh Kangaroo 10 lõi", "Gia dụng & Lọc nước", 7990000, 1, "Tạo nước Hydrogen giàu khoáng, nhắc thay lõi 90 ngày."),
+        ("MLN-AO-G1", "Máy lọc nước RO A.O.Smith G1", "Gia dụng & Lọc nước", 8490000, 1, "Màng RO-Side Stream bản quyền Mỹ, tuổi thọ lõi 3 năm."),
+        ("MLN-SN-10LOI", "Máy lọc nước RO Sunhouse 10 lõi", "Gia dụng & Lọc nước", 5490000, 1, "Tủ kính cường lực tràn viền, tự động sục rửa màng RO."),
+        ("MLN-KR-NL11", "Máy lọc nước RO nóng nguội lạnh Karofi 11 lõi", "Gia dụng & Lọc nước", 9490000, 1, "Công nghệ làm lạnh Block sâu, nhắc bảo dưỡng định kỳ 90 ngày."),
+        ("NCD-CJ-1L8", "Nồi cơm điện cao tần Cuckoo 1.8 lít", "Gia dụng & Lọc nước", 5490000, 1, "Áp suất cao tần IH Hàn Quốc, cơm chín dẻo giữ nhiệt 24h."),
+        ("NCKD-LK-5L5", "Nồi chiên không dầu Lock&Lock 5.5 lít", "Gia dụng & Lọc nước", 2490000, 1, "Bảng điều khiển cảm ứng LED, rổ chiên chống dính dễ vệ sinh."),
+        ("LVS-EL-20L", "Lò vi sóng có nướng Electrolux 20 lít", "Gia dụng & Lọc nước", 2290000, 1, "Kết hợp chức năng nướng tiện lợi, 5 mức công suất."),
+        ("BT-SN-DOI", "Bếp từ đôi lắp âm Sunhouse Mama", "Gia dụng & Lọc nước", 6990000, 1, "Mặt kính Schott Ceran chịu nhiệt, tự ngắt khi quá tải."),
+        ("MRB-BS-13BO", "Máy rửa chén độc lập Bosch 13 bộ", "Gia dụng & Lọc nước", 16490000, 1, "6 chương trình rửa, sấy hé cửa tự động EfficientDry."),
+        ("QDH-SH-35W", "Quạt điều hòa Sunhouse SHD7727", "Gia dụng & Lọc nước", 3690000, 1, "Làm mát diện tích 25-30m2, bình nước 40 lít, có điều khiển từ xa."),
+        ("RHB-XM-S20", "Robot hút bụi lau nhà Xiaomi Vacuum S20", "Gia dụng & Lọc nước", 4490000, 1, "Lực hút 5000Pa, điều hướng Laser LDS lập bản đồ thông minh."),
+        ("MLKK-SS-60M2", "Máy lọc không khí Samsung AX60R5080WD/SV", "Gia dụng & Lọc nước", 5490000, 1, "Lọc bụi siêu mịn PM1.0 cho phòng 60m2, kết nối SmartThings."),
+        ("BNN-AR-30L", "Bình nước nóng gián tiếp Ariston 30 lít Slim3", "Gia dụng & Lọc nước", 3490000, 1, "Thanh đốt đồng 100%, cầu dao chống giật ELCB an toàn."),
+        ("MX-PL-HR2221", "Máy xay sinh tố đa năng Philips HR2221/00", "Gia dụng & Lọc nước", 1390000, 1, "Công suất 700W, 5 tốc độ xay, cối thủy tinh 2 lít."),
+        # Điện thoại & Tablet
+        ("DT-IP-16PM", "Điện thoại iPhone 16 Pro Max 256GB", "Điện thoại & Tablet", 32990000, 1, "Chip A18 Pro, màn hình Super Retina XDR 6.9 inch, hỗ trợ trả góp 0%."),
+        ("DT-SS-S25U", "Điện thoại Samsung Galaxy S25 Ultra 5G 256GB", "Điện thoại & Tablet", 29990000, 1, "Camera 200MP, bút S-Pen tích hợp, Galaxy AI tiếng Việt."),
+        ("DT-OP-R13", "Điện thoại OPPO Reno13 F 5G 256GB", "Điện thoại & Tablet", 9990000, 1, "Kháng nước IP69, pin 5800mAh sạc nhanh SuperVOOC 45W."),
+        ("DT-XM-RN14", "Điện thoại Xiaomi Redmi Note 14 128GB", "Điện thoại & Tablet", 4990000, 1, "Màn hình AMOLED 120Hz, camera 108MP, bảo hành chính hãng 18 tháng."),
+        ("TB-IP-A16", "Máy tính bảng iPad A16 WiFi 128GB", "Điện thoại & Tablet", 9990000, 1, "Màn hình Liquid Retina 11 inch, chip A16 mạnh mẽ cho học tập & giải trí."),
+        # Laptop & Thiết bị văn phòng
+        ("LT-AS-VB15", "Laptop Asus Vivobook 15 i5 1235U/16GB/512GB", "Laptop & Thiết bị văn phòng", 13490000, 1, "Màn hình 15.6 inch Full HD, bản lề mở 180 độ, văn phòng mượt mà."),
+        ("LT-HP-15FD", "Laptop HP 15 fd0234TU i5 1334U/16GB/512GB", "Laptop & Thiết bị văn phòng", 15490000, 1, "Thiết kế mỏng nhẹ 1.59kg, chip Intel Gen 13 hiệu năng cao."),
+        ("LT-AP-MBA13", "Laptop MacBook Air 13 inch M3 16GB/256GB", "Laptop & Thiết bị văn phòng", 27490000, 1, "Chip Apple M3, pin lên đến 18 giờ, màn hình Liquid Retina."),
+        ("MH-LG-27FHD", "Màn hình máy tính LG 27 inch Full HD IPS 100Hz", "Laptop & Thiết bị văn phòng", 3290000, 1, "Tấm nền IPS góc nhìn rộng, chống chói bảo vệ mắt."),
+        ("MI-CN-2900", "Máy in laser trắng đen Canon LBP2900", "Laptop & Thiết bị văn phòng", 3790000, 1, "Tốc độ in 12 trang/phút, bền bỉ tiêu chuẩn văn phòng."),
+        # Phụ kiện & Vật tư lắp đặt
+        ("VT-ONGDONG-5M", "Combo vật tư lắp đặt máy lạnh (5m ống đồng + dây điện)", "Phụ kiện & Vật tư lắp đặt", 850000, 1, "Vật tư phát sinh theo bảng giá niêm yết ĐMX (5m ống đồng, dây điện, bảo ôn, ống xả)."),
+        # Dịch vụ Tận Tâm & Bảo hành (phân biệt rõ Miễn phí 0đ và Tính phí)
+        ("DV-GIAOHANG", "Dịch vụ giao hàng tận nơi (Trong bán kính 20km)", "Dịch vụ & Bảo hành Tận Tâm", 0, 0, "Miễn phí giao hàng tiêu chuẩn trong bán kính quy định của Điện Máy Xanh."),
+        ("DV-KHAOSAT", "Dịch vụ khảo sát vị trí lắp đặt tại nhà", "Dịch vụ & Bảo hành Tận Tâm", 0, 0, "Miễn phí 100%: Kỹ thuật viên Tận Tâm khảo sát đường ống, vị trí lắp đặt trước khi thi công."),
+        ("DV-VESINH-ML", "Dịch vụ vệ sinh máy lạnh Tận Tâm", "Dịch vụ & Bảo hành Tận Tâm", 200000, 0, "Vệ sinh dàn nóng/lạnh, kiểm tra & châm gas bổ sung nhẹ miễn phí, bảo hành kỹ thuật 60 ngày."),
+        ("DV-THAYLOI-LN", "Dịch vụ thay bộ lõi lọc nước RO 1-2-3 (Gồm lõi)", "Dịch vụ & Bảo hành Tận Tâm", 350000, 0, "Miễn phí công thay tận nhà định kỳ 90 ngày; tính phí bộ 3 lõi lọc thô chính hãng."),
+        ("DV-BAOHANH", "Gói bảo hành mở rộng 1 đổi 1 (24 tháng)", "Dịch vụ & Bảo hành Tận Tâm", 990000, 0, "Bảo vệ toàn diện sản phẩm điện máy trong 24 tháng."),
     ]
-    all_items = base_10 + extra_35
-    assert len(all_items) == 45, f"Expected 45 items, got {len(all_items)}"
+    all_items = base_10 + extra_items
+    assert len(all_items) == 65, f"Expected 65 items, got {len(all_items)}"
     headers = ["item_code", "item_name", "item_group", "stock_uom", "standard_rate", "is_stock_item", "description"]
     rows = [[c, n, g, "Nos", p, st, d] for c, n, g, p, st, d in all_items]
     write_csv("01_items.csv", headers, rows)
