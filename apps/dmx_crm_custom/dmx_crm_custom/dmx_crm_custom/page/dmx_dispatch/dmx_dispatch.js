@@ -166,7 +166,7 @@ dmx_crm_custom.Dispatch = class Dispatch {
 		return `<span class="sd-todo sd-todo-${level || "info"}">${ico}<span>${this.esc(text)}</span></span>`;
 	}
 	loading() { this.$root.html('<div class="sd-loading">Đang tải dữ liệu…</div>'); }
-	fail(e) { this.$root.html(`<div class="sd-empty">Không tải được dữ liệu. ${this.esc((e && e.message) || "")}</div>`); }
+	fail(e) { this.$root.html(`<div class="sd-empty">Chưa tải được dữ liệu. ${this.esc((e && e.message) || "")}</div>`); }
 
 	crumbs(parts, actions) {
 		const c = parts.map((p, i) => (i === parts.length - 1 ? `<b>${this.esc(p.t)}</b>` : `<a role="button" tabindex="0" data-act="go" data-v="${p.v || ""}" data-n="${p.n || ""}">${this.esc(p.t)}</a>`)).join('<span class="sd-sl">/</span>');
@@ -189,10 +189,9 @@ dmx_crm_custom.Dispatch = class Dispatch {
 			<div class="sd-nav-bar">
 				<div class="sd-tabs" role="tablist">
 					<a role="tab" tabindex="0" data-act="go" data-v="overview" class="${active === "overview" ? "on" : ""}">Tổng quan CRM</a>
-					<a role="tab" tabindex="0" data-act="go" data-v="" class="${active === "list" ? "on" : ""}">Danh sách điều phối</a>
-					<a role="tab" tabindex="0" data-act="go" data-v="social" class="${active === "social" ? "on" : ""}">Tương tác MXH</a>
-					<a role="tab" tabindex="0" data-act="go" data-v="automation" class="${active === "automation" ? "on" : ""}">Quy tắc tự động</a>
-					<a role="tab" tabindex="0" data-act="go" data-v="appliances" class="${active === "appliances" ? "on" : ""}">Thiết bị &amp; Bảo dưỡng</a>
+					<a role="tab" tabindex="0" data-act="go" data-v="" class="${active === "list" ? "on" : ""}">Đơn điều phối</a>
+					<a role="tab" tabindex="0" data-act="go" data-v="social" class="${active === "social" ? "on" : ""}">Tin nhắn MXH</a>
+					<a role="tab" tabindex="0" data-act="go" data-v="automation" class="${active === "automation" ? "on" : ""}">Tự động hóa</a>
 					<a role="tab" tabindex="0" data-act="go" data-v="ai_agent" class="${active === "ai_agent" ? "on" : ""}">AI Agent</a>
 				</div>
 			</div>
@@ -247,17 +246,13 @@ dmx_crm_custom.Dispatch = class Dispatch {
 		const titles = {
 			list: "Điều phối đơn dịch vụ",
 			overview: "Tổng quan CRM & Điều phối",
-			order: name ? `Chi tiết đơn #${name}` : "Chi tiết đơn điều phối",
+			order: name ? `Chi tiết đơn #${name}` : "Chi tiết đơn hàng",
 			reschedule: "Đề xuất lịch mới",
 			assign: "Phân công thực hiện",
 			handover: "Bàn giao tại quầy",
 			reconcile: "Đối soát & Hoàn thành đơn",
-			aftersales: "Chăm sóc sau bán (CSKH)",
+			aftersales: "CSKH sau bán",
 			survey: "Khảo sát hiện trường",
-			social: "Tương tác Mạng xã hội",
-			automation: "Quy tắc Tự động hóa",
-			appliances: "Thiết bị & Bảo dưỡng KH",
-			ai_agent: "Nhân viên ảo AI Agent",
 		};
 		this.page.set_title(titles[view] || "Điều phối đơn dịch vụ");
 		(views[view] || views.list)();
@@ -348,7 +343,7 @@ dmx_crm_custom.Dispatch = class Dispatch {
 				return { ...x, p: Math.round(p), color: donutColors[idx % donutColors.length], dash, offset };
 			});
 			const pills = `<span class="sd-kpi-pill is-blue">Đang mở <b>${disp.open || 0}</b></span>
-				<span class="sd-kpi-pill is-red">Trễ / Vướng <b>${disp.blocked || 0}</b></span>
+				<span class="sd-kpi-pill is-red">Trễ / Kẹt lịch <b>${disp.blocked || 0}</b></span>
 				<span class="sd-kpi-pill is-green">Đã xong <b>${disp.done || 0}</b></span>`;
 			this.$root.html(`
 				${this.tabs("overview", pills, `<span class="sd-kpi-pill is-blue">Năm ${d.year}</span>`)}
@@ -377,7 +372,7 @@ dmx_crm_custom.Dispatch = class Dispatch {
 				</div>
 				<div class="sd-grid-6040">
 					<div class="sd-card">
-						<h3>Deal theo giai đoạn</h3>
+						<h3>Tiến độ bán hàng</h3>
 						${d.stages.map((s) => `<div class="sd-bar"><div class="sd-bar-l">${this.esc(s.status)}</div>
 							<div class="sd-bar-t"><div class="sd-bar-f sd-stage-${this.stageKey(s.status)}" style="width:${(s.total / max) * 100}%"></div></div>
 							<div class="sd-bar-v"><b>${s.total}</b><small>${this.short(s.value)}</small></div></div>`).join("")}
@@ -399,13 +394,13 @@ dmx_crm_custom.Dispatch = class Dispatch {
 				</div>
 				<div class="sd-grid2">
 					<div class="sd-card">
-						<h3>Doanh thu ${d.year} so với chỉ tiêu</h3>
+						<h3>Doanh thu & Chỉ tiêu ${d.year}</h3>
 						<div class="sd-rev"><b>${this.money(d.revenue)}</b><span>/ ${this.money(d.target)}</span></div>
 						<div class="sd-progress"><div style="width:${pct}%"></div></div>
 						<div class="sd-muted">Đạt ${pctStr}% chỉ tiêu · Nguồn: ${this.esc(d.revenue_source)}</div>
 					</div>
 					<div class="sd-card">
-						<h3>Theo nhân viên phụ trách</h3>
+						<h3>Đơn theo nhân viên phụ trách</h3>
 						<table class="sd-mini"><thead><tr><th>Nhân viên</th><th class="r">Deal</th><th class="r">Hoàn tất</th><th class="r">Thất bại</th></tr></thead><tbody>
 						${d.owners.map((o) => `<tr><td><div class="sd-mini-user">${this.avatar(o.name)}<span>${this.esc(o.name)}</span></div></td><td class="r">${o.total}</td><td class="r">${o.won}</td><td class="r">${o.lost}</td></tr>`).join("") || '<tr><td colspan="4" class="sd-muted">Chưa có Deal</td></tr>'}
 						</tbody></table>
@@ -424,11 +419,11 @@ dmx_crm_custom.Dispatch = class Dispatch {
 			const st_num = o.stats || {};
 			const st = this.state;
 			const kpis = `<span class="sd-kpi-pill is-blue">Đang mở <b>${st_num.open || 0}</b></span>
-				<span class="sd-kpi-pill is-red">Trễ / Vướng <b>${st_num.blocked || 0}</b></span>
+				<span class="sd-kpi-pill is-red">Trễ / Kẹt lịch <b>${st_num.blocked || 0}</b></span>
 				<span class="sd-kpi-pill is-green">Đã xong <b>${st_num.done || 0}</b></span>`;
 			const searchBox = `<div class="sd-search-wrap">
 				<span class="sd-search-ico">${this.svg("search", 15)}</span>
-				<input class="sd-input sd-search" data-live="search" placeholder="Tìm mã đơn, tên khách hoặc SĐT…" value="${this.esc(st.search)}">
+				<input class="sd-input sd-search" data-live="search" placeholder="Nhập mã đơn, tên, hoặc SĐT khách" value="${this.esc(st.search)}">
 			</div>`;
 			const sel = (name, label, list, cur) => `<select data-live="${name}" class="sd-select">
 				<option value="">${label}</option>${list.map((x) => `<option ${cur === x ? "selected" : ""}>${this.esc(x)}</option>`).join("")}</select>`;
@@ -438,10 +433,10 @@ dmx_crm_custom.Dispatch = class Dispatch {
 				<div class="sd-filters">
 					${sel("order_status", "Trạng thái đơn", o.order_statuses || [], st.order_status)}
 					${sel("store", "Cửa hàng", o.stores, st.store)}
-					${sel("date_range", "Ngày hẹn", ["Hôm nay", "Quá hạn", "7 ngày tới"], st.date_range)}
+					${sel("date_range", "Lịch hẹn", ["Hôm nay", "Quá hạn", "7 ngày tới"], st.date_range)}
 					${sel("service_type", "Hình thức", o.service_types, st.service_type)}
 					${sel("batch_status", "Trạng thái đợt", o.batch_statuses, st.batch_status)}
-					<button class="sd-btn" data-act="clear_filters" title="Xóa toàn bộ bộ lọc">Xóa lọc</button>
+					<button class="sd-btn" data-act="clear_filters" title="Đặt lại bộ lọc">Xóa lọc</button>
 					<span class="sd-count" style="margin-left:auto"></span>
 				</div>
 				<div class="sd-split">
@@ -474,7 +469,7 @@ dmx_crm_custom.Dispatch = class Dispatch {
 				const hot = r.rows.find((x) => x.todo_level === "danger") || r.rows.find((x) => x.status !== "Hoàn thành") || r.rows[0];
 				st.selected = hot ? hot.name : null;
 			}
-			this.$root.find(".sd-count").html(`<span>Hiển thị <b>${r.rows.length}</b> / <b>${r.total}</b> đơn điều phối</span>`);
+			this.$root.find(".sd-count").html(`<span>Đang hiển thị <b>${r.rows.length}</b> / <b>${r.total}</b> đơn điều phối</span>`);
 			this.renderRows();
 			this.renderDrawer();
 			const pages = [20, 50, 100].map((n) => `<a role="button" tabindex="0" data-act="page_len" data-v="${n}" class="${st.page_length === n ? "on" : ""}">${n}</a>`).join("");
@@ -496,14 +491,14 @@ dmx_crm_custom.Dispatch = class Dispatch {
 				<td>${this.badge(o.status)}<div style="margin-top:3px">${this.dot(o.todo_level, o.todo_text)}</div></td>
 				<td><button class="sd-btn" data-act="go" data-v="order" data-n="${o.name}">Chi tiết</button></td></tr>`;
 		}).join("");
-		this.$root.find(".sd-rows").html(html || '<tr><td colspan="6" class="sd-empty">Không có đơn điều phối nào khớp bộ lọc.</td></tr>');
+		this.$root.find(".sd-rows").html(html || '<tr><td colspan="6" class="sd-empty">Không tìm thấy đơn nào phù hợp.</td></tr>');
 	}
 	renderDrawer() {
 		const $d = this.$root.find(".sd-drawer");
 		const o = (this.rows || []).find((x) => x.name === this.state.selected);
-		if (!o) return $d.html('<div class="sd-empty" style="padding:24px">Chưa chọn đơn điều phối.</div>');
+		if (!o) return $d.html('<div class="sd-empty" style="padding:24px">Chưa chọn đơn nào.</div>');
 		const stepIdx = { "Chờ điều phối": 0, "Đang xử lý": 1, "Đã chốt lịch": 2, "Chờ đối soát": 3, "Hoàn thành": 4, "Đã đóng": 4 }[o.status] ?? 1;
-		const steps = ["Tiếp nhận", "Chốt lịch", "Phân công", "Nghiệm thu"];
+		const steps = ["Tiếp nhận", "Chốt lịch", "Giao việc", "Hoàn tất"];
 		$d.html(`
 			<div class="sd-drawer-head">
 				<div><div class="sd-drawer-code">#${this.esc(o.order_code)}</div><div style="margin-top:4px">${this.badge(o.status)}</div></div>
@@ -518,12 +513,12 @@ dmx_crm_custom.Dispatch = class Dispatch {
 				${steps.map((s, i) => `<div class="sd-step ${i < stepIdx ? "is-done" : i === stepIdx ? "is-cur" : ""}">
 					<div class="sd-step-dot">${i < stepIdx ? "✓" : i + 1}</div><span>${s}</span></div>`).join("")}
 			</div>
-			<h3 style="margin-bottom:8px">Các đợt phục vụ (${o.batches.length})</h3>
+			<h3 style="margin-bottom:8px">Các đợt xử lý đơn (${o.batches.length})</h3>
 			${o.batches.map((b) => `<div class="sd-drawer-batch ${b.batch_status === "Kỹ thuật hết khung giờ" ? "bad" : ""}">
 				<div class="sd-drawer-batch-top"><b>Đợt ${String(b.idx).padStart(2, "0")} · ${this.esc(b.batch_type)}</b>${this.badge(b.batch_status)}</div>
 				<div class="sd-muted">${this.esc(b.items_desc)}</div>
 				<div class="sd-muted" style="margin-top:3px">Lịch: ${b.confirmed_at ? this.fslot(b.confirmed_at, b.confirmed_end) : this.fslot(b.requested_at) || "Chưa chốt"}</div>
-				<div class="sd-muted">Phụ trách: <b>${this.esc(b.assignee || b.next_owner || b.department || "Chưa gán")}</b></div>
+				<div class="sd-muted">Phụ trách: <b>${this.esc(b.assignee || b.next_owner || b.department || "Chưa có")}</b></div>
 				<div class="sd-btns">${this.batchActions(o, b)}</div>
 			</div>`).join("")}
 			<div class="sd-drawer-foot">
@@ -551,7 +546,7 @@ dmx_crm_custom.Dispatch = class Dispatch {
 		const s = b.batch_status, out = [];
 		if (s === "Kỹ thuật hết khung giờ" || s === "Chờ chốt lịch") out.push(a("go", "reschedule", "Đổi lịch hẹn", true), `<a class="sd-btn" data-act="noop" href="tel:${this.esc(o.phone)}">Gọi khách</a>`);
 		else if (b.batch_type === "Nhận tại cửa hàng" && ["Chờ chuẩn bị hàng", "Đang chuẩn bị", "Sẵn sàng để nhận"].includes(s)) out.push(a("go", "handover", "Theo dõi nhận hàng", true));
-		else if (["Đã chốt lịch · Chờ phân công", "Đã phân công", "Đang điều phối"].includes(s)) out.push(a("go", "assign", s === "Đã phân công" ? "Xem phân công" : "Gán nhân sự", s !== "Đã phân công"));
+		else if (["Đã chốt lịch · Chờ giao việc", "Đã giao việc", "Đang điều phối"].includes(s)) out.push(a("go", "assign", s === "Đã giao việc" ? "Chi tiết giao việc" : "Giao việc", s !== "Đã giao việc"));
 		else out.push(a("go", "order", "Xem"));
 		return out.join(" ");
 	}
@@ -564,18 +559,18 @@ dmx_crm_custom.Dispatch = class Dispatch {
 			fields: [
 				{ fieldname: "customer_name", label: "Khách hàng", fieldtype: "Data", reqd: 1 },
 				{ fieldname: "phone", label: "Số điện thoại", fieldtype: "Data", reqd: 1 },
-				{ fieldname: "store", label: "Cửa hàng phụ trách", fieldtype: "Select", options: stores.join("\n"), reqd: 1, default: stores[0] || "" },
+				{ fieldname: "store", label: "Cửa hàng phụ trách xử lý", fieldtype: "Select", options: stores.join("\n"), reqd: 1, default: stores[0] || "" },
 				{ fieldname: "cb", fieldtype: "Column Break" },
-				{ fieldname: "batch_type", label: "Hình thức phục vụ", fieldtype: "Select", options: ["Nhận tại cửa hàng", "Chỉ giao tận nơi", "Giao kèm lắp", "Chỉ dịch vụ tại nhà"].join("\n"), default: "Nhận tại cửa hàng", reqd: 1 },
-				{ fieldname: "requested_at", label: "Lịch khách yêu cầu", fieldtype: "Datetime" },
+				{ fieldname: "batch_type", label: "Loại dịch vụ", fieldtype: "Select", options: ["Nhận tại cửa hàng", "Chỉ giao tận nơi", "Giao kèm lắp", "Chỉ dịch vụ tại nhà"].join("\n"), default: "Nhận tại cửa hàng", reqd: 1 },
+				{ fieldname: "requested_at", label: "Khách hẹn lúc", fieldtype: "Datetime" },
 				{ fieldname: "sb", fieldtype: "Section Break" },
-				{ fieldname: "items_desc", label: "Thiết bị / Sản phẩm", fieldtype: "Small Text", reqd: 1 },
-				{ fieldname: "address", label: "Địa chỉ giao / lắp đặt", fieldtype: "Small Text", depends_on: "eval:doc.batch_type!='Nhận tại cửa hàng'" },
+				{ fieldname: "items_desc", label: "Sản phẩm / Dịch vụ", fieldtype: "Small Text", reqd: 1 },
+				{ fieldname: "address", label: "Địa chỉ giao hàng / lắp đặt", fieldtype: "Small Text", depends_on: "eval:doc.batch_type!='Nhận tại cửa hàng'" },
 			],
 			primary_action_label: "Tạo đơn",
 			primary_action: (v) => {
 				if (v.batch_type !== "Nhận tại cửa hàng" && !(v.address || "").trim()) {
-					frappe.msgprint("Vui lòng nhập Địa chỉ giao / lắp đặt cho đơn phục vụ tận nơi.");
+					frappe.msgprint("Vui lòng nhập Địa chỉ giao hàng / lắp đặt cho đơn tận nơi.");
 					return;
 				}
 				this.api("create_order", v).then((r) => { d.hide(); this.toast(r.message); this.go("order", r.name); });
@@ -593,7 +588,7 @@ dmx_crm_custom.Dispatch = class Dispatch {
 			const blocked = o.batches.find((b) => b.batch_status === "Kỹ thuật hết khung giờ");
 			const open = o.batches.filter((b) => !["Hoàn tất", "Đã đóng yêu cầu"].includes(b.batch_status));
 			const hasAwait = open.find((b) => b.batch_status === "Chờ chốt lịch");
-			const acts = `<button class="sd-btn" data-act="refresh" title="Làm mới dữ liệu">${this.svg("refresh", 14)}<span>Làm mới</span></button>
+			const acts = `<button class="sd-btn" data-act="refresh" title="Tải lại dữ liệu">${this.svg("refresh", 14)}<span>Tải lại</span></button>
 				<button class="sd-btn" data-act="copy" data-v="${this.esc(o.order_code)}">Sao chép mã</button>
 				<button class="sd-btn" data-act="print">${this.svg("print", 14)}<span>In phiếu</span></button>
 				${!blocked && hasAwait ? `<button class="sd-btn sd-btn-p" data-act="pick_batch" data-n="${o.name}" data-i="${hasAwait.idx}">Đề xuất lịch mới</button>` : ""}`;
@@ -604,22 +599,22 @@ dmx_crm_custom.Dispatch = class Dispatch {
 				<div class="sd-summary">
 					<div><label>Mã đơn &amp; khách hàng</label><div class="sd-big">#${this.esc(o.order_code)} ${this.badge(o.status)}</div>
 						<div class="sd-cust">${this.avatar(o.customer_name)}<div><b>${this.esc(o.customer_name)}</b><small>${this.svg("phone", 12)} ${this.esc(o.phone)}</small></div></div></div>
-					<div><label>Chi nhánh phụ trách</label><div class="sd-big2">${this.svg("store", 16)} <span>${this.esc(o.store)}</span></div>
+					<div><label>Cửa hàng phụ trách</label><div class="sd-big2">${this.svg("store", 16)} <span>${this.esc(o.store)}</span></div>
 						<div class="sd-muted">${this.esc(o.address || "")}</div><div class="sd-muted">Nhân viên tạo đơn: <b>${this.esc(o.creator_name || "")}</b></div></div>
-					<div><label>Tiến độ điều phối</label><div class="sd-between"><b>${o.done_count}/${o.total_count} đợt hoàn tất</b><span>${pct}%</span></div>
+					<div><label>Tiến độ xử lý</label><div class="sd-between"><b>${o.done_count}/${o.total_count} đợt hoàn tất</b><span>${pct}%</span></div>
 						<div class="sd-progress"><div style="width:${pct}%"></div></div>
-						<div class="sd-muted">${o.batches.map((b) => `Đợt ${String(b.idx).padStart(2, "0")}: <b class="${b.batch_status === "Hoàn tất" ? "sd-green" : b.batch_status === "Kỹ thuật hết khung giờ" ? "sd-red" : ""}">${b.batch_status === "Hoàn tất" ? "Xong" : b.batch_status === "Kỹ thuật hết khung giờ" ? "Nghẽn lịch" : this.esc(b.batch_status)}</b>`).join(" · ")}</div></div>
-					<div class="sd-alert sd-alert-${o.todo_level}"><b>${o.todo_level === "danger" ? "Việc cần xử lý ngay" : "Việc cần xử lý"}</b>
+						<div class="sd-muted">${o.batches.map((b) => `Đợt ${String(b.idx).padStart(2, "0")}: <b class="${b.batch_status === "Hoàn tất" ? "sd-green" : b.batch_status === "Kỹ thuật hết khung giờ" ? "sd-red" : ""}">${b.batch_status === "Hoàn tất" ? "Xong" : b.batch_status === "Kỹ thuật hết khung giờ" ? "Vướng lịch" : this.esc(b.batch_status)}</b>`).join(" · ")}</div></div>
+					<div class="sd-alert sd-alert-${o.todo_level}"><b>${o.todo_level === "danger" ? "Việc cần xử lý ngay" : "Việc tiếp theo"}</b>
 						<p>${this.esc(o.todo_text)}${blocked && blocked.blocker_reason ? `.</p><p class="sd-muted">Lý do: ${this.esc(blocked.blocker_reason)}` : ""}</p>
-						${blocked ? `<button class="sd-btn sd-btn-danger" data-act="pick_batch" data-n="${o.name}" data-i="${blocked.idx}">Xử lý đổi lịch ngay</button>` : ""}</div>
+						${blocked ? `<button class="sd-btn sd-btn-danger" data-act="pick_batch" data-n="${o.name}" data-i="${blocked.idx}">Đổi lịch ngay</button>` : ""}</div>
 				</div>
-				<div class="sd-sec"><h2>Đợt phục vụ</h2><span class="sd-pill">${o.total_count} đợt</span><span class="sd-muted">Quy trình điều phối dịch vụ ${o.service_type === "Đa chặng" ? "đa chặng" : "một chặng"}</span></div>
+				<div class="sd-sec"><h2>Các đợt xử lý</h2><span class="sd-pill">${o.total_count} đợt</span><span class="sd-muted">Quy trình điều phối dịch vụ ${o.service_type === "Đa chặng" ? "nhiều đợt" : "một đợt"}</span></div>
 				${o.batches.map((b) => this.batchCard(o, b)).join("")}
-				${hasFootBtn ? `<div class="sd-foot"><span class="sd-muted">* Chỉ đánh dấu hoàn tất đơn khi cả ${o.total_count}/${o.total_count} đợt dịch vụ đã được nghiệm thu.</span>
+				${hasFootBtn ? `<div class="sd-foot"><span class="sd-muted">* Chỉ đánh dấu xong đơn khi cả ${o.total_count}/${o.total_count} đợt dịch vụ đã hoàn tất.</span>
 					<span>${o.status === "Chờ đối soát" ? `<button class="sd-btn sd-btn-p" data-act="go" data-v="reconcile" data-n="${o.name}">Đối soát &amp; Hoàn thành đơn</button>` : ""}
-					${o.status === "Hoàn thành" ? `<button class="sd-btn" data-act="go" data-v="reconcile" data-n="${o.name}">Xem đối soát</button> <button class="sd-btn sd-btn-p" data-act="go" data-v="aftersales" data-n="${o.name}">Sau bán / CSKH</button>` : ""}</span></div>` : ""}
-				<div class="sd-sec"><h2>Lịch sử trao đổi &amp; xử lý</h2></div>
-				<div class="sd-log">${(o.logs || []).map((l) => `<div class="sd-logi"><time>${this.fdt(l.log_at)}</time><b>${this.esc(l.kind)}</b>${l.batch_no ? ` · Đợt ${String(l.batch_no).padStart(2, "0")}` : ""}${l.outcome ? ` · <i>${this.esc(l.outcome)}</i>` : ""}<p>${this.esc(l.content || "")}</p>${l.by_user && l.by_user !== l.kind ? `<small>${this.esc(l.by_user)}</small>` : ""}</div>`).join("") || '<div class="sd-muted">Chưa có ghi nhận.</div>'}</div>`);
+					${o.status === "Hoàn thành" ? `<button class="sd-btn" data-act="go" data-v="reconcile" data-n="${o.name}">Xem đối soát</button> <button class="sd-btn sd-btn-p" data-act="go" data-v="aftersales" data-n="${o.name}">CSKH sau bán</button>` : ""}</span></div>` : ""}
+				<div class="sd-sec"><h2>Lịch sử xử lý đơn</h2></div>
+				<div class="sd-log">${(o.logs || []).map((l) => `<div class="sd-logi"><time>${this.fdt(l.log_at)}</time><b>${this.esc(l.kind)}</b>${l.batch_no ? ` · Đợt ${String(l.batch_no).padStart(2, "0")}` : ""}${l.outcome ? ` · <i>${this.esc(l.outcome)}</i>` : ""}<p>${this.esc(l.content || "")}</p>${l.by_user && l.by_user !== l.kind ? `<small>${this.esc(l.by_user)}</small>` : ""}</div>`).join("") || '<div class="sd-muted">Chưa có dữ liệu.</div>'}</div>`);
 		}).catch((e) => this.fail(e));
 	}
 	batchCard(o, b) {
@@ -630,35 +625,35 @@ dmx_crm_custom.Dispatch = class Dispatch {
 		const btns = [];
 		if (!done && !closed) {
 			if (["Kỹ thuật hết khung giờ", "Chờ chốt lịch"].includes(b.batch_status)) btns.push(`<button class="sd-btn sd-btn-p" data-act="go" data-v="reschedule" data-n="${o.name}" data-i="${b.idx}">Đề xuất lịch mới</button>`);
-			if (["Đã chốt lịch · Chờ phân công", "Đã phân công", "Đang điều phối"].includes(b.batch_status)) btns.push(`<button class="sd-btn sd-btn-p" data-act="go" data-v="assign" data-n="${o.name}" data-i="${b.idx}">${b.batch_status === "Đã phân công" ? "Xem phân công" : "Phân công thực hiện"}</button>`);
+			if (["Đã chốt lịch · Chờ phân công", "Đã phân công", "Đang điều phối"].includes(b.batch_status)) btns.push(`<button class="sd-btn sd-btn-p" data-act="go" data-v="assign" data-n="${o.name}" data-i="${b.idx}">${b.batch_status === "Đã phân công" ? "Xem nhân sự" : "Giao việc xử lý"}</button>`);
 			if (b.batch_type === "Nhận tại cửa hàng") btns.push(`<button class="sd-btn sd-btn-p" data-act="go" data-v="handover" data-n="${o.name}" data-i="${b.idx}">Theo dõi nhận hàng</button>`);
-			if (b.batch_status === "Đã phân công" && b.batch_type !== "Nhận tại cửa hàng") btns.push(`<button class="sd-btn" data-act="complete_batch" data-n="${o.name}" data-i="${b.idx}">Ghi nhận hoàn tất đợt</button>`);
-			if (needsTech) btns.push(`<button class="sd-btn" data-act="go" data-v="survey" data-n="${o.name}" data-i="${b.idx}">Khảo sát hiện trường</button>`);
+			if (b.batch_status === "Đã phân công" && b.batch_type !== "Nhận tại cửa hàng") btns.push(`<button class="sd-btn" data-act="complete_batch" data-n="${o.name}" data-i="${b.idx}">Ghi nhận hoàn tất</button>`);
+			if (needsTech) btns.push(`<button class="sd-btn" data-act="go" data-v="survey" data-n="${o.name}" data-i="${b.idx}">Phiếu khảo sát</button>`);
 			if (!bad) btns.push(`<button class="sd-btn" data-act="block" data-n="${o.name}" data-i="${b.idx}">Báo vướng lịch</button>`);
 			btns.push(`<a class="sd-btn" data-act="noop" href="tel:${this.esc(o.phone)}">Gọi khách: ${this.esc(o.phone)}</a>`);
 		}
 		return `<div class="sd-bcard ${bad ? "bad" : ""} ${done || closed ? "" : "open"}">
 			<div class="sd-bhead" role="button" tabindex="0" data-act="toggle_card"><span class="sd-bico">${this.icon(b.batch_type)}</span>
 				<div class="sd-bt"><b>Đợt ${String(b.idx).padStart(2, "0")}: ${this.esc(b.batch_type)}</b> ${this.badge(b.batch_status)}
-				${b.next_owner && !done ? `<span class="sd-chip">Xử lý tiếp: <b>${this.esc(b.next_owner)}</b></span>` : ""}
+				${b.next_owner && !done ? `<span class="sd-chip">Tiếp theo: <b>${this.esc(b.next_owner)}</b></span>` : ""}
 				<div class="sd-muted">Thiết bị: <b>${this.esc(b.items_desc)}</b></div></div>
 				<div class="sd-bright">${done ? `Hoàn tất lúc ${this.fdt(b.handover_at)}` : bad ? `<span class="sd-red">Lý do: ${this.esc(b.blocker_reason || "")}</span>` : ""}
 				<div class="sd-muted">Lịch hẹn khách: ${this.fslot(b.requested_at) || "—"}</div></div><span class="sd-chev2">⌄</span></div>
 			<div class="sd-bbody">
 				<div class="sd-4">
-					<div><label>Lịch khách yêu cầu</label><b>${this.fdate(b.requested_at) || "—"}</b><div class="sd-muted">Thời gian: <b>${this.ftime(b.requested_at) || "—"}</b></div></div>
-					<div><label>Lịch đã xác nhận</label>${b.confirmed_at ? `<b>${this.fdate(b.confirmed_at)}</b><div class="sd-muted">${this.ftime(b.confirmed_at)} – ${this.ftime(b.confirmed_end)}</div>` : `<b class="sd-red">Chưa chốt lịch</b><div class="sd-muted">${b.proposed_slot ? "Đã gửi đề xuất: " + this.esc(b.proposed_slot) : "Đang chờ kinh doanh liên hệ"}</div>`}</div>
+					<div><label>Khách hẹn lúc</label><b>${this.fdate(b.requested_at) || "—"}</b><div class="sd-muted">Thời gian: <b>${this.ftime(b.requested_at) || "—"}</b></div></div>
+					<div><label>Lịch đã xác nhận</label>${b.confirmed_at ? `<b>${this.fdate(b.confirmed_at)}</b><div class="sd-muted">${this.ftime(b.confirmed_at)} – ${this.ftime(b.confirmed_end)}</div>` : `<b class="sd-red">Chưa chốt lịch</b><div class="sd-muted">${b.proposed_slot ? "Đã gửi đề xuất: " + this.esc(b.proposed_slot) : "Đang chờ bộ phận Kinh doanh liên hệ"}</div>`}</div>
 					<div><label>Bộ phận báo vướng</label><b class="${bad ? "sd-red" : ""}">${this.esc(b.blocker_dept || "—")}</b><div class="sd-muted">${this.esc(b.blocker_reason || "")}</div></div>
 					<div><label>Bộ phận xử lý tiếp theo</label><b class="sd-indigo">${this.esc(b.next_owner || (done ? "Đã xong" : "—"))}</b><div class="sd-muted">${this.esc(b.assignee || "")}</div></div>
 				</div>
-				${fe.length ? `<div class="sd-sec sd-sec-s"><h3>Kiểm tra khả năng đáp ứng (${fe.length} bộ phận)</h3><span class="sd-muted">(tự động đồng bộ nguồn lực)</span></div>
-				<table class="sd-table sd-inner"><thead><tr><th>Bộ phận phụ trách</th><th>Nội dung kiểm tra</th><th>Kết quả kiểm tra</th><th>Ghi chú &amp; khung giờ sẵn sàng</th></tr></thead><tbody>
+				${fe.length ? `<div class="sd-sec sd-sec-s"><h3>Tình trạng nguồn lực (${fe.length} bộ phận)</h3><span class="sd-muted">(cập nhật tự động)</span></div>
+				<table class="sd-table sd-inner"><thead><tr><th>Bộ phận</th><th>Kiểm tra</th><th>Tình trạng</th><th>Ghi chú &amp; giờ trống</th></tr></thead><tbody>
 				${fe.map((r) => `<tr class="${r.ok ? "" : "sd-bad"}"><td><span class="sd-ico">${this.svg(r.icon, 15)}</span>${this.esc(r.dept)}</td><td>${this.esc(r.check)}</td><td><span class="sd-badge sd-${r.ok ? "green" : "red"}"><i></i>${this.esc(r.result)}</span></td><td class="sd-muted">${this.esc(r.note)}</td></tr>`).join("")}</tbody></table>` : ""}
 				${done && b.result_note ? `<div class="sd-note">Kết quả: ${this.esc(b.result_note)}</div>` : ""}
 				<div class="sd-btns">${btns.join(" ")}</div></div></div>`;
 	}
 	completeBatch(name, idx, el) {
-		frappe.confirm("Xác nhận đợt này đã hoàn tất (khách đã nghiệm thu)?", () => {
+		frappe.confirm("Xác nhận đợt này đã hoàn tất?", () => {
 			this.callWrite(el, "save_handover", { name, batch_idx: idx, note: "Đã nghiệm thu" }).then(() => {
 				this.toast("Đã ghi nhận hoàn tất đợt " + idx);
 				this.route();
@@ -670,10 +665,10 @@ dmx_crm_custom.Dispatch = class Dispatch {
 			title: "Báo vướng lịch – Đợt " + String(idx).padStart(2, "0"),
 			fields: [
 				{ fieldname: "department", label: "Bộ phận báo vướng", fieldtype: "Select", options: ["Đội Kỹ thuật", "Đội Giao nhận", "Kho cửa hàng"].join("\n"), reqd: 1, default: "Đội Kỹ thuật" },
-				{ fieldname: "reason", label: "Lý do", fieldtype: "Small Text", reqd: 1, default: "Hết khung giờ trong ngày khách yêu cầu" },
+				{ fieldname: "reason", label: "Lý do", fieldtype: "Small Text", reqd: 1, default: "Kín lịch trong ngày khách hẹn" },
 			],
 			primary_action_label: "Báo vướng",
-			primary_action: (v) => this.api("report_blocked", { name, batch_idx: idx, ...v }).then(() => { d.hide(); this.toast("Đã chuyển Kinh doanh đề xuất lịch mới", "orange"); this.route(); }),
+			primary_action: (v) => this.api("report_blocked", { name, batch_idx: idx, ...v }).then(() => { d.hide(); this.toast("Đã báo bộ phận Kinh doanh xin lịch mới", "orange"); this.route(); }),
 		});
 		d.show();
 	}
@@ -705,15 +700,15 @@ dmx_crm_custom.Dispatch = class Dispatch {
 					<button class="sd-btn" data-act="go" data-v="order" data-n="${o.name}">Quay lại Chi tiết đơn</button></div>`);
 			}
 			this.$root.html(`${head}${info}
-				<div class="sd-sec"><h2>Phương án thay thế khả dụng</h2><span class="sd-muted">Chọn 1 khung giờ đồng thuận để gửi khách qua CSKH hoặc SMS</span></div>
-				<div class="sd-tablewrap"><table class="sd-table"><thead><tr><th style="width:60px">Chọn</th><th>Ngày</th><th>Khung giờ</th><th>Giao nhận</th><th>Kỹ thuật</th><th>Khả năng đáp ứng</th></tr></thead><tbody>
-				${s.slots.map((x, i) => `<tr class="sd-slot" role="button" tabindex="0" data-act="pick_slot" data-i="${i}"><td><input class="sd-radio-lg" type="radio" name="slot"></td><td>${this.fdate(x.start)}</td><td><b>${x.label_time}</b></td><td>${this.esc(x.transport.replace(/^Giao nhận:\s*/i, ""))}</td><td>${this.esc(x.tech.replace(/^Kỹ thuật:\s*/i, ""))}</td><td><span class="sd-badge sd-green"><i></i>Đủ điều kiện</span></td></tr>`).join("") || '<tr><td colspan="6" class="sd-empty">Không còn khung giờ khả dụng trong 7 ngày tới – hãy liên hệ khách để chọn thời điểm khác.</td></tr>'}
+				<div class="sd-sec"><h2>Khung giờ trống thay thế</h2><span class="sd-muted">Chọn 1 khung giờ còn trống để gửi lại thông báo cho khách qua CSKH hoặc SMS</span></div>
+				<div class="sd-tablewrap"><table class="sd-table"><thead><tr><th style="width:60px">Chọn</th><th>Ngày</th><th>Khung giờ</th><th>Giao nhận</th><th>Kỹ thuật</th><th>Tình trạng</th></tr></thead><tbody>
+				${s.slots.map((x, i) => `<tr class="sd-slot" role="button" tabindex="0" data-act="pick_slot" data-i="${i}"><td><input class="sd-radio-lg" type="radio" name="slot"></td><td>${this.fdate(x.start)}</td><td><b>${x.label_time}</b></td><td>${this.esc(x.transport.replace(/^Giao nhận:\s*/i, ""))}</td><td>${this.esc(x.tech.replace(/^Kỹ thuật:\s*/i, ""))}</td><td><span class="sd-badge sd-green"><i></i>Còn trống</span></td></tr>`).join("") || '<tr><td colspan="6" class="sd-empty">7 ngày tới đã kín lịch – vui lòng liên hệ khách để chọn khung giờ khác.</td></tr>'}
 				</tbody></table></div>
 				<div class="sd-card"><label>Nội dung trao đổi với khách hàng</label>
-				<textarea class="sd-input sd-ta" name="message" rows="3" placeholder="Chọn một khung giờ ở bảng trên để tự động tạo mẫu tin nhắn trao đổi với khách hàng…"></textarea>
+				<textarea class="sd-input sd-ta" name="message" rows="3" placeholder="Chọn một khung giờ ở trên để tự động tạo mẫu tin nhắn trao đổi với khách hàng…"></textarea>
 				<div class="sd-muted">Tin nhắn được lưu vào lịch sử đơn #${this.esc(o.order_code)} và gửi qua Zalo ZNS / SMS.</div></div>
 				<div class="sd-foot"><span class="sd-sel">Đang chọn: <b>—</b></span><span><button class="sd-btn" data-act="go" data-v="order" data-n="${o.name}">Hủy</button>
-				<button class="sd-btn sd-btn-p" data-act="send_slot" disabled>Gửi phương án cho khách</button></span></div>`);
+				<button class="sd-btn sd-btn-p" data-act="send_slot" disabled>Gửi lịch hẹn thay thế cho khách</button></span></div>`);
 		}).catch((e) => this.fail(e));
 	}
 	pickSlot(el) {
@@ -729,7 +724,7 @@ dmx_crm_custom.Dispatch = class Dispatch {
 	}
 	sendSlot(el) {
 		const c = this.cur;
-		if (!c.slot) return frappe.msgprint("Vui lòng chọn một khung giờ đề xuất.");
+		if (!c.slot) return frappe.msgprint("Vui lòng chọn một khung giờ bất kỳ.");
 		this.callWrite(el, "propose_schedule", { name: c.name, batch_idx: c.idx, start: c.slot.start, end: c.slot.end, message: this.$root.find("[name=message]").val() })
 			.then(() => { this.toast(`Đã gửi phương án ${this.fdate(c.slot.start)} (${c.slot.label_time}) tới khách`); this.vReschedule(c.name, c.idx); });
 	}
@@ -742,17 +737,17 @@ dmx_crm_custom.Dispatch = class Dispatch {
 		this.$root.html(`${head}${info}
 			<div class="sd-card"><h3>Ghi nhận phản hồi của khách</h3><div class="sd-await"><b>${this.svg("clock", 15)} Chờ khách phản hồi</b>
 			<p>Đã gửi đề xuất khung giờ: <b>${this.esc(b.proposed_slot)}</b> tới số điện thoại <b>${this.esc(c.o.phone)}</b> (${this.esc(c.o.customer_name)}).</p>
-			<p>Trạng thái đợt: <b>Chờ xác nhận lại</b></p></div>
+			<p>Trạng thái đợt: <b>Chờ khách hàng xác nhận</b></p></div>
 			<div class="sd-btns">
 				<button class="sd-btn" data-act="repropose_slot">Đề xuất khung giờ khác</button>
-				<button class="sd-btn" data-act="resp" data-r="pending">Chờ xác nhận lại</button>
-				<button class="sd-btn sd-btn-danger" data-act="resp" data-r="refuse_form">Khách từ chối &amp; đóng đợt</button>
+				<button class="sd-btn" data-act="resp" data-r="pending">Chờ khách hàng xác nhận</button>
+				<button class="sd-btn sd-btn-danger" data-act="resp" data-r="refuse_form">Khách từ chối, đóng đợt</button>
 				<button class="sd-btn sd-btn-p" data-act="resp" data-r="agree">Khách đồng ý</button>
 			</div>
 			<div class="sd-refuse" style="display:none;margin-top:12px;"><h3>Ghi nhận khách từ chối lịch</h3>
 			<div class="sd-muted">Phương án đã gửi: ${this.esc(b.proposed_slot)} – Đợt ${String(b.idx).padStart(2, "0")} (${this.esc(b.items_desc)})</div>
-			<label>Lý do từ chối *</label><textarea class="sd-input" name="reason" rows="2" placeholder="Ví dụ: Khách không có mặt trong khung giờ đề xuất"></textarea>
-			<label>Hướng xử lý *</label><textarea class="sd-input" name="action" rows="2">Đóng yêu cầu điều phối đợt ${b.idx} theo trao đổi với khách</textarea>
+			<label>Lý do từ chối *</label><textarea class="sd-input" name="reason" rows="2" placeholder="VD: Khách không thể có mặt trong khung giờ đề xuất"></textarea>
+			<label>Hướng xử lý *</label><textarea class="sd-input" name="action" rows="2">Đóng yêu cầu điều phối đợt ${b.idx} theo yêu cầu của khách</textarea>
 			<div class="sd-btns"><button class="sd-btn" data-act="go" data-v="order" data-n="${c.name}">Quay lại</button><button class="sd-btn sd-btn-danger" data-act="refuse_save">Lưu phản hồi và đóng yêu cầu</button></div></div></div>`);
 	}
 	respond(result, el) {
@@ -761,7 +756,7 @@ dmx_crm_custom.Dispatch = class Dispatch {
 		const args = { name: c.name, batch_idx: c.idx, result };
 		if (result === "refuse") { args.reason = this.$root.find("[name=reason]").val(); args.action = this.$root.find("[name=action]").val(); }
 		this.callWrite(el, "respond_schedule", args).then(() => {
-			this.toast({ agree: "Đã chốt lịch thành công – chờ phân công", refuse: "Đã ghi nhận khách từ chối và đóng yêu cầu", pending: "Đã ghi nhận: chờ khách xác nhận lại" }[result], result === "refuse" ? "orange" : "green");
+			this.toast({ agree: "Đã chốt lịch thành công – chờ giao việc", refuse: "Đã ghi nhận từ chối và đóng yêu cầu", pending: "Đã ghi nhận: chờ khách xác nhận lại" }[result], result === "refuse" ? "orange" : "green");
 			this.vReschedule(c.name, c.idx);
 		});
 	}
@@ -777,9 +772,9 @@ dmx_crm_custom.Dispatch = class Dispatch {
 			const st = this.parse(b.confirmed_at), en = this.parse(b.confirmed_end);
 			const hm = (d) => `${this.pad(d.getHours())}:${this.pad(d.getMinutes())}`;
 			const add = (d, m) => new Date(d.getTime() + m * 60000);
-			const allSteps = st ? [["Trước " + hm(add(st, -30)) + " · " + this.fdate(b.confirmed_at), "Bàn giao kho", "Kiểm tra phụ kiện, phiếu bảo hành & ký xuất"],
-				[hm(add(st, -15)) + " – " + hm(add(st, 15)), "Vận chuyển đến nơi", "Giao nhận định vị check-in tại nhà khách"],
-				[hm(add(st, 15)) + " – " + (en ? hm(en) : "—"), "Lắp đặt & Bàn giao", "KTV thi công, cấu hình & ký nghiệm thu"]] : [];
+			const allSteps = st ? [["Trước " + hm(add(st, -30)) + " · " + this.fdate(b.confirmed_at), "Bàn giao kho", "Kiểm tra phụ kiện, phiếu bảo hành & ký xuất kho"],
+				[hm(add(st, -15)) + " – " + hm(add(st, 15)), "Vận chuyển đến nơi", "Giao hàng đến nhà khách & check-in"],
+				[hm(add(st, 15)) + " – " + (en ? hm(en) : "—"), "Lắp đặt & Bàn giao", "KTV lắp đặt, cài đặt & ký bàn giao"]] : [];
 			const steps = allSteps.filter((_, i) => need.includes(["store", "transport", "tech"][i]));
 			const ok = ["Đã chốt lịch · Chờ phân công", "Đã phân công", "Đang điều phối"].includes(b.batch_status);
 			const sortByStore = (arr) => [...arr].sort((a, x) => ((x.store === o.store ? 1 : 0) - (a.store === o.store ? 1 : 0)));
@@ -798,7 +793,7 @@ dmx_crm_custom.Dispatch = class Dispatch {
 				<div class="sd-card sd-4c">
 					<div><label>Đơn</label><b>#${this.esc(o.order_code)}</b><div class="sd-muted">Đợt ${String(b.idx).padStart(2, "0")} / ${o.batches.length}</div></div>
 					<div><label>Khách hàng</label><b>${this.esc(o.customer_name)}</b><div class="sd-muted">${this.esc(o.phone)}</div></div>
-					<div><label>Cửa hàng xuất bán / Địa chỉ giao</label><b>${this.esc(o.store)}</b><div class="sd-muted">${this.esc(o.address || "")}</div></div>
+					<div><label>Cửa hàng / Địa chỉ giao</label><b>${this.esc(o.store)}</b><div class="sd-muted">${this.esc(o.address || "")}</div></div>
 					<div><label>Lịch hẹn đã chốt</label><b>${b.confirmed_at ? this.fdate(b.confirmed_at) + " · " + this.ftime(b.confirmed_at) + "–" + this.ftime(b.confirmed_end) : "Chưa chốt"}</b><div class="sd-assign-badge">${this.badge(b.batch_status)}</div></div>
 				</div>
 				<div class="sd-card"><b>Nội dung đợt ${String(b.idx).padStart(2, "0")}:</b> ${this.esc(b.batch_type)} – ${this.esc(b.items_desc)}</div>
@@ -812,9 +807,9 @@ dmx_crm_custom.Dispatch = class Dispatch {
 						${list.map((r) => `<option value="${this.esc(r.name)}" ${b[field] === r.name ? "selected" : ""}>${this.esc(r.name)}${r.store ? " (" + this.esc(r.store) + ")" : ""}</option>`).join("")}</select></td>
 						<td class="sd-muted sd-info" data-f="${field}"></td></tr>`;
 				}).join("")}</tbody></table></div>
-				${Object.keys(res).length ? "" : '<div class="sd-note">Chưa có nguồn lực nào. Chạy lệnh seed hoặc thêm bản ghi "DMX Service Resource".</div>'}
+				${Object.keys(res).length ? "" : '<div class="sd-note">Chưa có danh sách nhân sự/đội. Hãy thêm tại mục Nguồn lực dịch vụ.</div>'}
 				<div class="sd-foot"><span class="sd-muted">Thay đổi sẽ được ghi vào đơn và gửi thông báo đến người phụ trách.</span>
-				<span><button class="sd-btn" data-act="reset_assign">Khôi phục đã lưu</button> <button class="sd-btn sd-btn-p" data-act="save_assign" ${ok ? "" : "disabled"}>Lưu phân công</button></span></div></div>`);
+				<span><button class="sd-btn" data-act="reset_assign">Hoàn tác</button> <button class="sd-btn sd-btn-p" data-act="save_assign" ${ok ? "" : "disabled"}>Lưu phân công</button></span></div></div>`);
 			this.cur.need = need;
 			this.cur.roles = roles;
 			this.cur.canAssign = ok;
@@ -863,15 +858,15 @@ dmx_crm_custom.Dispatch = class Dispatch {
 					<div><label>Cửa hàng bàn giao</label><b>${this.esc(o.store)}</b><div class="sd-muted">${b.assignee ? "Phụ trách: " + this.esc(b.assignee) : ""}</div></div>
 					<div><label>Lịch nhận &amp; Tiến độ</label><b>${this.fslot(b.confirmed_at || b.requested_at, b.confirmed_end) || "—"}</b><div>${this.badge(b.batch_status)}</div></div>
 				</div>
-				<div class="sd-sec"><h2>Quy trình xử lý tại Kho cửa hàng</h2><span class="sd-pill">2 giai đoạn nhận hàng tại quầy</span></div>
+				<div class="sd-sec"><h2>Quy trình xử lý tại Kho cửa hàng</h2><span class="sd-pill">2 bước nhận hàng tại quầy</span></div>
 				<div class="sd-tablewrap"><table class="sd-table"><thead><tr><th>#</th><th>Công việc</th><th>Bộ phận &amp; đầu mối</th><th>Trạng thái</th><th>Thời điểm ghi nhận</th><th>Thao tác</th></tr></thead><tbody>
 					<tr><td>1</td><td><b>Chuẩn bị hàng</b><div class="sd-muted">Kiểm tra kiện &amp; phụ kiện tại kho</div></td><td>Kho ${this.esc(o.store)}</td>
 					<td>${ready || done ? this.badge("Sẵn sàng để nhận") : this.badge("Đang chuẩn bị")}</td><td>${ready ? this.fdt(b.ready_at) : "Chưa ghi nhận"}</td>
-					<td>${ready || done ? "" : '<button class="sd-btn sd-btn-p" data-act="ready">Xác nhận sẵn sàng</button>'}</td></tr>
+					<td>${ready || done ? "" : '<button class="sd-btn sd-btn-p" data-act="ready">Đã soạn xong hàng</button>'}</td></tr>
 					<tr><td>2</td><td><b>Bàn giao cho khách</b><div class="sd-muted">Khách kiểm tra phụ kiện &amp; ký nhận</div></td><td>Quầy Giao nhận – ${this.esc(o.store)}</td>
-					<td>${done ? this.badge("Hoàn tất") : ready ? this.badge("Chờ khách đến nhận") : '<span class="sd-muted">Chờ Bước 1 hoàn thành</span>'}</td><td>${done ? this.fdt(b.handover_at) : "Chưa ghi nhận"}</td><td></td></tr></tbody></table></div>
+					<td>${done ? this.badge("Hoàn tất") : ready ? this.badge("Chờ khách đến nhận") : '<span class="sd-muted">Chờ kho soạn hàng</span>'}</td><td>${done ? this.fdt(b.handover_at) : "Chưa ghi nhận"}</td><td></td></tr></tbody></table></div>
 				<div class="sd-grid2">
-					<div class="sd-card"><h3>Xác thực mã nhận hàng</h3>
+					<div class="sd-card"><h3>Đối chiếu đơn & SĐT</h3>
 						<p class="sd-muted">Đối chiếu mã đơn <b>#${this.esc(o.order_code)}</b> hoặc SĐT <b>${this.esc(o.phone)}</b> tại quầy kho trước khi giao.</p>
 						${done ? '<div class="sd-green"><b>Đã đối chiếu thông tin nhận hàng</b></div>' : `<label class="sd-check-label"><input type="checkbox" name="verify_id" ${ready ? "checked" : ""}> Đã đối chiếu đúng SĐT / giấy tờ của khách tại quầy</label>`}
 					</div>
@@ -880,7 +875,7 @@ dmx_crm_custom.Dispatch = class Dispatch {
 				${done ? `<div class="sd-result sd-result-ok"><b>Đã hoàn tất bàn giao Đợt ${String(b.idx).padStart(2, "0")} (${this.esc(b.batch_type)})</b><p>Biên bản bàn giao số <b>#${this.esc(b.handover_doc)}</b> đã đồng bộ lên hệ thống.</p>
 					<button class="sd-btn" data-act="go" data-v="order" data-n="${o.name}">Quay lại Chi tiết đơn</button> ${o.status === "Chờ đối soát" ? `<button class="sd-btn sd-btn-p" data-act="go" data-v="reconcile" data-n="${o.name}">Đối soát &amp; Hoàn thành đơn</button>` : ""}</div>`
 				: `<div class="sd-card"><h3>Ghi nhận bàn giao cho khách</h3>
-					${ready ? "" : '<div class="sd-note">Vui lòng bấm <b>Xác nhận sẵn sàng</b> ở Bước 1 trước khi ghi nhận bàn giao.</div>'}
+					${ready ? "" : '<div class="sd-note">Vui lòng bấm <b>Xác nhận sẵn sàng</b> ở Bước 1 trước khi giao cho khách.</div>'}
 					<div class="${ready ? "" : "sd-disabled"}">
 						<label>Thời điểm bàn giao</label><input class="sd-input" type="datetime-local" name="handover_at" value="${this.toInput()}">
 						<label>Ghi chú bàn giao</label><textarea class="sd-input" name="note" rows="2" placeholder="Khách đã kiểm tra đầy đủ phụ kiện nguyên tem niêm phong, ký nhận biên bản…"></textarea>
@@ -907,22 +902,22 @@ dmx_crm_custom.Dispatch = class Dispatch {
 			this.$root.html(`
 				${this.crumbs([{ t: "Điều phối đơn dịch vụ", v: "" }, { t: "#" + o.order_code, v: "order", n: o.name }, { t: done ? "Hoàn thành đơn" : "Đối soát" }],
 					`<button class="sd-btn" data-act="go" data-v="order" data-n="${o.name}">← Quay lại Chi tiết đơn</button>`)}
-				${done ? `<div class="sd-result sd-result-ok"><b>Đã hoàn thành đối soát đơn #${this.esc(o.order_code)}</b><p>Hồ sơ đã được kết chuyển về bộ phận CSKH &amp; Bảo hành lúc ${this.fdt(o.completed_on)}.</p>
+				${done ? `<div class="sd-result sd-result-ok"><b>Đã hoàn thành đối soát đơn #${this.esc(o.order_code)}</b><p>Đơn đã chuyển sang bộ phận CSKH &amp; Bảo hành lúc ${this.fdt(o.completed_on)}.</p>
 					<button class="sd-btn sd-btn-p" data-act="go" data-v="aftersales" data-n="${o.name}">Xem bàn giao sau bán</button> <button class="sd-btn" data-act="go" data-v="">Về danh sách điều phối</button></div>` : ""}
 				<div class="sd-summary sd-sum3">
 					<div><label>Mã đơn hàng</label><b>#${this.esc(o.order_code)}</b></div>
 					<div><label>Khách hàng</label><b>${this.esc(o.customer_name)}</b> <span class="sd-muted">(${this.esc(o.phone)})</span></div>
 					<div><label>Cửa hàng tiếp nhận</label><b>${this.esc(o.store)}</b></div>
-					<div><label>Tiến độ giao vận</label><b>${o.done_count}/${o.total_count} đợt hoàn tất</b></div>
+					<div><label>Tiến độ giao hàng - vận chuyển</label><b>${o.done_count}/${o.total_count} đợt hoàn tất</b></div>
 					<div><label>Trạng thái hiện tại</label>${this.badge(o.status)}</div>
 					<div><label>Thời điểm hoàn thành</label><b>${o.completed_on ? this.fdt(o.completed_on) : "Đang chờ đối soát"}</b></div>
 				</div>
-				<div class="sd-sec"><h2>Bảng đối soát kết quả dịch vụ khách hàng</h2><span class="sd-muted">${o.done_count} trên ${o.total_count} đợt đạt tiêu chuẩn nghiệm thu</span></div>
+				<div class="sd-sec"><h2>Bảng đối soát kết quả giao lắp</h2><span class="sd-muted">${o.done_count}/${o.total_count} đợt đã nghiệm thu xong</span></div>
 				<div class="sd-tablewrap"><table class="sd-table"><thead><tr><th>Đợt phục vụ</th><th>Sản phẩm / Dịch vụ</th><th>Kết quả &amp; Biên bản</th><th>Bộ phận phụ trách</th><th>Trạng thái</th></tr></thead><tbody>
 				${o.batches.map((b) => `<tr><td><b>Đợt ${String(b.idx).padStart(2, "0")}</b><div class="sd-muted">${this.esc(b.batch_type)}</div></td><td><span class="sd-ico">${this.icon(b.batch_type)}</span>${this.esc(b.items_desc)}</td>
 					<td>${b.handover_at ? "Hoàn tất lúc " + this.fdt(b.handover_at) : "—"}<div class="sd-muted">${this.esc(b.result_note || "")}${b.handover_doc ? " · Biên bản " + this.esc(b.handover_doc) : ""}</div></td><td>${this.esc(b.assignee || b.department || "—")}</td><td>${this.badge(b.batch_status)}</td></tr>`).join("")}</tbody></table></div>
-				<div class="sd-card"><label>Ghi chú đối soát (không bắt buộc)</label><textarea class="sd-input" name="note" rows="3" placeholder="Ghi nhận tình trạng nghiệm thu, chứng từ bàn giao hoặc phụ phí vật tư (nếu có)…" ${can ? "" : "disabled"}>${this.esc(o.reconcile_note || "")}</textarea></div>
-				${can ? `<div class="sd-foot"><span class="sd-muted">Hoàn thành đơn sẽ chuyển hồ sơ sang CSKH &amp; Bảo hành (dự kiến gọi D+3).</span><span><button class="sd-btn" data-act="go" data-v="order" data-n="${o.name}">← Quay lại Chi tiết đơn</button> <button class="sd-btn sd-btn-g" data-act="complete_order">Xác nhận hoàn thành</button></span></div>` : ""}
+				<div class="sd-card"><label>Ghi chú đối soát (nếu có)</label><textarea class="sd-input" name="note" rows="3" placeholder="Ghi nhận tình trạng nghiệm thu, phiếu bàn giao vật tư hoặc phụ phí (nếu có)…" ${can ? "" : "disabled"}>${this.esc(o.reconcile_note || "")}</textarea></div>
+				${can ? `<div class="sd-foot"><span class="sd-muted">Chốt đơn sẽ chuyển sang CSKH &amp liên hệ khách (sau 3 ngày).</span><span><button class="sd-btn" data-act="go" data-v="order" data-n="${o.name}">← Quay lại Chi tiết đơn</button> <button class="sd-btn sd-btn-g" data-act="complete_order">Xác nhận hoàn thành</button></span></div>` : ""}
 				${!can && !done ? `<div class="sd-note">Đơn chưa đủ điều kiện đối soát: còn ${o.total_count - o.done_count} đợt chưa hoàn tất.</div>` : ""}`);
 		}).catch((e) => this.fail(e));
 	}
