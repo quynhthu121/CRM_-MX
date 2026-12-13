@@ -185,7 +185,7 @@ def _assign_lead_owner(lead_doc):
         # Fallback vòng tròn nếu Assignment Rule chưa khớp điều kiện
         cnt = frappe.db.count("CRM Lead")
         owner = ONLINE_SALES[cnt % len(ONLINE_SALES)]
-    if lead_doc.lead_owner != owner:
+    if lead_doc.lead_owner != owner or not lead_doc.get("custom_sales_team"):
         frappe.db.set_value("CRM Lead", lead_doc.name, {
             "lead_owner": owner,
             "custom_sales_team": OWNER_TEAM.get(owner, "Đội Kinh doanh Online"),

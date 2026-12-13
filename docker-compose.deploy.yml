@@ -90,6 +90,9 @@ services:
       DMX_DOMAIN: ${DMX_DOMAIN:?Thiếu DMX_DOMAIN}
       DMX_PUBLIC_PORT: ${CADDY_HTTPS_PORT:-443}
       DISABLE_LEGACY_GMAIL_USERS: ${DISABLE_LEGACY_GMAIL_USERS:-}
+      # AI Agent (Gemini) – để trống thì AI chạy chế độ dự phòng DMX Smart Engine
+      GEMINI_API_KEY: ${GEMINI_API_KEY:-}
+      GEMINI_MODEL: ${GEMINI_MODEL:-}
       # bench start --no-dev: trình duyệt nối socket.io qua cùng cổng 443 (không cần mở 9000)
       # và Frappe không trả traceback ra ngoài. Vẫn là server dev của bench (không gunicorn).
       BENCH_START_ARGS: --no-dev

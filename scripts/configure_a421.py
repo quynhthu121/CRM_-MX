@@ -12,6 +12,8 @@ import sys
 import frappe
 from frappe.utils import add_days, getdate, nowdate
 
+from staff_identity import GIA_HAN_EMAIL, GIA_HAN_FULL_NAME, normalize_gia_han_sales_person
+
 SITE = sys.argv[1] if len(sys.argv) > 1 else "dmx.localhost"
 REPO = os.environ.get("REPO_DIR", os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 PASSWORD = os.environ.get("ADMIN_PASSWORD", "admin123")
@@ -26,7 +28,7 @@ MEMBERS = [
      ["System Manager", "Sales Manager", "Sales Master Manager", "Sales User", "Marketing User", "Accounts Manager", "Accounts User", "HR Manager"]),
     ("24521724@gm.uit.edu.vn", "Đinh Thị Quỳnh Thư", "", "Phòng Kinh doanh Cửa hàng", "Quản trị CRM & Trưởng nhóm Kinh doanh Cửa hàng",
      ["System Manager", "Sales Manager", "Sales Master Manager", "Sales User", "Accounts Manager", "Accounts User", "HR Manager"]),
-    ("24520449@gm.uit.edu.vn", "Ngô Gia Hân", "", "Phòng Kinh doanh Cửa hàng", "Chuyên viên Kinh doanh Cửa hàng",
+    (GIA_HAN_EMAIL, GIA_HAN_FULL_NAME, "", "Phòng Kinh doanh Cửa hàng", "Chuyên viên Kinh doanh Cửa hàng",
      ["Sales User", "Accounts User", "Support Team"]),
     ("24521415@gm.uit.edu.vn", "Nguyễn Châu Hoàng Phương", "", "Phòng Chăm sóc Khách hàng & Bảo hành", "Chuyên viên Tư vấn Online & CSKH",
      ["Sales User", "Support Team", "Accounts User"]),
@@ -313,10 +315,11 @@ def setup_sales_team():
     TOTAL_TARGET = 8_000_000_000  # 8 tỷ VNĐ / năm cho cả đội
     alloc = [
         ("24521724@gm.uit.edu.vn", "Đinh Thị Quỳnh Thư", 30, 1.5),
-        ("24520449@gm.uit.edu.vn", "Ngô Gia Hân", 25, 1.2),
+        (GIA_HAN_EMAIL, GIA_HAN_FULL_NAME, 25, 1.2),
         ("24521415@gm.uit.edu.vn", "Nguyễn Châu Hoàng Phương", 25, 1.2),
         ("24521756@gm.uit.edu.vn", "Thạch Thanh Thủy", 20, 1.0),
     ]
+    normalize_gia_han_sales_person(frappe)
     for email, name, share, comm in alloc:
         emp = frappe.db.get_value("Employee", {"user_id": email})
         target = TOTAL_TARGET * share / 100
@@ -338,11 +341,14 @@ def setup_sales_team():
         tree = [
             ("24521756@gm.uit.edu.vn", "Thạch Thanh Thủy", None, 1),
             ("24521724@gm.uit.edu.vn", "Đinh Thị Quỳnh Thư", "24521756@gm.uit.edu.vn", 1),
-            ("24520449@gm.uit.edu.vn", "Ngô Gia Hân", "24521724@gm.uit.edu.vn", 0),
+            (GIA_HAN_EMAIL, GIA_HAN_FULL_NAME, "24521724@gm.uit.edu.vn", 0),
             ("24521415@gm.uit.edu.vn", "Nguyễn Châu Hoàng Phương", "24521756@gm.uit.edu.vn", 0),
         ]
         for email, name, parent, is_group in tree:
-            if frappe.db.exists("CRM Sales Hierarchy", {"user": email}):
+            existing = frappe.db.get_value("CRM Sales Hierarchy", {"user": email}, "name")
+            if existing:
+                if email == GIA_HAN_EMAIL:
+                    frappe.db.set_value("CRM Sales Hierarchy", existing, "full_name", GIA_HAN_FULL_NAME)
                 continue
             parent_node = frappe.db.get_value("CRM Sales Hierarchy", {"user": parent}) if parent else None
             frappe.get_doc({"doctype": "CRM Sales Hierarchy", "full_name": name, "user": email,

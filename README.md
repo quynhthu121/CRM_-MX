@@ -7,7 +7,7 @@ Toàn bộ dữ liệu nằm trong thư mục `backup/`. Khi bạn chạy Docker
 |---|---|---|---|---|
 | Thạch Thanh Thủy | 24521756 | `24521756@gm.uit.edu.vn` | Phòng Marketing · Đội Kinh doanh Online | Quản trị CRM (All Documents), Trưởng nhóm KD Online |
 | Đinh Thị Quỳnh Thư | 24521724 | `24521724@gm.uit.edu.vn` | Phòng Kinh doanh Cửa hàng · Đội Kinh doanh Cửa hàng | Quản trị CRM (All Documents), Trưởng nhóm KD Cửa hàng |
-| Ngô Gia Hân | 24520449 | `24520449@gm.uit.edu.vn` | Phòng Kinh doanh Cửa hàng · Đội Kinh doanh Cửa hàng | Chuyên viên KD Cửa hàng (Own Documents Only) |
+| Nguyễn Ngô Gia Hân | 24520449 | `24520449@gm.uit.edu.vn` | Phòng Kinh doanh Cửa hàng · Đội Kinh doanh Cửa hàng | Chuyên viên KD Cửa hàng (Own Documents Only) |
 | Nguyễn Châu Hoàng Phương | 24521415 | `24521415@gm.uit.edu.vn` | Phòng CSKH & Bảo hành · Đội Kinh doanh Online | Chuyên viên Tư vấn Online & CSKH (Own Documents Only) |
 
 Nhân sự vận hành bổ sung trong DB: `sales01@dmx.vn`, `sales02@dmx.vn` (`Phòng Kinh doanh Online` — `Sales User`), `sales03@dmx.vn`, `sales04@dmx.vn` (`Phòng Kinh doanh Cửa hàng` — `Sales User`), `cskh02@dmx.vn` (`Phòng Chăm sóc Khách hàng & Bảo hành` — `Sales User, Support Team`).
