@@ -60,7 +60,7 @@ class DMXServiceOrder(Document):
 	@staticmethod
 	def compute_todo(open_batches):
 		if not open_batches:
-			return "Không (Đã hoàn tất toàn bộ)", "ok"
+			return "Đã hoàn tất toàn bộ", "ok"
 		b = open_batches[0]
 		for cand in open_batches:  # ưu tiên đợt đang bị vướng
 			if cand.batch_status in BLOCKED:
@@ -68,7 +68,7 @@ class DMXServiceOrder(Document):
 				break
 		st = b.batch_status
 		if st in BLOCKED:
-			return f"{b.next_owner or 'Kinh doanh'} cần đề xuất lịch mới", "danger"
+			return f"{b.next_owner or 'Kinh doanh'} cần hẹn lại lịch", "danger"
 		if st in ("Chờ chuẩn bị hàng", "Đang chuẩn bị"):
 			return "Chờ Kho chuẩn bị hàng", "info"
 		if st == "Sẵn sàng để nhận":
