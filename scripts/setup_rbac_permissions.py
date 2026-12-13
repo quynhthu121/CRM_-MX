@@ -14,6 +14,8 @@ import sys
 import frappe
 from frappe.permissions import add_permission, update_permission_property
 
+from staff_identity import GIA_HAN_EMAIL, GIA_HAN_FIRST_NAME, GIA_HAN_LAST_NAME
+
 SITE = sys.argv[1] if len(sys.argv) > 1 else "dmx.localhost"
 COMPANY = "Công ty CP Thế Giới Di Động - Điện Máy Xanh"
 ABBR = "DMX"
@@ -48,8 +50,8 @@ USER_RBAC = {
             "Report Manager", "Dashboard Manager", "Employee",
         ],
     },
-    "24520449@gm.uit.edu.vn": {
-        "first_name": "Ngô Gia", "last_name": "Hân",
+    GIA_HAN_EMAIL: {
+        "first_name": GIA_HAN_FIRST_NAME, "last_name": GIA_HAN_LAST_NAME,
         "dept": "Phòng Kinh doanh Cửa hàng", "desig": "Chuyên viên Kinh doanh Cửa hàng",
         "roles": ["Sales User", "Accounts User", "Support Team", "Report Manager", "Employee"],
     },

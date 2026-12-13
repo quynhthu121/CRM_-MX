@@ -16,6 +16,8 @@ from urllib.parse import quote
 from PIL import Image, ImageDraw, ImageFont
 from playwright.sync_api import sync_playwright
 
+from staff_identity import GIA_HAN_FULL_NAME
+
 HERE = os.path.dirname(os.path.abspath(__file__))
 OUT = os.path.join(os.path.dirname(HERE), "docs", "screenshots")
 W, H = 1440, 900
@@ -193,7 +195,7 @@ def main():
             page.click("button:has-text('Mở rộng tất cả'), button:has-text('Expand All')")
             time.sleep(3)
             e1 = s.shot(clip_h=620)
-            s.go("/app/sales-person/" + quote("Ngô Gia Hân"))
+            s.go("/app/sales-person/" + quote(GIA_HAN_FULL_NAME))
             page.evaluate("document.querySelector(\"[data-fieldname='targets']\").scrollIntoView({block: 'center'})")
             time.sleep(1.5)
             e2 = s.shot(clip_h=760)
