@@ -33,15 +33,17 @@ bash "$SCRIPTS/setup_dispatch.sh" \
   || echo "[phase2] CẢNH BÁO: chưa cài được giao diện Điều phối (xem log phía trên)"
 
 log "5.5/6 Custom Fields + Dữ liệu mẫu A4.2.2 + Webhook A4.8 (idempotent)"
-(cd sites && "$BENCH/env/bin/python" "$SCRIPTS/setup_custom_fields.py" "$SITE") || true
-(cd sites && "$BENCH/env/bin/python" "$SCRIPTS/setup_lead_form.py" "$SITE") || true
-(cd sites && "$BENCH/env/bin/python" "$SCRIPTS/import_a422_csv.py" "$SITE") || true
+(cd sites && "$BENCH/env/bin/python" "$SCRIPTS/setup_custom_fields.py" "$SITE") || echo "[phase2] CẢNH BÁO: setup_custom_fields.py lỗi"
+(cd sites && "$BENCH/env/bin/python" "$SCRIPTS/setup_lead_form.py" "$SITE") || echo "[phase2] CẢNH BÁO: setup_lead_form.py lỗi"
+(cd sites && "$BENCH/env/bin/python" "$SCRIPTS/import_a422_csv.py" "$SITE") || echo "[phase2] CẢNH BÁO: import_a422_csv.py lỗi"
+(cd sites && "$BENCH/env/bin/python" "$SCRIPTS/setup_part4_dashboard.py" "$SITE") || echo "[phase2] CẢNH BÁO: setup_part4_dashboard.py lỗi"
+bench --site "$SITE" execute dmx_crm_custom.api_a49.seed_a49_a410_demo_data || echo "[phase2] CẢNH BÁO: seed_a49_a410_demo_data lỗi"
 # Đảm bảo 2 Server Script cũ đã tắt để không xung đột với dmx_crm_custom.api_webhook
 (cd sites && "$BENCH/env/bin/python" -c 'import frappe; frappe.init(site="'"$SITE"'", sites_path="."); frappe.connect(); frappe.set_user("Administrator"); [frappe.db.set_value("Server Script", n, "disabled", 1) for n in ("DMX WordPress Lead Webhook", "DMX WooCommerce Order Webhook") if frappe.db.exists("Server Script", n)]; frappe.db.commit(); frappe.destroy()') || true
 
 log "5.8/6 Chuẩn hóa Rubric 2026 (4 thành viên @gm.uit.edu.vn, Automation Rules, AI Agent, Pipeline sạch)"
-(cd sites && "$BENCH/env/bin/python" "$SCRIPTS/standardize_rubric_2026.py" "$SITE") || true
-(cd sites && "$BENCH/env/bin/python" "$SCRIPTS/setup_rbac_permissions.py" "$SITE") || true
+(cd sites && "$BENCH/env/bin/python" "$SCRIPTS/standardize_rubric_2026.py" "$SITE") || echo "[phase2] CẢNH BÁO: standardize_rubric_2026.py lỗi"
+(cd sites && "$BENCH/env/bin/python" "$SCRIPTS/setup_rbac_permissions.py" "$SITE") || echo "[phase2] CẢNH BÁO: setup_rbac_permissions.py lỗi"
 
 log "6/6 Xoá cache"
 bench --site "$SITE" clear-cache

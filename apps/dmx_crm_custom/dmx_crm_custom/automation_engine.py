@@ -25,7 +25,7 @@ def _get_doc_field_value(doc, fieldname):
 	"""Lấy giá trị trường an toàn; hỗ trợ tên ghép của CRM Lead / CRM Deal."""
 	fn = (fieldname or "").strip()
 	if fn in ("name_display", "title"):
-		return doc.get("lead_name") or doc.get("organization_name") or doc.get("organization") or doc.get("name")
+		return doc.get("custom_deal_title") or doc.get("lead_name") or doc.get("organization_name") or doc.get("organization") or doc.get("name")
 	if fn == "lead_name" and doc.doctype == "CRM Lead":
 		combined = " ".join(x for x in [doc.get("lead_name"), doc.get("first_name"), doc.get("last_name")] if x).strip()
 		return combined or doc.get("name")
@@ -64,15 +64,19 @@ def _match_domain(doc, rule):
 def _format_template(tpl, doc):
 	owner_email = doc.get("deal_owner") or doc.get("lead_owner") or doc.get("owner") or frappe.session.user
 	owner_name = frappe.db.get_value("User", owner_email, "full_name") or owner_email
+	creator_email = doc.get("owner") or owner_email
+	creator_name = frappe.db.get_value("User", creator_email, "full_name") or owner_name
 	rev = cint(doc.get("deal_value") or doc.get("annual_revenue") or doc.get("expected_deal_value") or 0)
 	mapping = {
 		"name": str(doc.get("name") or ""),
+		"deal_title": str(doc.get("custom_deal_title") or doc.get("organization") or doc.get("lead_name") or doc.get("name") or ""),
 		"lead_name": str(doc.get("lead_name") or doc.get("first_name") or doc.get("organization") or doc.get("name") or ""),
 		"organization": str(doc.get("organization") or doc.get("organization_name") or doc.get("lead_name") or ""),
 		"deal_value": f"{rev:,}",
 		"status": str(doc.get("status") or ""),
 		"owner": str(owner_email),
 		"salesperson_name": str(owner_name),
+		"creator_name": str(creator_name),
 		"source": str(doc.get("source") or ""),
 	}
 	text = str(tpl or "")
@@ -179,12 +183,20 @@ def _execute_action(doc, rule, act):
 			return
 		owner_email = doc.get("deal_owner") or doc.get("lead_owner") or doc.get("owner") or frappe.session.user
 		sp_name = frappe.db.get_value("User", owner_email, "full_name") or owner_email
+		creator_email = doc.get("owner") or owner_email
+		creator_name = (
+			frappe.db.get_value("User", creator_email, "full_name")
+			if creator_email not in ("Administrator", "Guest", "", None)
+			else sp_name
+		) or sp_name
 		revenue = flt(doc.get("deal_value") or doc.get("expected_deal_value") or doc.get("annual_revenue") or 0)
 		if doc.doctype == "CRM Deal":
 			payload = {
 				"deal_name": doc.name,
+				"deal_title": doc.get("custom_deal_title") or doc.get("organization") or doc.name,
 				"customer_name": doc.get("organization") or doc.get("lead_name") or doc.get("first_name") or doc.get("erpnext_customer") or doc.name,
 				"salesperson_name": sp_name,
+				"creator_name": creator_name,
 				"revenue": revenue,
 			}
 		else:
@@ -331,21 +343,31 @@ def _run_timed_rule_on(rule, dt, dname, date_col, now):
 	_run_rule(rule, doc)
 
 
+def run_webhook_rules(doc):
+	"""Chạy các DMX Automation Rule có trigger_type='On webhook' khớp điều kiện trên bản ghi vừa nhận."""
+	if getattr(frappe.flags, "in_dmx_webhook_rule", False) or not doc or not frappe.db.exists("DocType", "DMX Automation Rule"):
+		return 0
+	frappe.flags.in_dmx_webhook_rule = True
+	fired = 0
+	try:
+		rules = frappe.get_all(
+			"DMX Automation Rule",
+			filters={"enabled": 1, "trigger_type": "On webhook", "target_doctype": doc.doctype},
+			pluck="name",
+		)
+		for rname in rules:
+			rule = frappe.get_doc("DMX Automation Rule", rname)
+			if _match_domain(doc, rule):
+				_run_rule(rule, doc)
+				fired += 1
+	finally:
+		frappe.flags.in_dmx_webhook_rule = False
+	return fired
+
+
 @frappe.whitelist(allow_guest=True)
 def trigger_webhook_rule():
 	"""Endpoint trigger quy tắc 'On webhook' (A7e) — tạo Lead từ dữ liệu ngoài và ghi nhận lượt chạy."""
 	from dmx_crm_custom.api_webhook import wp_lead_webhook
 
-	res = wp_lead_webhook()
-	if not (isinstance(res, dict) and res.get("status") == "ok"):
-		return res  # bị từ chối thì không tính lượt chạy
-	if frappe.db.exists("DocType", "DMX Automation Rule"):
-		for rname in frappe.get_all("DMX Automation Rule", filters={"enabled": 1, "trigger_type": "On webhook"}, pluck="name"):
-			cur = cint(frappe.db.get_value("DMX Automation Rule", rname, "trigger_count"))
-			frappe.db.set_value(
-				"DMX Automation Rule",
-				rname,
-				{"last_triggered_at": now_datetime(), "trigger_count": cur + 1},
-				update_modified=False,
-			)
-	return res
+	return wp_lead_webhook()

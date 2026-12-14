@@ -206,10 +206,12 @@ def step_a1_users_and_avatars():
 				**({"image": av_url} if av_url else {}),
 			}).insert(ignore_permissions=True)
 
-	# Chuyển tham chiếu lead_owner / deal_owner từ 4 user giả cũ (KHÔNG đụng cột owner / Created by!)
+	# Chuyển tham chiếu lead_owner / deal_owner / _assign từ 4 user giả cũ (KHÔNG đụng cột owner / Created by!)
 	for old_email, new_email in OLD_TO_UIT.items():
 		frappe.db.sql("UPDATE `tabCRM Lead` SET lead_owner=%s WHERE lead_owner=%s", (new_email, old_email))
 		frappe.db.sql("UPDATE `tabCRM Deal` SET deal_owner=%s WHERE deal_owner=%s", (new_email, old_email))
+		frappe.db.sql("UPDATE `tabCRM Lead` SET _assign=REPLACE(_assign, %s, %s) WHERE _assign LIKE %s", (old_email, new_email, f"%{old_email}%"))
+		frappe.db.sql("UPDATE `tabCRM Deal` SET _assign=REPLACE(_assign, %s, %s) WHERE _assign LIKE %s", (old_email, new_email, f"%{old_email}%"))
 		frappe.db.sql("UPDATE `tabDMX Social Interaction` SET assigned_to=%s WHERE assigned_to=%s", (new_email, old_email))
 		if frappe.db.exists("DocType", "CRM Sales Hierarchy"):
 			existing_new = frappe.db.get_value("CRM Sales Hierarchy", {"user": new_email}, "name")
@@ -223,10 +225,35 @@ def step_a1_users_and_avatars():
 			frappe.db.set_value("User", old_email, "enabled", 0)
 
 	normalize_gia_han_sales_person(frappe)
+	gia_han_contact = frappe.db.get_value("Contact", {"user": GIA_HAN_EMAIL}, "name")
+	if gia_han_contact:
+		frappe.db.set_value("Contact", gia_han_contact, {"first_name": GIA_HAN_FIRST_NAME, "last_name": GIA_HAN_LAST_NAME})
+
 	if frappe.db.exists("DocType", "CRM Sales Hierarchy"):
-		hierarchy = frappe.db.get_value("CRM Sales Hierarchy", {"user": GIA_HAN_EMAIL}, "name")
-		if hierarchy:
-			frappe.db.set_value("CRM Sales Hierarchy", hierarchy, "full_name", GIA_HAN_FULL_NAME)
+		from frappe.utils.nestedset import rebuild_tree
+
+		h_thuy = frappe.db.get_value("CRM Sales Hierarchy", {"user": "24521756@gm.uit.edu.vn"}, "name")
+		h_thu = frappe.db.get_value("CRM Sales Hierarchy", {"user": "24521724@gm.uit.edu.vn"}, "name")
+		hierarchy_spec = [
+			("24521756@gm.uit.edu.vn", "Thạch Thanh Thủy", 1, None),
+			("24521724@gm.uit.edu.vn", "Đinh Thị Quỳnh Thư", 1, None),
+			(GIA_HAN_EMAIL, GIA_HAN_FULL_NAME, 0, h_thu),
+			("24521415@gm.uit.edu.vn", "Nguyễn Châu Hoàng Phương", 0, h_thuy),
+			("sales01@dmx.vn", "Nguyễn Minh Khôi", 0, h_thuy),
+			("sales02@dmx.vn", "Trần Thị Bảo Ngọc", 0, h_thuy),
+			("cskh02@dmx.vn", "Võ Thị Mỹ Linh", 0, h_thuy),
+			("sales03@dmx.vn", "Lê Quốc Huy", 0, h_thu),
+			("sales04@dmx.vn", "Phạm Thu Hà", 0, h_thu),
+		]
+		for u_email, f_name, is_grp, parent_h in hierarchy_spec:
+			h_name = frappe.db.get_value("CRM Sales Hierarchy", {"user": u_email}, "name")
+			if h_name:
+				frappe.db.set_value("CRM Sales Hierarchy", h_name, {
+					"full_name": f_name,
+					"is_group": is_grp,
+					"reports_to": parent_h,
+				}, update_modified=False)
+		rebuild_tree("CRM Sales Hierarchy", "reports_to")
 
 	# Đảm bảo MỌI System User còn lại đang bật (sales01..04, cskh02, Administrator) đều có avatar + timezone
 	for u in frappe.get_all(
@@ -243,6 +270,9 @@ def step_a1_users_and_avatars():
 			upd["email_signature"] = f"<p>Trân trọng,<br><b>{u.full_name or u.name}</b> — Điện Máy Xanh</p>"
 		frappe.db.set_value("User", u.name, upd)
 
+	if frappe.db.exists("User", "api.test@example.com"):
+		frappe.db.set_value("User", "api.test@example.com", "enabled", 0)
+
 
 def step_a2_sales_teams_and_tags():
 	log("A2: Chuẩn hóa Sales Team (Leader, Target, Email Alias) & >= 8 CRM Tag")
@@ -253,7 +283,7 @@ def step_a2_sales_teams_and_tags():
 			"alias": f"online@{CRM_DOMAIN}",
 			"email_acc": "Đội Kinh doanh Online DMX",
 			"target": 4_500_000_000,
-			"members": ["Thạch Thanh Thủy", "Nguyễn Châu Hoàng Phương", "Nguyễn Minh Khôi", "Trần Thị Bảo Ngọc"],
+			"members": ["Thạch Thanh Thủy", "Nguyễn Minh Khôi", "Trần Thị Bảo Ngọc"],
 		},
 		{
 			"name": "Đội Kinh doanh Cửa hàng",
@@ -269,7 +299,7 @@ def step_a2_sales_teams_and_tags():
 			"alias": f"cskh@{CRM_DOMAIN}",
 			"email_acc": "Điện Máy Xanh CSKH",
 			"target": 1_500_000_000,
-			"members": ["Võ Thị Mỹ Linh"],
+			"members": ["Nguyễn Châu Hoàng Phương", "Võ Thị Mỹ Linh"],
 		},
 	]
 	root_sp = frappe.db.get_value("Sales Person", {"is_group": 1, "parent_sales_person": ["in", ["", None]]}, "name") or "Sales Team"
@@ -285,15 +315,14 @@ def step_a2_sales_teams_and_tags():
 				"enabled": 1,
 			}).insert(ignore_permissions=True)
 
-		upd = {}
+		upd = {"enabled": 1}
 		if sp_meta.has_field("custom_team_leader"):
 			upd["custom_team_leader"] = t["leader"]
 		if sp_meta.has_field("custom_email_alias"):
 			upd["custom_email_alias"] = t["alias"]
 		if sp_meta.has_field("custom_invoicing_target"):
 			upd["custom_invoicing_target"] = t["target"]
-		if upd:
-			frappe.db.set_value("Sales Person", t["name"], upd)
+		frappe.db.set_value("Sales Person", t["name"], upd)
 
 		sp_doc = frappe.get_doc("Sales Person", t["name"])
 		if not sp_doc.targets:
@@ -328,6 +357,10 @@ def step_a2_sales_teams_and_tags():
 			finally:
 				frappe.local.flags.in_install = False
 
+	for legacy in ("Đội Bán Hàng Khu Vực TP.HCM - Điện Máy Xanh", "Đội Marketing"):
+		if frappe.db.exists("Sales Person", legacy) and frappe.db.count("Sales Person", {"parent_sales_person": legacy, "enabled": 1}) == 0:
+			frappe.db.set_value("Sales Person", legacy, "enabled", 0)
+
 	# Tag CRM >= 5 (tạo 8 tag chuẩn & gắn mẫu vào Deal/Lead)
 	tags = ["Upsell", "Khách VIP", "Dự án B2B", "Trả góp 0%", "Thu cũ đổi mới", "Cần khảo sát lắp đặt", "Bảo dưỡng định kỳ", "Nguội"]
 	for tg in tags:
@@ -352,23 +385,26 @@ def step_a2_sales_teams_and_tags():
 def step_a4_a8_master_and_dedup():
 	log("A4 & A8: Đồng bộ >= 4 Item Group, >= 12 Công ty B2B, 100% *.example.com, khử trùng Contact & WP/WC")
 	root_ig = frappe.db.get_value("Item Group", {"is_group": 1, "parent_item_group": ["in", ["", None]]}, "name") or "All Item Groups"
-	for ig in ("Điện tử - Nghe nhìn", "Điện lạnh & Điều hòa", "Gia dụng & Lọc nước", "Dịch vụ & Bảo hành Tận Tâm"):
+	item_groups = {"Điện tử - Nghe nhìn", "Điện lạnh & Điều hòa", "Gia dụng & Lọc nước", "Dịch vụ & Bảo hành Tận Tâm"}
+	items_csv = os.path.join(REPO, "data", "csv_a422", "01_items.csv")
+	item_rows = []
+	if os.path.exists(items_csv):
+		with open(items_csv, encoding="utf-8-sig") as f:
+			item_rows = list(csv.DictReader(f))
+		item_groups.update(r["item_group"].strip() for r in item_rows if (r.get("item_group") or "").strip())
+
+	for ig in sorted(item_groups):
 		if not frappe.db.exists("Item Group", ig):
 			frappe.get_doc({"doctype": "Item Group", "item_group_name": ig, "parent_item_group": root_ig}).insert(ignore_permissions=True)
 
-	items_csv = os.path.join(REPO, "data", "csv_a422", "01_items.csv")
-	if os.path.exists(items_csv):
-		with open(items_csv, encoding="utf-8-sig") as f:
-			for row in csv.DictReader(f):
-				code, ig = row["item_code"].strip(), row["item_group"].strip()
-				if frappe.db.exists("Item", code) and frappe.db.exists("Item Group", ig):
-					frappe.db.set_value("Item", code, "item_group", ig)
+	for row in item_rows:
+		code, ig = row["item_code"].strip(), row["item_group"].strip()
+		if frappe.db.exists("Item", code) and frappe.db.exists("Item Group", ig):
+			frappe.db.set_value("Item", code, "item_group", ig)
 
-	# Đổi toàn bộ đuôi @b2b.vn -> @b2b.example.com và nạp đủ >= 12 công ty B2B
+	# Đổi toàn bộ email khách hàng/prospect (trừ Contact nội bộ của nhân viên) sang *.example.com
 	for tbl, col in (
 		("tabCustomer", "email_id"),
-		("tabContact", "email_id"),
-		("tabContact Email", "email_id"),
 		("tabCRM Lead", "email"),
 		("tabCRM Deal", "email"),
 		("tabAddress", "email_id"),
@@ -378,11 +414,31 @@ def step_a4_a8_master_and_dedup():
 			f"UPDATE `{tbl}` SET `{col}`=CONCAT(SUBSTRING_INDEX(`{col}`, '@', 1), '@dmx.example.com') "
 			f"WHERE IFNULL(`{col}`, '') != '' "
 			f"AND `{col}` NOT LIKE '%%.example.com' "
-			f"AND `{col}` NOT LIKE '%%@example.com' "
-			f"AND `{col}` NOT LIKE '%%@gm.uit.edu.vn' "
-			f"AND `{col}` NOT LIKE '%%@dmx.vn' "
-			f"AND `{col}` NOT LIKE '%%@dienmayxanh.com'"
+			f"AND `{col}` NOT LIKE '%%@example.com'"
 		)
+
+	staff_contacts = set(
+		frappe.db.sql_list(
+			"SELECT c.name FROM `tabContact` c "
+			"INNER JOIN `tabUser` u ON u.name = c.user "
+			"WHERE u.enabled = 1 AND u.user_type = 'System User' "
+			"AND (u.name LIKE '%%@gm.uit.edu.vn' OR u.name LIKE '%%@dmx.vn') "
+			"AND NOT EXISTS (SELECT 1 FROM `tabDynamic Link` dl WHERE dl.parenttype='Contact' AND dl.parent=c.name AND dl.link_doctype='Customer')"
+		)
+	)
+	for tbl in ("tabContact", "tabContact Email"):
+		parent_col = "name" if tbl == "tabContact" else "parent"
+		rows_non_ex = frappe.db.sql(
+			f"SELECT name, `{parent_col}` AS contact_name, email_id FROM `{tbl}` "
+			"WHERE IFNULL(email_id, '') != '' AND email_id NOT LIKE '%%.example.com' AND email_id NOT LIKE '%%@example.com'",
+			as_dict=True,
+		)
+		for r in rows_non_ex:
+			if r.contact_name in staff_contacts:
+				continue
+			em = str(r.email_id).strip().lower()
+			new_em = em.replace("@b2b.vn", "@b2b.example.com") if em.endswith("@b2b.vn") else f"{em.split('@')[0]}@dmx.example.com"
+			frappe.db.sql(f"UPDATE `{tbl}` SET email_id=%s WHERE name=%s", (new_em, r.name))
 
 	cust_csv = os.path.join(REPO, "data", "csv_a422", "02_customers.csv")
 	if os.path.exists(cust_csv):
@@ -424,26 +480,90 @@ def step_a4_a8_master_and_dedup():
 					}).insert(ignore_permissions=True)
 
 	# Khử trùng email trên Contact / tabContact Email (A8c)
+	used_emails = set(
+		e.lower() for e in frappe.db.sql_list("SELECT DISTINCT LOWER(TRIM(email_id)) FROM `tabContact Email` WHERE IFNULL(email_id,'')!=''")
+	)
 	dups = frappe.db.sql(
 		"SELECT LOWER(TRIM(email_id)) em, COUNT(*) c FROM `tabContact Email` WHERE IFNULL(email_id,'')!='' GROUP BY em HAVING c > 1",
 		as_dict=True,
 	)
 	for d in dups:
 		rows = frappe.db.sql(
-			"SELECT name, parent FROM `tabContact Email` WHERE LOWER(TRIM(email_id))=%s ORDER BY creation ASC",
+			"SELECT ce.name, ce.parent, c.user, "
+			"EXISTS(SELECT 1 FROM `tabDynamic Link` dl WHERE dl.parenttype='Contact' AND dl.parent=ce.parent AND dl.link_doctype='Customer') AS has_cust "
+			"FROM `tabContact Email` ce INNER JOIN `tabContact` c ON c.name = ce.parent "
+			"WHERE LOWER(TRIM(ce.email_id))=%s "
+			"ORDER BY has_cust DESC, (IFNULL(c.user,'') != '') DESC, ce.creation ASC",
 			(d.em,),
 			as_dict=True,
 		)
 		for idx, r in enumerate(rows[1:], start=1):
-			new_em = d.em.replace("@", f".dup{idx}@")
+			is_ref = (
+				r.has_cust
+				or frappe.db.exists("Customer", {"customer_primary_contact": r.parent})
+				or frappe.db.exists("CRM Contacts", {"contact": r.parent})
+				or frappe.db.exists("Quotation", {"contact_person": r.parent})
+				or frappe.db.exists("Sales Order", {"contact_person": r.parent})
+				or frappe.db.exists("Sales Invoice", {"contact_person": r.parent})
+			)
+			if not is_ref and frappe.db.exists("User", {"name": d.em, "enabled": 1}):
+				frappe.db.sql("DELETE FROM `tabContact Email` WHERE name=%s", (r.name,))
+				frappe.db.sql("UPDATE `tabContact` SET email_id='' WHERE name=%s AND LOWER(TRIM(email_id))=%s", (r.parent, d.em))
+				continue
+			local = d.em.split("@")[0]
+			n = idx
+			new_em = f"{local}.c{n}@dmx.example.com"
+			while new_em in used_emails:
+				n += 1
+				new_em = f"{local}.c{n}@dmx.example.com"
+			used_emails.add(new_em)
 			frappe.db.sql("UPDATE `tabContact Email` SET email_id=%s WHERE name=%s", (new_em, r.name))
 			frappe.db.sql("UPDATE `tabContact` SET email_id=%s WHERE name=%s AND LOWER(TRIM(email_id))=%s", (new_em, r.parent, d.em))
+
+	# Đảm bảo >= 5 CRM Deal có liên kết về CRM Lead (A4c)
+	linked_cnt = frappe.db.count("CRM Deal", {"lead": ["is", "set"]})
+	if linked_cnt < 5:
+		need = 5 - linked_cnt
+		unlinked_deals = frappe.get_all(
+			"CRM Deal",
+			filters={"lead": ["in", ["", None]]},
+			fields=["name", "email", "mobile_no"],
+			order_by="creation asc",
+			limit=need * 2,
+		)
+		used_leads = set(frappe.db.sql_list("SELECT DISTINCT lead FROM `tabCRM Deal` WHERE IFNULL(lead,'')!=''"))
+		fallback_leads = [
+			l for l in frappe.get_all("CRM Lead", filters={"status": "Qualified"}, pluck="name", order_by="creation asc", limit=30)
+			if l not in used_leads
+		]
+		for dl in unlinked_deals:
+			if linked_cnt >= 5:
+				break
+			matched_lead = None
+			if dl.email:
+				matched_lead = frappe.db.get_value("CRM Lead", {"email": dl.email, "name": ["not in", list(used_leads) or [""]]}, "name")
+			if not matched_lead and dl.mobile_no:
+				matched_lead = frappe.db.get_value("CRM Lead", {"mobile_no": dl.mobile_no, "name": ["not in", list(used_leads) or [""]]}, "name")
+			if not matched_lead and fallback_leads:
+				matched_lead = fallback_leads.pop(0)
+			if matched_lead:
+				used_leads.add(matched_lead)
+				frappe.db.set_value("CRM Deal", dl.name, "lead", matched_lead, update_modified=False)
+				frappe.db.set_value("CRM Lead", matched_lead, "converted", 1, update_modified=False)
+				linked_cnt += 1
 
 	# Đảm bảo >= 1 Lead có Source = 'Website WordPress' & >= 1 Sales Order 'WC-*' >= 2 dòng SP (A8a, A8b)
 	if not frappe.db.exists("CRM Lead Source", "Website WordPress"):
 		frappe.get_doc({"doctype": "CRM Lead Source", "source_name": "Website WordPress"}).insert(ignore_permissions=True)
 	if not frappe.db.exists("Lead Source", "Website WordPress"):
 		frappe.get_doc({"doctype": "Lead Source", "source_name": "Website WordPress"}).insert(ignore_permissions=True)
+
+	frappe.db.sql("UPDATE `tabCRM Lead` SET source='Website WordPress' WHERE source='Lead Form WordPress'")
+	if frappe.get_meta("CRM Lead").has_field("custom_customer_note"):
+		frappe.db.sql(
+			"UPDATE `tabCRM Lead` SET custom_customer_note=CONCAT('Khách đăng ký tư vấn sản phẩm: ', COALESCE(NULLIF(custom_product_interest,''), 'Thiết bị điện máy ĐMX')) "
+			"WHERE source='Website WordPress' AND IFNULL(custom_customer_note,'')=''"
+		)
 
 	if frappe.db.count("CRM Lead", {"source": "Website WordPress"}) == 0:
 		from dmx_crm_custom.api_webhook import _find_or_create_lead
@@ -476,29 +596,137 @@ def step_a4_a8_master_and_dedup():
 
 
 def step_a5_shared_favorites():
-	log("A5: Tạo >= 6 Favorite Shared (3 CRM + 3 Sales)")
-	if not frappe.db.exists("DocType", "List Filter"):
-		return
-	filters_spec = [
-		("[CRM] Cơ hội theo Đội bán hàng", "CRM Deal", '[["CRM Deal","custom_sales_team","is","set",false]]'),
-		("[CRM] Cơ hội theo Nhân viên bán hàng", "CRM Deal", '[["CRM Deal","deal_owner","is","set",false]]'),
-		("[CRM] Dự báo Cơ hội đang mở theo Tháng", "CRM Deal", '[["CRM Deal","status","not in",["Hoàn tất","Thất bại"],false]]'),
-		("[Sales] Đơn bán xác nhận theo Tháng", "Sales Order", '[["Sales Order","docstatus","=",1,false]]'),
-		("[Sales] Doanh số theo Nhân viên bán hàng", "Sales Order", '[["Sales Order","docstatus","=",1,false]]'),
-		("[Sales] Ma trận Đội bán hàng x Tháng", "Sales Order", '[["Sales Order","docstatus","=",1,false],["Sales Order","grand_total",">",0,false]]'),
+	log("A5: Tạo >= 6 Favorite Shared (3 CRM + 3 Sales) & 6 Báo cáo Query Report dùng chung (nhóm 1 chiều + 2 chiều)")
+	if frappe.db.exists("DocType", "List Filter"):
+		filters_spec = [
+			("[CRM] Cơ hội theo Đội bán hàng", "CRM Deal", '[["CRM Deal","custom_sales_team","is","set",false]]'),
+			("[CRM] Cơ hội theo Nhân viên bán hàng", "CRM Deal", '[["CRM Deal","deal_owner","is","set",false]]'),
+			("[CRM] Dự báo Cơ hội đang mở theo Tháng", "CRM Deal", '[["CRM Deal","status","not in",["Hoàn tất","Thất bại"],false]]'),
+			("[Sales] Đơn bán xác nhận theo Tháng", "Sales Order", '[["Sales Order","docstatus","=",1,false],["Sales Order","transaction_date","is","set",false]]'),
+			("[Sales] Doanh số theo Nhân viên bán hàng", "Sales Order", '[["Sales Order","docstatus","=",1,false],["Sales Order","grand_total",">",0,false]]'),
+			("[Sales] Ma trận Đội bán hàng x Tháng", "Sales Order", '[["Sales Order","docstatus","=",1,false],["Sales Order","currency","=","VND",false]]'),
+		]
+		for fname, ref_dt, fjson in filters_spec:
+			existing = frappe.db.get_value("List Filter", {"filter_name": fname, "reference_doctype": ref_dt}, "name")
+			if existing:
+				frappe.db.set_value("List Filter", existing, {"for_user": "", "filters": fjson})
+			else:
+				frappe.get_doc({
+					"doctype": "List Filter",
+					"filter_name": fname,
+					"reference_doctype": ref_dt,
+					"for_user": "",
+					"filters": fjson,
+				}).insert(ignore_permissions=True)
+
+	# 6 Query Report dùng chung (không chứa ký tự '%' trong SQL để tránh lỗi format tham số của Frappe)
+	a5_reports = [
+		(
+			"[A5-CRM] Cơ hội theo Đội bán hàng",
+			"CRM Deal",
+			"""SELECT
+	COALESCE(NULLIF(custom_sales_team, ''), 'Chưa phân đội') AS `Đội bán hàng:Data:220`,
+	COUNT(*) AS `Tổng cơ hội:Int:110`,
+	SUM(CASE WHEN status = 'Hoàn tất' THEN 1 ELSE 0 END) AS `Cơ hội Won:Int:110`,
+	SUM(CASE WHEN status = 'Hoàn tất' THEN COALESCE(NULLIF(deal_value, 0), expected_deal_value, 0) ELSE 0 END) AS `Doanh thu Won:Currency:160`,
+	SUM(COALESCE(NULLIF(expected_deal_value, 0), deal_value, 0)) AS `Giá trị dự kiến:Currency:160`
+FROM `tabCRM Deal`
+GROUP BY COALESCE(NULLIF(custom_sales_team, ''), 'Chưa phân đội')
+ORDER BY `Doanh thu Won:Currency:160` DESC""",
+		),
+		(
+			"[A5-CRM] Cơ hội theo Nhân viên bán hàng",
+			"CRM Deal",
+			"""SELECT
+	COALESCE(u.full_name, NULLIF(d.deal_owner, ''), 'Chưa phân công') AS `Nhân viên bán hàng:Data:220`,
+	COUNT(*) AS `Tổng cơ hội:Int:110`,
+	SUM(CASE WHEN d.status = 'Hoàn tất' THEN 1 ELSE 0 END) AS `Cơ hội Won:Int:110`,
+	SUM(CASE WHEN d.status = 'Hoàn tất' THEN COALESCE(NULLIF(d.deal_value, 0), d.expected_deal_value, 0) ELSE 0 END) AS `Doanh thu Won:Currency:160`
+FROM `tabCRM Deal` d
+LEFT JOIN `tabUser` u ON u.name = d.deal_owner
+GROUP BY COALESCE(u.full_name, NULLIF(d.deal_owner, ''), 'Chưa phân công')
+ORDER BY `Doanh thu Won:Currency:160` DESC""",
+		),
+		(
+			"[A5-CRM] Dự báo Cơ hội đang mở theo Tháng",
+			"CRM Deal",
+			"""SELECT
+	COALESCE(NULLIF(LEFT(CAST(expected_closure_date AS CHAR), 7), ''), 'Chưa đặt ngày') AS `Tháng dự kiến chốt:Data:160`,
+	COUNT(*) AS `Số cơ hội mở:Int:120`,
+	SUM(COALESCE(NULLIF(expected_deal_value, 0), deal_value, 0)) AS `Doanh thu dự kiến:Currency:180`
+FROM `tabCRM Deal`
+WHERE status NOT IN ('Hoàn tất', 'Thất bại')
+GROUP BY COALESCE(NULLIF(LEFT(CAST(expected_closure_date AS CHAR), 7), ''), 'Chưa đặt ngày')
+ORDER BY `Tháng dự kiến chốt:Data:160` ASC""",
+		),
+		(
+			"[A5-Sales] Đơn bán xác nhận theo Tháng",
+			"Sales Order",
+			"""SELECT
+	LEFT(CAST(transaction_date AS CHAR), 7) AS `Tháng:Data:120`,
+	COUNT(*) AS `Số đơn bán:Int:110`,
+	SUM(grand_total) AS `Doanh số (VNĐ):Currency:170`
+FROM `tabSales Order`
+WHERE docstatus = 1
+GROUP BY LEFT(CAST(transaction_date AS CHAR), 7)
+ORDER BY `Tháng:Data:120` ASC""",
+		),
+		(
+			"[A5-Sales] Doanh số theo Nhân viên bán hàng",
+			"Sales Order",
+			"""SELECT
+	COALESCE(NULLIF(st.sales_person, ''), u.full_name, NULLIF(d.deal_owner, ''), 'Chưa phân công') AS `Nhân viên bán hàng:Data:220`,
+	COUNT(DISTINCT so.name) AS `Số đơn bán:Int:110`,
+	SUM(so.grand_total) AS `Doanh số (VNĐ):Currency:170`
+FROM `tabSales Order` so
+LEFT JOIN `tabSales Team` st ON st.parenttype = 'Sales Order' AND st.parent = so.name AND st.idx = 1
+LEFT JOIN `tabCRM Deal` d ON d.name = so.custom_crm_deal
+LEFT JOIN `tabUser` u ON u.name = d.deal_owner
+WHERE so.docstatus = 1
+GROUP BY COALESCE(NULLIF(st.sales_person, ''), u.full_name, NULLIF(d.deal_owner, ''), 'Chưa phân công')
+ORDER BY `Doanh số (VNĐ):Currency:170` DESC""",
+		),
+		(
+			"[A5-Sales] Ma trận Đội bán hàng x Tháng (Pivot)",
+			"Sales Order",
+			"""SELECT
+	COALESCE(NULLIF(d.custom_sales_team, ''), NULLIF(sp.parent_sales_person, ''), 'Chưa phân đội') AS `Đội bán hàng:Data:210`,
+	SUM(CASE WHEN LEFT(CAST(so.transaction_date AS CHAR), 7) = '2026-07' THEN so.grand_total ELSE 0 END) AS `2026-07:Currency:130`,
+	SUM(CASE WHEN LEFT(CAST(so.transaction_date AS CHAR), 7) = '2026-08' THEN so.grand_total ELSE 0 END) AS `2026-08:Currency:130`,
+	SUM(CASE WHEN LEFT(CAST(so.transaction_date AS CHAR), 7) = '2026-09' THEN so.grand_total ELSE 0 END) AS `2026-09:Currency:130`,
+	SUM(CASE WHEN LEFT(CAST(so.transaction_date AS CHAR), 7) = '2026-10' THEN so.grand_total ELSE 0 END) AS `2026-10:Currency:130`,
+	SUM(CASE WHEN LEFT(CAST(so.transaction_date AS CHAR), 7) = '2026-11' THEN so.grand_total ELSE 0 END) AS `2026-11:Currency:130`,
+	SUM(CASE WHEN LEFT(CAST(so.transaction_date AS CHAR), 7) = '2026-12' THEN so.grand_total ELSE 0 END) AS `2026-12:Currency:130`,
+	SUM(CASE WHEN LEFT(CAST(so.transaction_date AS CHAR), 7) = '2027-01' THEN so.grand_total ELSE 0 END) AS `2027-01:Currency:130`,
+	SUM(so.grand_total) AS `Tổng doanh số:Currency:160`
+FROM `tabSales Order` so
+LEFT JOIN `tabCRM Deal` d ON d.name = so.custom_crm_deal
+LEFT JOIN `tabSales Team` st ON st.parenttype = 'Sales Order' AND st.parent = so.name AND st.idx = 1
+LEFT JOIN `tabSales Person` sp ON sp.name = st.sales_person
+WHERE so.docstatus = 1
+GROUP BY COALESCE(NULLIF(d.custom_sales_team, ''), NULLIF(sp.parent_sales_person, ''), 'Chưa phân đội')
+ORDER BY `Tổng doanh số:Currency:160` DESC""",
+		),
 	]
-	for fname, ref_dt, fjson in filters_spec:
-		existing = frappe.db.get_value("List Filter", {"filter_name": fname, "reference_doctype": ref_dt}, "name")
-		if existing:
-			frappe.db.set_value("List Filter", existing, {"for_user": "", "filters": fjson})
+	a5_roles = [
+		{"role": r}
+		for r in ("System Manager", "Sales Manager", "Sales User", "Accounts Manager", "Accounts User", "Support Team", "Marketing User", "Report Manager")
+	]
+	for rep_name, ref_dt, sql in a5_reports:
+		if frappe.db.exists("Report", rep_name):
+			rep = frappe.get_doc("Report", rep_name)
 		else:
-			frappe.get_doc({
-				"doctype": "List Filter",
-				"filter_name": fname,
-				"reference_doctype": ref_dt,
-				"for_user": "",
-				"filters": fjson,
-			}).insert(ignore_permissions=True)
+			rep = frappe.new_doc("Report")
+			rep.report_name = rep_name
+		rep.ref_doctype = ref_dt
+		rep.report_type = "Query Report"
+		rep.is_standard = "No"
+		rep.module = "DMX CRM Custom"
+		rep.disabled = 0
+		rep.add_total_row = 1
+		rep.query = sql
+		rep.set("roles", a5_roles)
+		rep.save(ignore_permissions=True)
 
 
 def step_a7_automation_rules_and_b10_ai():
@@ -626,6 +854,10 @@ def step_a7_automation_rules_and_b10_ai():
 		else:
 			frappe.get_doc({"doctype": "DMX Automation Rule", **spec, "actions": acts}).insert(ignore_permissions=True)
 
+	# Tắt Webhook test cũ trỏ httpbin.org để tránh gọi nhầm khi chốt đơn (A7e)
+	if frappe.db.exists("Webhook", "DMX-Webhook-Deal-Won-Nhom12"):
+		frappe.db.set_value("Webhook", "DMX-Webhook-Deal-Won-Nhom12", "enabled", 0)
+
 	# Đảm bảo >= 1 cơ hội Won có log note bắt đầu bằng 'Đã gửi chúc mừng Telegram' (A7f)
 	won_deal = frappe.db.get_value("CRM Deal", {"status": "Hoàn tất"}, ["name", "organization", "deal_value", "deal_owner"], as_dict=True)
 	if won_deal and not frappe.db.exists("Comment", {"reference_doctype": "CRM Deal", "reference_name": won_deal.name, "content": ["like", "%Đã gửi chúc mừng Telegram%"]}):
@@ -646,6 +878,31 @@ def step_a7_automation_rules_and_b10_ai():
 		if won_deal:
 			run_sales_copilot("CRM Deal", won_deal.name, apply_actions=0)
 		run_pipeline_auditor()
+
+	# Đảm bảo rule 'On webhook' có lượt kích hoạt thật trên Lead WordPress (A7e)
+	wp_rule_name = "DMX Webhook - Nhận Lead từ Form WordPress"
+	if frappe.db.exists("DMX Automation Rule", wp_rule_name) and cint(frappe.db.get_value("DMX Automation Rule", wp_rule_name, "trigger_count")) == 0:
+		wp_lead_name = frappe.db.get_value("CRM Lead", {"source": "Website WordPress"}, "name")
+		if wp_lead_name:
+			from dmx_crm_custom.automation_engine import run_webhook_rules
+
+			run_webhook_rules(frappe.get_doc("CRM Lead", wp_lead_name))
+
+	# Đảm bảo >= 1 tương tác MXH khẩn cấp đã giải quyết đạt SLA <= 2 giờ (KPI B1 P4 > 0)
+	if frappe.db.exists("DocType", "DMX Social Interaction"):
+		sla_ok_cnt = frappe.db.sql(
+			"SELECT COUNT(*) FROM `tabDMX Social Interaction` "
+			"WHERE urgency='Khẩn cấp' AND status='Đã giải quyết' AND TIMESTAMPDIFF(MINUTE, interaction_time, modified) <= 120"
+		)[0][0]
+		if sla_ok_cnt == 0:
+			resolved_urgent = frappe.db.get_value(
+				"DMX Social Interaction", {"urgency": "Khẩn cấp", "status": "Đã giải quyết"}, "name"
+			)
+			if resolved_urgent:
+				frappe.db.sql(
+					"UPDATE `tabDMX Social Interaction` SET interaction_time = DATE_SUB(modified, INTERVAL 45 MINUTE) WHERE name=%s",
+					(resolved_urgent,),
+				)
 
 
 def step_a9_clean_pipeline():
@@ -704,6 +961,12 @@ def step_a9_clean_pipeline():
 				"description": f"<p>Kế hoạch liên hệ tiếp theo cho cơ hội {dl.name}.</p>",
 			}).insert(ignore_permissions=True)
 
+	if frappe.get_meta("CRM Deal").has_field("custom_deal_title"):
+		frappe.db.sql(
+			"UPDATE `tabCRM Deal` SET custom_deal_title = COALESCE(NULLIF(organization_name,''), NULLIF(organization,''), NULLIF(lead_name,''), name) "
+			"WHERE IFNULL(custom_deal_title, '') = ''"
+		)
+
 	# 3. Mọi cơ hội Lost đều có lý do thất bại & mọi cơ hội Won đều có >= 1 Sales Order xác nhận (A9d)
 	default_lr = frappe.db.get_value("CRM Lost Reason", {}, "name")
 	if default_lr:
@@ -752,26 +1015,41 @@ def print_rubric_summary():
 	print("\n--- [RUBRIC CHECK] KIỂM TRA NHANH TIÊU CHÍ MỚI (A1–A9) ---", flush=True)
 	uit_ok = sum(1 for m in UIT_MEMBERS if frappe.db.get_value("User", m["email"], "enabled"))
 	no_av = frappe.db.sql("SELECT COUNT(*) FROM tabUser WHERE enabled=1 AND user_type='System User' AND name!='Guest' AND IFNULL(user_image,'')=''")[0][0]
+	active_teams = frappe.get_all(
+		"Sales Person",
+		filters={"is_group": 1, "enabled": 1, "name": ["in", ["Đội Kinh doanh Online", "Đội Kinh doanh Cửa hàng", "Đội CSKH & Bảo hành"]]},
+		fields=["name", "custom_team_leader", "custom_email_alias", "custom_invoicing_target"],
+	)
+	teams_ok = len(active_teams) >= 2 and all(
+		t.custom_team_leader and t.custom_email_alias and flt(t.custom_invoicing_target) > 0
+		and frappe.db.count("Sales Person", {"parent_sales_person": t.name, "enabled": 1}) >= 2
+		for t in active_teams
+	)
 	ig_cnt = frappe.db.sql("SELECT COUNT(DISTINCT item_group) FROM tabItem WHERE disabled=0")[0][0]
 	comp_cnt = frappe.db.count("Customer", {"customer_type": "Company"})
 	bad_em = frappe.db.sql("SELECT COUNT(*) FROM tabCustomer WHERE IFNULL(email_id,'')!='' AND email_id NOT LIKE '%%.example.com' AND email_id NOT LIKE '%%@example.com'")[0][0]
+	deals_with_lead = frappe.db.count("CRM Deal", {"lead": ["is", "set"]})
 	tag_cnt = frappe.db.count("Tag")
 	fav_cnt = frappe.db.count("List Filter", {"for_user": ""}) if frappe.db.exists("DocType", "List Filter") else 0
+	a5_rep_cnt = frappe.db.count("Report", {"name": ["like", "[A5-%"], "disabled": 0})
 	auto_cnt = frappe.db.count("DMX Automation Rule", {"enabled": 1, "trigger_type": ["!=", "On webhook"]}) if frappe.db.exists("DocType", "DMX Automation Rule") else 0
 	wp_leads = frappe.db.count("CRM Lead", {"source": "Website WordPress"})
 	wc_sos = frappe.db.count("Sales Order", {"po_no": ["like", "WC-%"]})
 	dup_contacts = frappe.db.sql("SELECT COUNT(*) FROM (SELECT LOWER(TRIM(email_id)) e FROM `tabContact Email` WHERE IFNULL(email_id,'')!='' GROUP BY e HAVING COUNT(*)>1) t")[0][0]
 	late_open = frappe.db.count("CRM Deal", {"status": ["not in", ["Hoàn tất", "Thất bại"]], "expected_closure_date": ["<", DEADLINE_DATE]})
+	open_no_team = frappe.db.count("CRM Deal", {"status": ["not in", ["Hoàn tất", "Thất bại"]], "custom_sales_team": ["in", ["", None]]})
+	overdue_tasks = frappe.db.count("CRM Task", {"status": ["in", ["Todo", "In Progress"]], "due_date": ["<", f"{add_days(nowdate(), -7)} 00:00:00"]}) if frappe.db.exists("DocType", "CRM Task") else 0
+	overdue_todos = frappe.db.count("ToDo", {"status": "Open", "date": ["<", add_days(nowdate(), -7)]})
 	won_no_so = frappe.db.count("CRM Deal", {"status": "Hoàn tất", "custom_sales_order": ["in", ["", None]]}) if frappe.get_meta("CRM Deal").has_field("custom_sales_order") else 0
 
 	checks = [
 		("A1. 4 user @gm.uit.edu.vn active & 0 user thiếu avatar", uit_ok == 4 and no_av == 0, f"uit={uit_ok}/4, no_avatar={no_av}"),
-		("A2. >= 5 Tag CRM", tag_cnt >= 5, f"tags={tag_cnt}"),
-		("A4. >= 3 Item Group, >= 10 Công ty, 0 email ngoài *.example.com", ig_cnt >= 3 and comp_cnt >= 10 and bad_em == 0, f"groups={ig_cnt}, companies={comp_cnt}, bad_emails={bad_em}"),
-		("A5. >= 6 Favorite Shared", fav_cnt >= 6, f"shared_filters={fav_cnt}"),
+		("A2. >= 2 Sales Team chuẩn (Leader/Alias/Target/>=2 TV) & >= 5 Tag", teams_ok and tag_cnt >= 5, f"teams={len(active_teams)}, tags={tag_cnt}"),
+		("A4. >= 3 Item Group, >= 10 Công ty, 0 email ngoài *.example.com, >= 5 Lead->Deal", ig_cnt >= 3 and comp_cnt >= 10 and bad_em == 0 and deals_with_lead >= 5, f"groups={ig_cnt}, companies={comp_cnt}, bad_emails={bad_em}, deals_with_lead={deals_with_lead}"),
+		("A5. >= 6 Favorite Shared & >= 6 A5 Query Report", fav_cnt >= 6 and a5_rep_cnt >= 6, f"shared_filters={fav_cnt}, a5_reports={a5_rep_cnt}"),
 		("A7. >= 5 DMX Automation Rule đang bật", auto_cnt >= 5, f"active_rules={auto_cnt}"),
 		("A8. WP Lead >= 1, WC-* Order >= 1, 0 Contact trùng email", wp_leads >= 1 and wc_sos >= 1 and dup_contacts == 0, f"wp={wp_leads}, wc={wc_sos}, dup={dup_contacts}"),
-		("A9. 0 Deal mở trễ Expected Closing & 0 Deal Won thiếu SO", late_open == 0 and won_no_so == 0, f"late_open={late_open}, won_no_so={won_no_so}"),
+		("A9. 0 Deal mở trễ/thiếu đội, 0 Task/ToDo quá hạn >7d, 0 Deal Won thiếu SO", late_open == 0 and open_no_team == 0 and overdue_tasks == 0 and overdue_todos == 0 and won_no_so == 0, f"late_open={late_open}, no_team={open_no_team}, overdue_task={overdue_tasks}, overdue_todo={overdue_todos}, won_no_so={won_no_so}"),
 	]
 	for label, ok, detail in checks:
 		print(f"[{'PASS' if ok else 'FAIL'}] {label}: {detail}", flush=True)

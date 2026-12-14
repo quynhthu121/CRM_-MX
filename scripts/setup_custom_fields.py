@@ -57,6 +57,8 @@ EN_TRANSLATIONS = {
     "Hạng khách hàng / Phân khúc": "Customer Tier / Segment",
     "Ghi chú của khách": "Customer Note",
     "Họ và tên": "Full Name",
+    "Tên cơ hội": "Deal Title",
+    "Mức ưu tiên": "Priority",
     # Select Options - Payment
     "Tiền mặt (COD)": "Cash on Delivery (COD)",
     "Chuyển khoản / QR": "Bank Transfer / QR",
@@ -241,15 +243,16 @@ def build_fields_for(doctype):
     ]
 
 
-def make_dmx_section(layout_type):
+def make_dmx_section(layout_type, doctype=None):
     """Tạo cấu trúc section chuẩn 100% theo crm_fields_layout.py của Frappe CRM 15."""
+    deal_extra = ["custom_deal_title", "custom_priority"] if doctype == "CRM Deal" else []
     if layout_type == "Side Panel":
         return {
             "label": "Thông tin Điện Máy Xanh",
             "name": "dmx_custom_section",
             "opened": True,
             "columns": [
-                {"name": "dmx_custom_col_1", "fields": list(DMX_FIELDNAMES)},
+                {"name": "dmx_custom_col_1", "fields": deal_extra + list(DMX_FIELDNAMES)},
             ],
         }
     if layout_type == "Quick Entry":
@@ -259,7 +262,7 @@ def make_dmx_section(layout_type):
             "name": "dmx_custom_section",
             "opened": True,
             "columns": [
-                {"name": "dmx_custom_col_1", "fields": ["custom_product_interest", "custom_payment_method"]},
+                {"name": "dmx_custom_col_1", "fields": deal_extra + ["custom_product_interest", "custom_payment_method"]},
                 {"name": "dmx_custom_col_2", "fields": ["custom_customer_note"]},
             ],
         }
@@ -268,19 +271,19 @@ def make_dmx_section(layout_type):
         "name": "dmx_custom_section",
         "opened": True,
         "columns": [
-            {"name": "dmx_custom_col_1", "fields": ["custom_product_interest", "custom_payment_method", "custom_customer_note"]},
+            {"name": "dmx_custom_col_1", "fields": deal_extra + ["custom_product_interest", "custom_payment_method", "custom_customer_note"]},
             {"name": "dmx_custom_col_2", "fields": ["custom_installation_survey", "custom_vip_tier"]},
         ],
     }
 
 
-def clean_and_inject_sections(sections_list, layout_type):
+def clean_and_inject_sections(sections_list, layout_type, doctype=None):
     """Xóa mọi dmx_custom_section cũ/sai cấu trúc, rồi chèn lại ở vị trí dễ quan sát nhất."""
     cleaned = [
         s for s in sections_list
         if isinstance(s, dict) and s.get("name") != "dmx_custom_section"
     ]
-    section = make_dmx_section(layout_type)
+    section = make_dmx_section(layout_type, doctype=doctype)
     if layout_type == "Side Panel" and cleaned:
         # Đặt ngay sau section đầu tiên để hiển thị ngay trên Side Panel (/crm) mà không bị đẩy xuống đáy
         cleaned.insert(1, section)
@@ -317,9 +320,9 @@ def ensure_crm_fields_layout(doctype):
             data = [item for item in data if isinstance(item, dict) and isinstance(item.get("sections"), list)]
             if data:
                 target_idx = 0 if row.type == "Side Panel" else -1
-                data[target_idx]["sections"] = clean_and_inject_sections(data[target_idx]["sections"], row.type)
+                data[target_idx]["sections"] = clean_and_inject_sections(data[target_idx]["sections"], row.type, doctype=doctype)
         else:
-            data = clean_and_inject_sections(data, row.type)
+            data = clean_and_inject_sections(data, row.type, doctype=doctype)
 
         frappe.db.set_value("CRM Fields Layout", row.name, "layout", json.dumps(data, ensure_ascii=False))
         log(f"Đã chuẩn hóa CRM Fields Layout '{row.name}' ({row.type})")
@@ -416,13 +419,30 @@ def build_extra_rubric_fields():
         dl_after = "erpnext_customer" if dl_meta.has_field("erpnext_customer") else "organization"
         fields["CRM Deal"] = [
             {
+                "fieldname": "custom_deal_title",
+                "label": "Tên cơ hội",
+                "fieldtype": "Data",
+                "insert_after": "organization" if dl_meta.has_field("organization") else dl_after,
+                "in_list_view": 1,
+                "in_standard_filter": 1,
+            },
+            {
+                "fieldname": "custom_priority",
+                "label": "Mức ưu tiên",
+                "fieldtype": "Select",
+                "options": "\n★ Thấp\n★★ Trung bình\n★★★ Cao",
+                "insert_after": "custom_deal_title",
+                "in_list_view": 1,
+                "in_standard_filter": 1,
+            },
+            {
                 "fieldname": "custom_sales_order",
                 "label": "Đơn bán hàng xác nhận",
                 "fieldtype": "Link",
                 "options": "Sales Order",
                 "insert_after": dl_after,
                 "read_only": 0,
-            }
+            },
         ]
     return fields
 
@@ -444,6 +464,22 @@ def main():
 
         create_custom_fields(custom_fields, update=True)
         log("Đã tạo/cập nhật Custom Fields cho CRM Lead, CRM Deal, Sales Person và Sales Order.")
+
+        frappe.make_property_setter({
+            "doctype": "CRM Deal", "doctype_or_field": "DocType",
+            "property": "title_field", "value": "custom_deal_title", "property_type": "Data",
+        })
+        frappe.make_property_setter({
+            "doctype": "CRM Deal", "doctype_or_field": "DocType",
+            "property": "search_fields",
+            "value": "custom_deal_title,organization,lead_name,erpnext_customer,email,mobile_no",
+            "property_type": "Data",
+        })
+        if frappe.db.exists("Print Format", "Hóa đơn Điện Máy Xanh"):
+            frappe.make_property_setter({
+                "doctype": "Sales Invoice", "doctype_or_field": "DocType",
+                "property": "default_print_format", "value": "Hóa đơn Điện Máy Xanh", "property_type": "Data",
+            })
 
         for dt in ("CRM Lead", "CRM Deal"):
             ensure_crm_fields_layout(dt)

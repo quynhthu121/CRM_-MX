@@ -63,13 +63,25 @@ def main():
     db = frappe.db
 
     try:
-        # 1. Bảo mật & Tắt gửi mail thật
+        # 1. Bảo mật & Tắt gửi mail thật (hoặc cho phép nếu chủ động bật MUTE_EMAILS=0)
         mute = frappe.get_site_config().get("mute_emails")
+        mute_env = os.environ.get("MUTE_EMAILS", "1").strip()
         out_accts = db.count("Email Account", {"enable_outgoing": 1})
-        gmail_enabled = db.sql("SELECT COUNT(*) FROM tabUser WHERE enabled=1 AND name LIKE '%@gmail.com'")[0][0]
-        check("P0. Tắt gửi mail thật (mute_emails & outgoing=0)", mute == 1 and out_accts == 0,
-              f"mute_emails={mute}, outgoing_accounts={out_accts}")
-        check("P0. Đã disable 4 user Gmail cũ", gmail_enabled == 0, f"enabled_gmail_users={gmail_enabled}")
+        keep_gmail = [
+            (os.environ.get(k) or "").strip().lower()
+            for k in ("OWNER_EMAIL", "TEACHER_EMAIL", "LECTURER_EMAIL")
+            if (os.environ.get(k) or "").strip()
+        ] or [""]
+        gmail_enabled = db.sql(
+            "SELECT COUNT(*) FROM tabUser WHERE enabled=1 AND name LIKE '%%@gmail.com' AND LOWER(name) NOT IN %s",
+            (tuple(keep_gmail),),
+        )[0][0]
+        if mute_env == "0":
+            check("P0. Email live đang bật (MUTE_EMAILS=0)", mute == 0, f"mute_emails={mute}, outgoing_accounts={out_accts}")
+        else:
+            check("P0. Tắt gửi mail thật (mute_emails & outgoing=0)", mute == 1 and out_accts == 0,
+                  f"mute_emails={mute}, outgoing_accounts={out_accts}")
+        check("P0. Đã disable user Gmail demo cũ", gmail_enabled == 0, f"enabled_gmail_users={gmail_enabled}")
         pause = frappe.get_site_config().get("pause_scheduler")
         check("P0. Scheduler không bị tạm dừng (pause_scheduler=0)", not pause, f"pause_scheduler={pause}")
 

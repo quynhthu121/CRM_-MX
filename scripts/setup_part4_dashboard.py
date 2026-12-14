@@ -53,6 +53,16 @@ def register_reports():
 
 def setup_number_cards():
     log("Tạo 5 Number Cards (KPI tổng quan DMX)")
+    filters_config = json.dumps([
+        {"fieldname": "from_date", "label": "Từ ngày", "fieldtype": "Date"},
+        {"fieldname": "to_date", "label": "Đến ngày", "fieldtype": "Date"},
+        {
+            "fieldname": "sales_team",
+            "label": "Sales Team",
+            "fieldtype": "Select",
+            "options": "\nĐội Kinh doanh Online\nĐội Kinh doanh Cửa hàng\nĐội CSKH & Bảo hành",
+        },
+    ], ensure_ascii=False)
     cards = [
         {
             "label": "DMX - Tổng số Lead",
@@ -69,6 +79,7 @@ def setup_number_cards():
             "label": "DMX - Tỷ lệ chuyển đổi Lead sang Deal (%)",
             "type": "Custom",
             "method": "dmx_crm_custom.api_dashboard.kpi_conversion_rate",
+            "filters_config": filters_config,
             "is_public": 1,
             "color": "#0ea5e9",
             "module": "DMX CRM Custom",
@@ -77,6 +88,7 @@ def setup_number_cards():
             "label": "DMX - Doanh thu chốt đơn (VNĐ)",
             "type": "Custom",
             "method": "dmx_crm_custom.api_dashboard.kpi_won_revenue",
+            "filters_config": filters_config,
             "is_public": 1,
             "color": "#16a34a",
             "module": "DMX CRM Custom",
@@ -85,6 +97,7 @@ def setup_number_cards():
             "label": "DMX - Giá trị Deal trung bình AOV (VNĐ)",
             "type": "Custom",
             "method": "dmx_crm_custom.api_dashboard.kpi_aov",
+            "filters_config": filters_config,
             "is_public": 1,
             "color": "#f59e0b",
             "module": "DMX CRM Custom",
@@ -93,6 +106,7 @@ def setup_number_cards():
             "label": "DMX - Tỷ lệ đạt SLA (%)",
             "type": "Custom",
             "method": "dmx_crm_custom.api_dashboard.kpi_sla_rate",
+            "filters_config": filters_config,
             "is_public": 1,
             "color": "#8b5cf6",
             "module": "DMX CRM Custom",
@@ -105,6 +119,8 @@ def setup_number_cards():
     }
     names = []
     for c in cards:
+        if not frappe.db.exists("Number Card", c["label"]) and c.get("filters_config"):
+            c["filters_json"] = "{}"
         upsert("Number Card", c["label"], c)
         if c["label"] in non_currency_cards:
             frappe.db.set_value("Number Card", c["label"], "currency", "")
@@ -125,7 +141,7 @@ def setup_charts():
             "time_interval": "Monthly",
             "timespan": "Select Date Range",
             "from_date": "2026-06-01",
-            "to_date": "2026-12-31",
+            "to_date": "2027-03-31",
             "timeseries": 1,
             "type": "Line",
             "color": "#0066b3",
@@ -140,7 +156,7 @@ def setup_charts():
             "time_interval": "Monthly",
             "timespan": "Select Date Range",
             "from_date": "2026-01-01",
-            "to_date": "2026-12-31",
+            "to_date": "2027-03-31",
             "timeseries": 1,
             "type": "Line",
             "color": "#0ea5e9",

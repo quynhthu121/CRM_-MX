@@ -176,9 +176,9 @@ def apply_user_roles():
             }).insert(ignore_permissions=True)
         log(f"{email} -> {cfg['first_name']} {cfg['last_name']} | {cfg['dept']} | {len(cfg['roles'])} roles")
 
-    # Đảm bảo tài khoản Giảng viên (LECTURER_EMAIL hoặc tài khoản dự phòng gv.vanducsonha@dmx.vn) có đầy đủ quyền
-    lecturer_email = (os.environ.get("LECTURER_EMAIL") or "gv.vanducsonha@dmx.vn").strip().lower()
-    lecturer_name = (os.environ.get("LECTURER_FULL_NAME") or "Văn Đức Sơn Hà").strip()
+    # Chỉ tạo tài khoản Giảng viên khi đã cấu hình LECTURER_EMAIL / TEACHER_EMAIL (không tạo user ảo mặc định)
+    lecturer_email = (os.environ.get("LECTURER_EMAIL") or os.environ.get("TEACHER_EMAIL") or "").strip().lower()
+    lecturer_name = (os.environ.get("LECTURER_FULL_NAME") or os.environ.get("TEACHER_FULL_NAME") or "Văn Đức Sơn Hà").strip()
     if lecturer_email:
         if frappe.db.exists("User", lecturer_email):
             lec = frappe.get_doc("User", lecturer_email)
@@ -237,25 +237,6 @@ def apply_doctype_permissions():
                 "is_group": 1,
             }).insert(ignore_permissions=True)
 
-    # Giữ Sales Person 'Thạch Thanh Thủy' thuộc 'Đội Marketing'
-    if frappe.db.exists("Sales Person", "Thạch Thanh Thủy"):
-        if not frappe.db.exists("Sales Person", "Đội Marketing"):
-            root_sp = frappe.db.get_value(
-                "Sales Person", {"is_group": 1, "parent_sales_person": ["in", ["", None]]}, "name"
-            ) or "Sales Team"
-            if frappe.db.exists("Sales Person", root_sp):
-                frappe.get_doc({
-                    "doctype": "Sales Person",
-                    "sales_person_name": "Đội Marketing",
-                    "parent_sales_person": root_sp,
-                    "is_group": 1,
-                }).insert(ignore_permissions=True)
-        if frappe.db.exists("Sales Person", "Đội Marketing"):
-            sp = frappe.get_doc("Sales Person", "Thạch Thanh Thủy")
-            if sp.parent_sales_person != "Đội Marketing":
-                sp.parent_sales_person = "Đội Marketing"
-                sp.save(ignore_permissions=True)
-
     # Cấp quyền quản lý Khiếu nại, Bảo hành & Đổi trả cho Support Team + Maintenance Manager
     for dt in ("Issue", "Warranty Claim", "Service Level Agreement"):
         if not frappe.db.exists("DocType", dt):
@@ -266,7 +247,7 @@ def apply_doctype_permissions():
                 update_permission_property(dt, role, 0, p, 1)
 
     # Đảm bảo 2 thành viên Own Documents Only có đủ quyền thao tác bài cá nhân C1–C8
-    for dt in ("CRM Organization", "Contact", "Address", "Customer", "Event", "ToDo", "CRM Task", "Issue"):
+    for dt in ("CRM Organization", "Contact", "Address", "Customer", "Event", "ToDo", "CRM Task", "Issue", "CRM View Settings", "FCRM Note"):
         if not frappe.db.exists("DocType", dt):
             continue
         for role in ("Sales User", "Support Team"):

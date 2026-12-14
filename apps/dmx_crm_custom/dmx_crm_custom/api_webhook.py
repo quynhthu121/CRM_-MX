@@ -220,6 +220,7 @@ def _find_or_create_lead(full_name, phone, email, source, product_interest="", p
             doc.custom_customer_note = note_text[:500]
         doc.save(ignore_permissions=True)
         owner = doc.lead_owner or _assign_lead_owner(doc)
+        doc.reload()
         return doc, owner, False
 
     doc = frappe.get_doc({
@@ -247,6 +248,7 @@ def _find_or_create_lead(full_name, phone, email, source, product_interest="", p
         doc.custom_customer_note = note_text[:500]
     doc.insert(ignore_permissions=True)
     owner = _assign_lead_owner(doc)
+    doc.reload()
     return doc, owner, True
 
 
@@ -407,6 +409,12 @@ def wp_lead_webhook():
         res["integration_request"] = _log_integration_request(
             "WordPress Lead Form DMX", payload, "Completed", res, ref_dt="CRM Lead", ref_name=lead_doc.name
         )
+        try:
+            from dmx_crm_custom.automation_engine import run_webhook_rules
+
+            run_webhook_rules(lead_doc)
+        except Exception:
+            frappe.log_error(frappe.get_traceback(), "DMX WP Lead On Webhook Rule")
         frappe.db.commit()
         return res
     except Exception as e:
