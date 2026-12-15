@@ -158,7 +158,7 @@ a {
     margin-bottom: 10px;
 }
 
-.dmx-footer__brand h4 {
+.dmx-footer__brand h2 {
     margin: 0 !important;
 }
 
@@ -1226,71 +1226,6 @@ ul.products li.product a.added_to_cart {
     box-shadow: none;
 }
 
-.single-product div.product {
-    background: #FFFFFF;
-    border: 1px solid var(--dmx-border);
-    border-radius: 16px;
-    padding: 28px;
-    box-shadow: var(--dmx-shadow-sm);
-    display: grid;
-    grid-template-columns: minmax(0, 1fr) minmax(0, 1.1fr);
-    gap: 32px;
-    align-items: start;
-}
-
-.single-product div.product .woocommerce-product-gallery,
-.single-product div.product .summary {
-    width: 100% !important;
-    float: none !important;
-    margin: 0 !important;
-}
-
-.single-product div.product .woocommerce-product-gallery {
-    background: #FFFFFF;
-    border: 1px solid var(--dmx-border);
-    border-radius: 12px;
-    padding: 16px;
-}
-
-.single-product div.product .product_title {
-    font-size: 26px !important;
-    font-weight: 800 !important;
-    color: var(--dmx-text) !important;
-    margin-bottom: 10px !important;
-}
-
-.single-product div.product p.price {
-    font-size: 28px !important;
-    font-weight: 800 !important;
-    color: var(--dmx-crimson) !important;
-    font-variant-numeric: tabular-nums;
-    margin-bottom: 16px !important;
-}
-
-.single-product div.product form.cart {
-    display: flex;
-    gap: 12px;
-    align-items: center;
-    flex-wrap: wrap;
-    margin: 18px 0 !important;
-}
-
-.single-product div.product form.cart .quantity .qty {
-    height: 46px !important;
-    width: 72px !important;
-    border: 1px solid #CBD5E1 !important;
-    border-radius: 10px !important;
-    text-align: center;
-    font-weight: 700;
-}
-
-.single-product div.product .woocommerce-tabs,
-.single-product div.product section.related.products {
-    grid-column: 1 / -1;
-    padding-top: 20px;
-    border-top: 1px solid var(--dmx-border);
-}
-
 .single-product section.related.products ul.products {
     grid-template-columns: repeat(3, minmax(0, 1fr)) !important;
 }
@@ -2328,7 +2263,7 @@ ul.products li.product a.added_to_cart {
     margin-bottom: 32px;
 }
 
-.dmx-footer__col h4 {
+.dmx-footer__col h2 {
     font-size: 16px;
     font-weight: 700;
     margin: 0 0 12px 0;
@@ -2391,8 +2326,7 @@ ul.products li.product a.added_to_cart {
 @media (max-width: 1024px) {
     .dmx-hero__grid,
     .dmx-lead-section__grid,
-    .dmx-crm-banner__box,
-    .single-product div.product {
+    .dmx-crm-banner__box {
         grid-template-columns: 1fr;
     }
     .dmx-crm-banner__cta {

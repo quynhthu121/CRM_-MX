@@ -75,11 +75,11 @@ function dmx_render_header() {
         <div class="dmx-container dmx-topbar__inner">
             <div class="dmx-topbar__item">
                 <span class="material-symbols-outlined">verified</span>
-                <span>Cam kết 100% chính hãng — Giao hàng &amp; lắp đặt tận nơi trong 2 giờ</span>
+                <span>Điện máy, gia dụng và dịch vụ chăm sóc thiết bị</span>
             </div>
             <div class="dmx-topbar__item dmx-topbar__hotline">
                 <span class="material-symbols-outlined">support_agent</span>
-                <span>Hotline: <strong>1800.1061</strong> (Miễn phí) | Hệ thống 3.000+ siêu thị toàn quốc</span>
+                <span>Khám phá danh mục và đăng ký tư vấn trực tuyến</span>
             </div>
         </div>
     </div>
@@ -89,7 +89,7 @@ function dmx_render_header() {
                 <img src="<?php echo esc_url($logo_url); ?>" alt="Logo Điện Máy Xanh" class="dmx-brand__logo" width="44" height="44" style="width:44px;height:44px;border-radius:50%;object-fit:cover;flex-shrink:0;" />
                 <span class="dmx-brand__text">
                     <span class="dmx-brand__name">Điện Máy Xanh</span>
-                    <span class="dmx-brand__sub">Nhóm 12 — Frappe CRM &amp; WooCommerce</span>
+                    <span class="dmx-brand__sub">Điện máy và gia dụng</span>
                 </span>
             </a>
 
@@ -128,42 +128,52 @@ add_filter('woocommerce_add_to_cart_fragments', function ($fragments) {
 });
 
 function dmx_render_footer() {
-    $logo_url = get_stylesheet_directory_uri() . '/assets/logo_dienmayxanh.png';
+    $shop = function_exists('wc_get_page_permalink') ? wc_get_page_permalink('shop') : home_url('/');
+    $cart = function_exists('wc_get_cart_url') ? wc_get_cart_url() : home_url('/');
+    $lead = get_page_by_path('dang-ky-tu-van');
+    $consultation = $lead ? get_permalink($lead) : home_url('/#lead-consultation');
+    $logo = get_stylesheet_directory_uri() . '/assets/logo_dienmayxanh.png';
+    $categories = array('Tivi & Âm thanh', 'Máy lạnh', 'Gia dụng');
     ?>
-    <div class="dmx-container">
+    <div class="dmx-container dmx-footer">
         <div class="dmx-footer__grid">
             <div class="dmx-footer__col">
                 <div class="dmx-footer__brand">
-                    <img src="<?php echo esc_url($logo_url); ?>" alt="Logo Điện Máy Xanh" class="dmx-footer__logo" width="36" height="36" style="width:36px;height:36px;border-radius:50%;object-fit:cover;flex-shrink:0;" />
-                    <h4>Điện Máy Xanh — Nhóm 12</h4>
+                    <img src="<?php echo esc_url($logo); ?>" alt="" class="dmx-footer__logo" width="36" height="36" />
+                    <h2>Điện Máy Xanh</h2>
                 </div>
-                <p>Hệ thống siêu thị điện máy, đồ gia dụng hàng đầu Việt Nam tích hợp Frappe CRM &amp; ERPNext giúp quản lý Lead, Đơn hàng và lịch bảo dưỡng định kỳ tự động.</p>
+                <p>Khám phá điện máy, thiết bị gia dụng và dịch vụ chăm sóc thiết bị.</p>
             </div>
-            <div class="dmx-footer__col">
-                <h4>Tổng Đài Hỗ Trợ Khách Hàng</h4>
+            <nav class="dmx-footer__col" aria-label="Danh mục mua sắm">
+                <h2>Mua sắm</h2>
                 <ul class="dmx-footer__list">
-                    <li>Tư vấn mua hàng: <strong style="color:#0066CC;">1800.1061</strong> (7:30 - 22:00)</li>
-                    <li>Khiếu nại, góp ý: <strong style="color:#E11D48;">1800.1063</strong> (8:00 - 21:30)</li>
-                    <li>Bảo hành sản phẩm: <strong>1800.1065</strong> (Miễn phí)</li>
+                    <li><a href="<?php echo esc_url($shop); ?>">Tất cả sản phẩm</a></li>
+                    <?php foreach ($categories as $name) :
+                        $term = get_term_by('name', $name, 'product_cat');
+                        $url = $term ? get_term_link($term) : '';
+                        if ($url && !is_wp_error($url)) : ?>
+                            <li><a href="<?php echo esc_url($url); ?>"><?php echo esc_html($name); ?></a></li>
+                        <?php endif;
+                    endforeach; ?>
                 </ul>
-            </div>
-            <div class="dmx-footer__col">
-                <h4>Chính Sách Bán Hàng</h4>
+            </nav>
+            <nav class="dmx-footer__col" aria-label="Hỗ trợ khách hàng">
+                <h2>Hỗ trợ khách hàng</h2>
                 <ul class="dmx-footer__list">
-                    <li><a href="<?php echo esc_url(home_url('/#product-catalog')); ?>">Chính sách đổi trả trong 30 ngày</a></li>
-                    <li><a href="<?php echo esc_url(home_url('/#lead-consultation')); ?>">Chính sách bảo hành điện tử tận nhà</a></li>
-                    <li><a href="<?php echo esc_url(home_url('/#product-catalog')); ?>">Giao hàng &amp; lắp đặt Tận Tâm 2 giờ</a></li>
-                    <li><a href="<?php echo esc_url(home_url('/#lead-consultation')); ?>">Trả góp 0% lãi suất qua công ty tài chính</a></li>
+                    <li><a href="<?php echo esc_url($consultation); ?>">Đăng ký tư vấn</a></li>
+                    <li><a href="<?php echo esc_url($cart); ?>">Kiểm tra giỏ hàng</a></li>
+                    <li><a href="<?php echo esc_url(home_url('/')); ?>">Về trang chủ</a></li>
                 </ul>
-            </div>
+            </nav>
             <div class="dmx-footer__col">
-                <h4>Kết Nối Hệ Thống CRM</h4>
-                <p>Mọi đơn hàng WooCommerce và yêu cầu tư vấn trên website đều đồng bộ trực tiếp về Frappe CRM (Tiêu chí A4.8).</p>
+                <h2>Thông tin cửa hàng</h2>
+                <p>Đây là cửa hàng mô phỏng. Giá và tình trạng sản phẩm trên trang không phải thông tin bán hàng chính thức.</p>
+                <p><a href="https://www.dienmayxanh.com/">Website Điện Máy Xanh chính thức</a></p>
             </div>
         </div>
         <div class="dmx-footer__bottom">
-            <span>© <?php echo date('Y'); ?> Nhóm 12 — Đồ án Quản trị Quan hệ Khách hàng &amp; Nhà cung cấp (Case Study Điện Máy Xanh).</span>
-            <span>WordPress + WooCommerce ↔ Frappe CRM v15</span>
+            <span>Điện máy &amp; gia dụng</span>
+            <span>Website mô phỏng, không phải kênh bán hàng chính thức.</span>
         </div>
     </div>
     <?php
@@ -248,20 +258,18 @@ function dmx_product_card_thumbnail() {
         return;
     }
     $sku   = $product->get_sku();
-    $price = (float) $product->get_price();
     $terms = get_the_terms($product->get_id(), 'product_cat');
     $cat   = ($terms && !is_wp_error($terms)) ? $terms[0]->name : 'Điện máy';
-    $left_badge = (strpos(strtoupper((string) $sku), 'DV-') === 0 || ($price > 0 && $price < 2000000))
-        ? 'Dịch vụ Tận Tâm'
-        : 'Trả góp 0%';
-
     echo '<div class="dmx-product-thumb">';
-    echo '<span class="dmx-product-badge-left">' . esc_html($left_badge) . '</span>';
     echo '<span class="dmx-product-badge-right">' . esc_html($cat) . '</span>';
     if (has_post_thumbnail($product->get_id())) {
         echo get_the_post_thumbnail($product->get_id(), 'woocommerce_thumbnail');
     } elseif ($illustration = dmx_product_illustration_url($product)) {
-        echo '<img src="' . esc_url($illustration) . '" alt="' . esc_attr($product->get_name()) . ' — hình minh họa" width="480" height="400" loading="lazy" decoding="async" />';
+        $alt = $product->get_name();
+        if (substr($illustration, -4) === '.svg') {
+            $alt .= ' — hình minh họa';
+        }
+        echo '<img src="' . esc_url($illustration) . '" alt="' . esc_attr($alt) . '" width="480" height="400" loading="lazy" decoding="async" />';
     } else {
         echo dmx_get_svg_for_sku($sku);
     }
@@ -269,13 +277,12 @@ function dmx_product_card_thumbnail() {
 
     echo '<div class="dmx-product-meta">';
     echo '<span>SKU: ' . esc_html($sku ?: 'DMX') . '</span>';
-    echo '<span class="dmx-product-rating"><span class="material-symbols-outlined">star</span> 4.9</span>';
+    if ($product->get_review_count() > 0) {
+        echo '<span class="dmx-product-rating">★ ' . esc_html($product->get_average_rating()) . '/5</span>';
+    }
     echo '</div>';
 }
 
-add_action('woocommerce_after_shop_loop_item_title', function () {
-    echo '<span class="dmx-installment-chip">Chính hãng • Giao lắp 2h</span>';
-}, 5);
 
 // =========================================================================
 // 4. TÙY BIẾN ĐỒNG BỘ 3 TRANG: GIỎ HÀNG (CART) → THANH TOÁN (CHECKOUT) → HOÀN TẤT (THANK YOU)
@@ -644,3 +651,5 @@ add_filter('the_content', function ($content) {
     }
     return $content;
 }, 20);
+
+require_once __DIR__ . '/inc/product-detail.php';
