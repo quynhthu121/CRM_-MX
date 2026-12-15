@@ -261,7 +261,11 @@ function dmx_product_card_thumbnail() {
     if (has_post_thumbnail($product->get_id())) {
         echo get_the_post_thumbnail($product->get_id(), 'woocommerce_thumbnail');
     } elseif ($illustration = dmx_product_illustration_url($product)) {
-        echo '<img src="' . esc_url($illustration) . '" alt="' . esc_attr($product->get_name()) . ' — hình minh họa" width="480" height="400" loading="lazy" decoding="async" />';
+        $alt = $product->get_name();
+        if (substr($illustration, -4) === '.svg') {
+            $alt .= ' — hình minh họa';
+        }
+        echo '<img src="' . esc_url($illustration) . '" alt="' . esc_attr($alt) . '" width="480" height="400" loading="lazy" decoding="async" />';
     } else {
         echo dmx_get_svg_for_sku($sku);
     }
