@@ -20,3 +20,9 @@
 | TD-SN-280L | [Ví dụ VH-4099W3](https://www.dienmayxanh.com/tu-dong/sanaky-vh-4099w3) / [ví dụ TD.VH4099W4K](https://www.dienmayxanh.com/tu-dong/sanaky-inverter-280-lit-tdvh4099w4k) | Chưa gán ảnh | CSV chỉ ghi Sanaky Inverter 280 lít 2 ngăn; chưa có mã model để loại trừ các biến thể. |
 
 Các ảnh vật tư và dịch vụ giúp nhận diện loại hạng mục, không chứng minh nội dung chi tiết của các gói mô phỏng trong đồ án. Không đổi sản phẩm, tồn kho hoặc cấu hình WooCommerce.
+
+## iPhone 18 Pro Max
+
+- `DT-IP-18PM`: 256 GB, Đỏ Burgundy. [Thông số Apple Việt Nam](https://www.apple.com/vn/iphone-18-pro/specs/) và [giá Apple Việt Nam](https://www.apple.com/vn/shop/buy-iphone/iphone-18-pro) (41.999.000 VND, đối chiếu 15/12/2026).
+- [Trang sản phẩm Điện Máy Xanh](https://www.dienmayxanh.com/dien-thoai/iphone-18-pro-max) · [ảnh gốc màu Đỏ Burgundy](https://cdnv2.tgdd.vn/mwg-static/tgdd/Products/Images/42/370982/iphone-18-pro-max-do-burgundy-1-639246098159595347.jpg).
+- SKU chỉ trưng bày trong WooCommerce: tồn kho 0, không nhập giá vốn và chưa mở đặt hàng. Không thêm bản ghi ERPNext.
