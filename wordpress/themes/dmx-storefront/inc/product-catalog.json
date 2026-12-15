@@ -1,0 +1,317 @@
+{
+  "TV-SS-55QLED": {
+    "summary": "Smart TV 55 inch cho phòng khách, phù hợp xem phim và nội dung trực tuyến ở độ phân giải 4K.",
+    "specs": {
+      "Màn hình": "55 inch",
+      "Công nghệ hiển thị": "QLED",
+      "Độ phân giải": "4K",
+      "Loại thiết bị": "Smart TV"
+    }
+  },
+  "TV-LG-65OLED": {
+    "summary": "TV 65 inch dùng điểm ảnh OLED tự phát sáng, phù hợp với không gian xem phim hoặc chơi game cần màn hình lớn.",
+    "specs": {
+      "Màn hình": "65 inch",
+      "Công nghệ hiển thị": "OLED",
+      "Độ phân giải": "4K",
+      "Loại thiết bị": "Smart TV"
+    }
+  },
+  "TV-SS-75QLED": {
+    "summary": "Smart TV QLED 75 inch cho phòng khách rộng. Nên đo vị trí đặt và khoảng cách xem trước khi lựa chọn.",
+    "specs": {
+      "Màn hình": "75 inch",
+      "Công nghệ hiển thị": "QLED",
+      "Độ phân giải": "4K",
+      "Loại thiết bị": "Smart TV"
+    }
+  },
+  "TV-SN-55BRV": {
+    "summary": "Google TV BRAVIA 55 inch, phù hợp xem phim, truyền hình và ứng dụng trực tuyến trên màn hình 4K.",
+    "specs": {
+      "Màn hình": "55 inch",
+      "Độ phân giải": "4K",
+      "Nền tảng": "Google TV",
+      "Dòng sản phẩm": "Sony BRAVIA"
+    }
+  },
+  "TV-LG-55QNED": {
+    "summary": "Smart TV LG 55 inch sử dụng công nghệ QNED, thích hợp làm màn hình giải trí chung cho gia đình.",
+    "specs": {
+      "Màn hình": "55 inch",
+      "Công nghệ hiển thị": "QNED",
+      "Độ phân giải": "4K",
+      "Loại thiết bị": "Smart TV"
+    }
+  },
+  "LOA-SN-HT40R": {
+    "summary": "Bộ loa thanh 5.1 kênh gồm loa thanh, loa siêu trầm và loa sau, phù hợp để xem phim tại nhà.",
+    "specs": {
+      "Model": "HT-S40R",
+      "Hệ thống âm thanh": "5.1 kênh",
+      "Tổng công suất": "600 W",
+      "Định dạng": "Dolby Digital",
+      "Kết nối": "Bluetooth, HDMI ARC"
+    },
+    "source": "https://www.sony.com.vn/electronics/sound-bar/ht-s40r/specifications"
+  },
+  "ML-DK-1HP": {
+    "summary": "Máy lạnh Daikin Inverter 1 HP cho nhu cầu làm mát không gian nhỏ. Công suất phù hợp còn tùy diện tích, độ cao trần và mức nắng.",
+    "specs": {
+      "Công suất": "1 HP",
+      "Công nghệ": "Inverter",
+      "Thương hiệu": "Daikin"
+    }
+  },
+  "ML-PN-15HP": {
+    "summary": "Máy lạnh Panasonic Inverter 1,5 HP cho nhu cầu làm mát gia đình. Nên kiểm tra vị trí dàn nóng và đường ống trước khi lắp đặt.",
+    "specs": {
+      "Công suất": "1,5 HP",
+      "Công nghệ": "Inverter",
+      "Thương hiệu": "Panasonic"
+    }
+  },
+  "ML-DK-2HP": {
+    "summary": "Máy lạnh Daikin Inverter 2 HP cho không gian cần công suất làm mát lớn hơn. Nên khảo sát thực tế trước khi chọn vị trí lắp.",
+    "specs": {
+      "Công suất": "2 HP",
+      "Công nghệ": "Inverter",
+      "Thương hiệu": "Daikin"
+    }
+  },
+  "ML-TS-2HP": {
+    "summary": "Máy lạnh Toshiba Inverter 2 HP cho nhu cầu làm mát phòng gia đình hoặc phòng làm việc. Chủ động chừa khoảng thoáng cho dàn nóng.",
+    "specs": {
+      "Công suất": "2 HP",
+      "Công nghệ": "Inverter",
+      "Thương hiệu": "Toshiba"
+    }
+  },
+  "TL-PN-322L": {
+    "summary": "Tủ lạnh Panasonic 322 lít cho nhu cầu cất thực phẩm hằng ngày. Danh mục demo ghi có ngăn đông mềm.",
+    "specs": {
+      "Dung tích": "322 lít",
+      "Công nghệ": "Inverter",
+      "Ngăn bảo quản": "Đông mềm Prime Fresh+"
+    }
+  },
+  "TL-PN-550MD": {
+    "summary": "Tủ lạnh Panasonic 550 lít có thiết kế bốn cửa, giúp phân chia nhóm thực phẩm theo các khu vực sử dụng.",
+    "specs": {
+      "Dung tích": "550 lít",
+      "Thiết kế": "4 cửa",
+      "Công nghệ": "Inverter"
+    }
+  },
+  "TL-SS-635SBS": {
+    "summary": "Tủ lạnh Samsung Side by Side 635 lít cho nhu cầu lưu trữ nhiều thực phẩm. Cần đo không gian để tủ và khoảng mở cửa trước khi chọn.",
+    "specs": {
+      "Dung tích": "635 lít",
+      "Thiết kế": "Side by Side",
+      "Công nghệ": "Inverter"
+    }
+  },
+  "TL-LG-470MD": {
+    "summary": "Tủ lạnh LG 470 lít thiết kế nhiều cửa, phù hợp với nhu cầu phân khu lưu trữ thực phẩm trong gia đình.",
+    "specs": {
+      "Dung tích": "470 lít",
+      "Thiết kế": "Multi Door",
+      "Công nghệ": "Inverter"
+    }
+  },
+  "TD-SN-280L": {
+    "summary": "Tủ đông Sanaky 280 lít có hai ngăn để tách thực phẩm cần cấp đông và làm mát. Danh mục chưa xác định mã model.",
+    "specs": {
+      "Dung tích": "280 lít",
+      "Phân ngăn": "2 ngăn (đông và mát)",
+      "Công nghệ": "Inverter"
+    }
+  },
+  "MG-LG-10KG": {
+    "summary": "Máy giặt LG Inverter tải 10 kg, phù hợp với gia đình thường giặt nhiều đồ trong một mẻ.",
+    "specs": {
+      "Tải giặt": "10 kg",
+      "Công nghệ": "Inverter",
+      "Động cơ": "Truyền động trực tiếp theo danh mục"
+    }
+  },
+  "MS-LG-9KGHP": {
+    "summary": "Máy sấy LG dùng bơm nhiệt với tải sấy 9 kg. Chọn chương trình theo chất liệu và làm sạch lưới lọc sau mỗi mẻ sấy.",
+    "specs": {
+      "Tải sấy": "9 kg",
+      "Phương pháp": "Bơm nhiệt",
+      "Công nghệ": "Inverter"
+    }
+  },
+  "MLN-KR-10LOI": {
+    "summary": "Máy lọc nước RO Karofi 10 lõi. Khi thay lõi, cần đối chiếu mã máy và từng vị trí lõi để chọn bộ tương thích.",
+    "specs": {
+      "Công nghệ lọc": "RO",
+      "Số lõi": "10",
+      "Thương hiệu": "Karofi"
+    }
+  },
+  "NCKD-PL-6L2": {
+    "summary": "Nồi chiên không dầu Philips 6,2 lít, dùng luồng khí nóng để chế biến thực phẩm. Không nên xếp thực phẩm quá kín trong giỏ.",
+    "specs": {
+      "Dung tích": "6,2 lít",
+      "Phương pháp": "Luân chuyển khí nóng",
+      "Thương hiệu": "Philips"
+    }
+  },
+  "NCD-SH-1L8": {
+    "summary": "Nồi cơm điện Sharp 1,8 lít cho bữa ăn hằng ngày, có lòng nồi chống dính theo cấu hình danh mục.",
+    "specs": {
+      "Dung tích": "1,8 lít",
+      "Lòng nồi": "Chống dính theo danh mục",
+      "Thương hiệu": "Sharp"
+    }
+  },
+  "LVS-SS-23L": {
+    "summary": "Lò vi sóng Samsung 23 lít dùng để hâm nóng và rã đông thực phẩm. Chọn hộp đựng phù hợp với lò vi sóng.",
+    "specs": {
+      "Dung tích": "23 lít",
+      "Khoang lò": "Men Ceramic theo danh mục",
+      "Thương hiệu": "Samsung"
+    }
+  },
+  "MRB-BS-13BO": {
+    "summary": "Máy rửa chén Bosch độc lập có sức chứa 13 bộ tiêu chuẩn. Cần đối chiếu vị trí cấp nước, thoát nước và nguồn điện trước khi lắp.",
+    "specs": {
+      "Sức chứa": "13 bộ",
+      "Kiểu lắp đặt": "Độc lập",
+      "Thương hiệu": "Bosch"
+    }
+  },
+  "RHB-XM-S20": {
+    "summary": "Robot Xiaomi S20 kết hợp hút bụi và lau sàn, dùng cảm biến laser để lập bản đồ và lên đường đi.",
+    "specs": {
+      "Model": "Robot Vacuum S20",
+      "Lực hút tối đa": "5.000 Pa theo thử nghiệm của hãng",
+      "Điều hướng": "Laser LDS",
+      "Chế độ": "Hút bụi và lau sàn"
+    },
+    "source": "https://www.mi.com/vn/product/xiaomi-robot-vacuum-s20/"
+  },
+  "QDH-SH-35W": {
+    "summary": "Máy làm mát không khí Sunhouse SHD7727 sử dụng bình nước và có điều khiển từ xa.",
+    "specs": {
+      "Model": "SHD7727",
+      "Bình nước": "40 lít",
+      "Diện tích tham khảo của hãng": "25–30 m²",
+      "Điều khiển": "Có điều khiển từ xa"
+    },
+    "source": "https://sunhouse.com.vn/dien-tu-dien-lanh/may-lam-mat-khong-khi/sunhouse-shd7727.html"
+  },
+  "DT-IP-16PM": {
+    "summary": "iPhone 16 Pro Max bản 256 GB có màn hình 6,9 inch và camera tele 5× hỗ trợ chụp chủ thể ở xa.",
+    "specs": {
+      "Dung lượng": "256 GB",
+      "Màn hình": "Super Retina XDR 6,9 inch",
+      "Chip": "Apple A18 Pro",
+      "Camera": "Chính 48 MP, tele 5×"
+    },
+    "source": "https://support.apple.com/vi-vn/121032"
+  },
+  "DT-SS-S25U": {
+    "summary": "Galaxy S25 Ultra 256 GB có màn hình lớn, camera chính 200 MP và bút S Pen tích hợp để ghi chú.",
+    "specs": {
+      "Bộ nhớ": "RAM 12 GB, lưu trữ 256 GB",
+      "Màn hình": "Dynamic AMOLED 2X 6,9 inch",
+      "Chip": "Snapdragon 8 Elite for Galaxy",
+      "Camera chính": "200 MP",
+      "Pin điển hình": "5.000 mAh"
+    },
+    "source": "https://www.samsung.com/vn/smartphones/galaxy-s25-ultra/specs/"
+  },
+  "TB-IP-A16": {
+    "summary": "iPad Wi‑Fi 128 GB với màn hình Liquid Retina 11 inch, phù hợp học tập, đọc tài liệu và gọi video.",
+    "specs": {
+      "Phiên bản": "Wi‑Fi, 128 GB",
+      "Màn hình": "Liquid Retina 11 inch",
+      "Chip": "Apple A16",
+      "Camera": "Trước và sau 12 MP"
+    },
+    "source": "https://support.apple.com/en-us/122240"
+  },
+  "LT-AS-VB15": {
+    "summary": "ASUS VivoBook 15 cấu hình RAM 16 GB và SSD 512 GB cho học tập và công việc văn phòng. Danh mục không chỉ định hậu tố model.",
+    "specs": {
+      "CPU": "Intel Core i5-1235U",
+      "RAM": "16 GB",
+      "Bộ nhớ": "SSD 512 GB",
+      "Màn hình": "15,6 inch Full HD"
+    },
+    "source": "https://www.asus.com/laptops/for-home/vivobook/asus-vivobook-15-x1504/techspec/"
+  },
+  "LT-AP-MBA13": {
+    "summary": "MacBook Air 13 inch với chip M3, bộ nhớ hợp nhất 16 GB và màn hình Liquid Retina, thuận tiện mang theo.",
+    "specs": {
+      "Chip": "Apple M3",
+      "Bộ nhớ hợp nhất": "16 GB",
+      "SSD": "256 GB",
+      "Màn hình": "Liquid Retina 13,6 inch"
+    },
+    "source": "https://support.apple.com/vi-vn/118551"
+  },
+  "VT-ONGDONG-5M": {
+    "summary": "Bộ vật tư dùng khi lắp máy lạnh. Cần đo đường ống và xác nhận kích cỡ tương thích trước khi thi công; ảnh chụp là ống đồng trong bộ.",
+    "specs": {
+      "Chiều dài danh mục": "5 m",
+      "Thành phần danh mục": "Ống đồng và dây điện",
+      "Ứng dụng": "Lắp đặt máy lạnh"
+    },
+    "source": "https://www.dienmayxanh.com/kinh-nghiem-hay/bang-gia-ong-dong-may-lanh-va-vat-tu-lap-dat-1585385"
+  },
+  "DV-LAPDAT": {
+    "summary": "Dịch vụ điều phối giao thiết bị và lắp đặt cơ bản. Phạm vi công việc và vật tư phát sinh cần được xác nhận trước lịch hẹn.",
+    "specs": {
+      "Loại dịch vụ": "Giao hàng và lắp đặt",
+      "Hình thức": "Tại địa chỉ hẹn",
+      "Vật tư": "Xác nhận riêng nếu phát sinh"
+    }
+  },
+  "DV-KHAOSAT": {
+    "summary": "Khảo sát hiện trạng và vị trí dự kiến lắp đặt để thống nhất điều kiện kỹ thuật trước khi thực hiện.",
+    "specs": {
+      "Loại dịch vụ": "Khảo sát vị trí",
+      "Thiết bị": "Máy lạnh, máy giặt, máy lọc nước",
+      "Hình thức": "Tại địa chỉ hẹn"
+    }
+  },
+  "DV-VESINH-ML": {
+    "summary": "Dịch vụ vệ sinh máy lạnh gồm làm sạch dàn lạnh, dàn nóng và kiểm tra vận hành sau khi hoàn tất. Vật tư hoặc sửa chữa phát sinh cần báo trước.",
+    "specs": {
+      "Thiết bị": "Máy lạnh",
+      "Phạm vi": "Dàn lạnh, dàn nóng và kiểm tra vận hành",
+      "Hình thức": "Tại địa chỉ hẹn"
+    },
+    "source": "https://www.dienmayxanh.com/kinh-nghiem-hay/dien-may-xanh-chinh-thuc-trien-khai-dich-vu-ve-sin-1195471"
+  },
+  "DV-THAYLOI-LN": {
+    "summary": "Thay bộ ba lõi lọc thô 1–2–3 cho máy lọc nước RO. Cần xác nhận loại lõi tương thích với máy đang dùng.",
+    "specs": {
+      "Thiết bị": "Máy lọc nước RO",
+      "Bộ lõi": "3 lõi lọc thô (số 1, 2 và 3)",
+      "Phạm vi": "Gồm bộ lõi theo danh mục"
+    }
+  },
+  "DV-BAOHANH": {
+    "summary": "Gói bảo hành mở rộng 1 đổi 1 được xây dựng cho cửa hàng demo. Đây không phải cam kết của nhà sản xuất hay chương trình bán hàng thực tế.",
+    "specs": {
+      "Loại gói demo": "Bảo hành mở rộng",
+      "Thời hạn cấu hình demo": "24 tháng",
+      "Điều kiện áp dụng": "Cần xác nhận riêng"
+    }
+  },
+  "DT-IP-18PM": {
+    "summary": "iPhone 18 Pro Max bản 256 GB màu Đỏ Burgundy, có màn hình 6,9 inch và hệ thống camera Pro Fusion.",
+    "specs": {
+      "Phiên bản": "256 GB, Đỏ Burgundy",
+      "Màn hình": "Super Retina XDR 6,9 inch",
+      "Chip": "Apple A20 Pro",
+      "Camera": "Hệ thống 48 MP Pro Fusion"
+    },
+    "source": "https://www.apple.com/vn/iphone-18-pro/specs/"
+  }
+}
