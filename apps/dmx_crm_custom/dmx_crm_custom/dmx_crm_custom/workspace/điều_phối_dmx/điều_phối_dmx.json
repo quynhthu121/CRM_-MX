@@ -1,0 +1,69 @@
+{
+ "charts": [],
+ "content": "[{\"id\": \"dmxh1\", \"type\": \"header\", \"data\": {\"text\": \"<span class=\\\"h4\\\"><b>V\u1eadn h\u00e0nh &amp; CSKH</b></span>\", \"col\": 12}}, {\"id\": \"dmxs1\", \"type\": \"shortcut\", \"data\": {\"shortcut_name\": \"\u0110i\u1ec1u ph\u1ed1i \u0110MX\", \"col\": 4}}, {\"id\": \"dmxs6\", \"type\": \"shortcut\", \"data\": {\"shortcut_name\": \"Thi\u1ebft b\u1ecb & B\u1ea3o d\u01b0\u1ee1ng KH\", \"col\": 4}}, {\"id\": \"dmxh3\", \"type\": \"header\", \"data\": {\"text\": \"<span class=\\\"h4\\\"><b>B\u00e1o c\u00e1o Qu\u1ea3n tr\u1ecb</b></span>\", \"col\": 12}}, {\"id\": \"dmxs13\", \"type\": \"shortcut\", \"data\": {\"shortcut_name\": \"Dashboard Bi\u1ec3u \u0111\u1ed3 CRM\", \"col\": 4}}, {\"id\": \"dmxs14\", \"type\": \"shortcut\", \"data\": {\"shortcut_name\": \"B\u00e1o c\u00e1o L\u1ee3i nhu\u1eadn theo Deal\", \"col\": 4}}, {\"id\": \"dmxs15\", \"type\": \"shortcut\", \"data\": {\"shortcut_name\": \"B\u00e1o c\u00e1o Gi\u00e1 tr\u1ecb Kh\u00e1ch h\u00e0ng (CLV)\", \"col\": 4}}, {\"id\": \"dmxs16\", \"type\": \"shortcut\", \"data\": {\"shortcut_name\": \"B\u00e1o c\u00e1o Ph\u1ec5u Chuy\u1ec3n \u0111\u1ed5i CRM\", \"col\": 4}}]",
+ "creation": "2026-12-10 18:00:52.414172",
+ "custom_blocks": [],
+ "docstatus": 0,
+ "doctype": "Workspace",
+ "for_user": "",
+ "hide_custom": 0,
+ "icon": "truck",
+ "idx": 0,
+ "indicator_color": "blue",
+ "is_hidden": 0,
+ "label": "\u0110i\u1ec1u ph\u1ed1i DMX",
+ "links": [],
+ "modified": "2026-12-13 14:25:00.000000",
+ "modified_by": "Administrator",
+ "module": "DMX CRM Custom",
+ "name": "\u0110i\u1ec1u ph\u1ed1i DMX",
+ "number_cards": [],
+ "owner": "Administrator",
+ "parent_page": "",
+ "public": 1,
+ "quick_lists": [],
+ "roles": [],
+ "sequence_id": 50.0,
+ "shortcuts": [
+  {
+   "doc_view": "",
+   "label": "\u0110i\u1ec1u ph\u1ed1i \u0110MX",
+   "link_to": "dmx-dispatch",
+   "type": "Page"
+  },
+  {
+   "doc_view": "",
+   "label": "Thi\u1ebft b\u1ecb & B\u1ea3o d\u01b0\u1ee1ng KH",
+   "type": "URL",
+   "url": "/app/dmx-dispatch/appliances"
+  },
+  {
+   "doc_view": "",
+   "label": "Dashboard Bi\u1ec3u \u0111\u1ed3 CRM",
+   "link_to": "DMX CRM Executive Dashboard",
+   "type": "Dashboard"
+  },
+  {
+   "doc_view": "",
+   "label": "B\u00e1o c\u00e1o L\u1ee3i nhu\u1eadn theo Deal",
+   "link_to": "DMX CRM Profitability Report",
+   "report_ref_doctype": "CRM Deal",
+   "type": "Report"
+  },
+  {
+   "doc_view": "",
+   "label": "B\u00e1o c\u00e1o Gi\u00e1 tr\u1ecb Kh\u00e1ch h\u00e0ng (CLV)",
+   "link_to": "DMX CLV and ABC Costing Report",
+   "report_ref_doctype": "CRM Deal",
+   "type": "Report"
+  },
+  {
+   "doc_view": "",
+   "label": "B\u00e1o c\u00e1o Ph\u1ec5u Chuy\u1ec3n \u0111\u1ed5i CRM",
+   "link_to": "DMX CRM Conversion Funnel Report",
+   "report_ref_doctype": "CRM Lead",
+   "type": "Report"
+  }
+ ],
+ "title": "\u0110i\u1ec1u ph\u1ed1i DMX"
+}
