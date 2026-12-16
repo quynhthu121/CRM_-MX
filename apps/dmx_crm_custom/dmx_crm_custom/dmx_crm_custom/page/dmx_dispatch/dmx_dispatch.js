@@ -192,6 +192,7 @@ dmx_crm_custom.Dispatch = class Dispatch {
 					<a role="tab" tabindex="0" data-act="go" data-v="" class="${active === "list" ? "on" : ""}">Đơn điều phối</a>
 					<a role="tab" tabindex="0" data-act="go" data-v="social" class="${active === "social" ? "on" : ""}">Tin nhắn MXH</a>
 					<a role="tab" tabindex="0" data-act="go" data-v="automation" class="${active === "automation" ? "on" : ""}">Tự động hóa</a>
+					<a role="tab" tabindex="0" data-act="go" data-v="appliances" class="${active === "appliances" ? "on" : ""}">Thiết bị &amp; Bảo dưỡng</a>
 					<a role="tab" tabindex="0" data-act="go" data-v="ai_agent" class="${active === "ai_agent" ? "on" : ""}">AI Agent</a>
 				</div>
 			</div>
@@ -253,6 +254,7 @@ dmx_crm_custom.Dispatch = class Dispatch {
 			reconcile: "Đối soát & Hoàn thành đơn",
 			aftersales: "CSKH sau bán",
 			survey: "Khảo sát hiện trường",
+			appliances: "Thiết bị & Bảo dưỡng KH",
 		};
 		this.page.set_title(titles[view] || "Điều phối đơn dịch vụ");
 		(views[view] || views.list)();
