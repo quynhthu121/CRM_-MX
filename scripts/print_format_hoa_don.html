@@ -18,7 +18,7 @@
   {%- set list_rate = (row.price_list_rate or row.rate or 0) | float -%}
   {%- set unit_rate = (row.rate or 0) | float -%}
   {%- set qty_val = (row.qty or 0) | float -%}
-  {%- if list_rate > unit_rate and qty_val > 0 -%}
+  {%- if unit_rate >= 0 and list_rate > unit_rate and qty_val > 0 -%}
     {%- set ns.item_disc = ns.item_disc + ((list_rate - unit_rate) * qty_val) -%}
   {%- endif -%}
 {%- endfor -%}
@@ -71,7 +71,7 @@
             <td>
               <h1>ĐIỆN MÁY XANH</h1>
               <p><b>Công ty Cổ phần Thế Giới Di Động</b> – <span style="white-space:nowrap;">Hệ thống Điện Máy Xanh</span></p>
-              <p>128 Trần Quang Khải, P. Tân Định, TP. Hồ Chí Minh · Tổng đài 1800.1061 · dienmayxanh.com</p>
+              <p>128 Trần Quang Khải, P. Tân Định, TP. Hồ Chí Minh · Tổng đài 1900 232 461 · dienmayxanh.com</p>
             </td>
           </tr>
         </table>
@@ -117,7 +117,7 @@
     {% for row in doc.items %}
       {%- set list_rate = (row.price_list_rate or row.rate or 0) | float -%}
       {%- set unit_rate = (row.rate or 0) | float -%}
-      {%- set disc_pct = (row.discount_percentage or ((((list_rate - unit_rate) / list_rate) * 100) if (list_rate > unit_rate and list_rate > 0) else 0)) | float -%}
+      {%- set disc_pct = ((row.discount_percentage or ((((list_rate - unit_rate) / list_rate) * 100) if (list_rate > unit_rate and list_rate > 0) else 0)) if unit_rate >= 0 else 0) | float -%}
       <tr>
         <td class="c">{{ row.idx }}</td><td class="code">{{ row.item_code }}</td><td>{{ row.item_name }}</td>
         <td class="c">{{ row.uom or "Cái" }}</td>
@@ -162,7 +162,7 @@
 
   {% if ns.terms %}<div class="dmx-terms"><b>Điều khoản:</b> {{ ns.terms }}</div>{% endif %}
 
-  <div class="dmx-terms"><b>Chính sách bảo hành:</b> Bảo hành chính hãng 12–24 tháng tuỳ sản phẩm; đổi mới trong 30 ngày nếu lỗi nhà sản xuất; lắp đặt miễn phí trong bán kính 20 km. Tổng đài bảo hành 1800.1065.</div>
+  <div class="dmx-terms"><b>Chính sách bảo hành:</b> Bảo hành chính hãng 12–24 tháng tuỳ sản phẩm; đổi mới trong 30 ngày nếu lỗi nhà sản xuất; lắp đặt miễn phí trong bán kính 20 km. Tổng đài bảo hành 1900 232 465.</div>
 
   <table class="dmx-sign-tbl">
     <tr>
@@ -173,6 +173,6 @@
 
   <div class="dmx-foot">
     <b>Cảm ơn Quý khách đã tin tưởng và mua sắm tại Điện Máy Xanh!</b><br>
-    Mọi thắc mắc vui lòng liên hệ Tổng đài miễn phí 1800.1061 (7:30 – 22:00) · www.dienmayxanh.com
+    Mọi thắc mắc vui lòng liên hệ Tổng đài 1900 232 461 (7:30 – 22:00) · www.dienmayxanh.com
   </div>
 </div>
